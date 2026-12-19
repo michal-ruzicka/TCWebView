@@ -212,7 +212,10 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   `src/tools/make_examples.py` (CI `--check`): edit it, not its output. It
   must not depend on the Python build: PNGs use stored deflate blocks
   (zlib-ng compresses differently), MIME is written by hand (the email
-  package folds headers differently across versions).
+  package folds headers differently across versions). The `large.*`
+  sizes are set past the viewers' thresholds (CSV `FULL_LIMIT` 3,000
+  rows and `RICH_CELLS` 300,000 cells, data `RICH_LIMIT` 2,000,000
+  characters): change them together.
 
 ## Versions
 

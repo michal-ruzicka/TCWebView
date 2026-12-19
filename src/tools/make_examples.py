@@ -387,6 +387,383 @@ def encoding_files():
     return files
 
 
+# ---------------------------------------------------------------------------
+# large.*: a year of the station at full size, to see how each viewer
+# copes. Sizes are chosen past the viewers' own thresholds: the CSV table
+# goes virtual above 3,000 rows and copies as text above 300,000 cells;
+# the data viewer copies as text above 2,000,000 characters.
+
+SKIES = ["clear", "mostly clear", "partly cloudy", "cloudy", "overcast", "fog", "drizzle", "rain", "snow", "storm"]
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+
+def year_readings(count, minutes):
+    """`count` readings `minutes` apart from 1 January 2026, as dicts of
+    strings. A seasonal and a daily swing, and a few slow cycles so the
+    columns do not repeat in step."""
+    start = datetime.datetime(2026, 1, 1)
+    for i in range(count):
+        t = start + datetime.timedelta(minutes=i * minutes)
+        day = t.timetuple().tm_yday + t.hour / 24 + t.minute / 1440
+        temp = round(90 - 110 * math.cos(2 * math.pi * (day - 15) / 365) - 45 * math.cos(2 * math.pi * (day % 1 - 0.125))
+                     + 20 * math.sin(i / 97.0))
+        hum = max(25, min(100, round(78 - temp / 8 + 12 * math.sin(i / 53.0))))
+        pres = round(10132 + 90 * math.sin(i / 611.0) + 25 * math.cos(i / 89.0))
+        wind = abs(round(35 + 30 * math.sin(i / 41.0) + 12 * math.sin(i / 7.0)))
+        sky = SKIES[(i // 37 + (i // 191) * 3) % len(SKIES)]
+        if sky == "snow" and temp > 20:
+            sky = "rain"
+        rain = {"drizzle": 2, "rain": 9, "snow": 4, "storm": 31}.get(sky, 0) * ((i % 5) + 1) // 3
+        yield {
+            "time": t.strftime("%Y-%m-%dT%H:%M"),
+            "temperature": tenths(temp),
+            "humidity": str(hum),
+            "pressure": tenths(pres),
+            "wind": tenths(wind),
+            "direction": COMPASS[(i // 23) % 8],
+            "sky": sky,
+            "rain": tenths(rain),
+            "heated": "true" if temp < 0 else "false",
+            "valid": "false" if i % 997 == 0 else "true",
+        }
+
+
+def large_csv():
+    """40,000 ten-minute readings, 10 columns, 2.5 MB: virtual table, copy as text.
+    Two true/false columns and two with a handful of values, for the
+    column filters and their value lists."""
+    rows = list(year_readings(40000, 10))
+    head = list(rows[0])
+    return ("\r\n".join([",".join(head)] + [",".join(r[k] for k in head) for r in rows]) + "\r\n").encode("utf-8")
+
+
+def _by_day(readings):
+    """Readings grouped as [(month, [(date, [reading, ...]), ...]), ...]."""
+    months = []
+    for r in readings:
+        month, date = r["time"][:7], r["time"][:10]
+        if not months or months[-1][0] != month:
+            months.append((month, []))
+        days = months[-1][1]
+        if not days or days[-1][0] != date:
+            days.append((date, []))
+        days[-1][1].append(r)
+    return months
+
+
+def _calibration_chain(depth):
+    """A calibration history nested `depth` levels deep, each step on top
+    of the one before: deeper than real data goes, to stress folding and
+    indent guides."""
+    step = {"step": 0, "reference": "factory", "offset": 0.0}
+    for k in range(1, depth):
+        step = {"step": k, "reference": "MH-REF-%03d" % (k % 17), "offset": round(((k * 37) % 21 - 10) / 100, 2),
+                "previous": step}
+    return step
+
+
+def _sensors(r):
+    """One hour's sensors, nested as an instrument API reports them."""
+    quality = {"flag": "ok" if r["valid"] == "true" else "suspect",
+               "checks": ["range", "step", "persistence"] if r["valid"] == "true" else ["range", "step"]}
+    return {
+        "temperature": {"value": float(r["temperature"]), "unit": "°C", "quality": quality,
+                        "heater": {"active": r["heated"] == "true", "power": {"value": 12.5 if r["heated"] == "true" else 0.0, "unit": "W"}}},
+        "humidity": {"value": int(r["humidity"]), "unit": "%"},
+        "pressure": {"value": float(r["pressure"]), "unit": "hPa", "trend": None},
+        "wind": {"speed": {"value": float(r["wind"]), "unit": "m/s"}, "direction": {"compass": r["direction"],
+                 "degrees": COMPASS.index(r["direction"]) * 45}},
+        "sky": {"state": r["sky"], "rain": {"value": float(r["rain"]), "unit": "mm"}},
+    }
+
+
+def large_json():
+    """A year of hourly readings on one line, as an API returns them,
+    nested month > day > hour > sensor > quality (13 levels), and a
+    calibration history 300 levels deep: 1.9 MB, 6.7 MB once indented."""
+    months = []
+    for month, days in _by_day(year_readings(8760, 60)):
+        months.append({"month": month, "days": [
+            {"date": date, "summary": {"min": float(min(hours, key=lambda r: float(r["temperature"]))["temperature"]),
+                                       "max": float(max(hours, key=lambda r: float(r["temperature"]))["temperature"])},
+             "hours": [{"hour": int(r["time"][11:13]), "sensors": _sensors(r)} for r in hours[::2]]}
+            for date, hours in days]})
+    doc = {"station": {"name": "Meadow Hill", "id": "MH-01", "elevation": 412, "location": {"lat": 49.2, "lon": 16.6},
+                       "calibration": _calibration_chain(300)},
+           "year": 2026, "months": months}
+    return (json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+
+
+def large_yaml():
+    """The year as YAML, nested month > day > hour > sensor, with anchors,
+    aliases, flow collections, block scalars and a 150-level calibration
+    history: 1.2 MB of blocks to fold."""
+    out = ["# Meadow Hill weather station: 2026, every two hours", "%YAML 1.2", "---",
+           "defaults:",
+           "  quality: &ok {flag: ok, checks: [range, step, persistence]}",
+           "  suspect: &suspect {flag: suspect, checks: [range, step]}",
+           "station:", "  name: Meadow Hill", "  id: MH-01", "  elevation: 412",
+           "  notes: |", "    Readings are averaged over ten minutes and stored every two hours.",
+           "    Suspect values are kept and flagged, never dropped."]
+
+    def chain(step, indent):
+        pad = " " * indent
+        out.append("%sstep: %d" % (pad, step["step"]))
+        out.append("%sreference: %s" % (pad, step["reference"]))
+        out.append("%soffset: %s" % (pad, step["offset"]))
+        if "previous" in step:
+            out.append("%sprevious:" % pad)
+            return step["previous"], indent + 2
+        return None, indent
+    out.append("  calibration:")
+    step, indent = _calibration_chain(150), 4
+    while step:
+        step, indent = chain(step, indent)
+    out.append("months:")
+    for month, days in _by_day(year_readings(8760, 60)):
+        out += ["  - month: %s" % month, "    days:"]
+        for date, hours in days:
+            out += ["      - date: %s" % date, "        hours:"]
+            for r in hours[::2]:
+                out += ["          - hour: %d" % int(r["time"][11:13]),
+                        "            temperature:",
+                        "              value: %s" % r["temperature"],
+                        "              quality: %s" % ("*ok" if r["valid"] == "true" else "*suspect"),
+                        "              heater: {active: %s}" % r["heated"],
+                        "            humidity: %s" % r["humidity"],
+                        "            wind: {speed: %s, direction: %s}" % (r["wind"], r["direction"]),
+                        "            sky: [%s, %s mm]" % (r["sky"], r["rain"])]
+                if r["sky"] == "storm" and int(r["time"][11:13]) == 12:
+                    out += ["            note: >", "              Storm at noon; the gauge was checked",
+                            "              by hand after it passed."]
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+def large_xml():
+    """The year as XML with two namespaces, nested year > month > day >
+    hour > sensor > quality > check, with comments, CDATA, a processing
+    instruction and mixed content, and a 300-level calibration history:
+    2 MB."""
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<?station-export format="2" interval="2h"?>',
+           '<station xmlns="urn:example:meadow-hill" xmlns:q="urn:example:quality" name="Meadow Hill" id="MH-01">',
+           "  <!-- every two hours, 2026 -->"]
+    out.append("  <calibration>")
+    step, indent = _calibration_chain(300), 4
+    while step:
+        out.append('%s<step n="%d" reference="%s" offset="%s">' % (" " * indent, step["step"], step["reference"], step["offset"]))
+        step, indent = step.get("previous"), indent + 2
+    for i in range(300):
+        indent -= 2
+        out.append("%s</step>" % (" " * indent))
+    out.append("  </calibration>")
+    out.append('  <year value="2026">')
+    for month, days in _by_day(year_readings(8760, 60)):
+        out.append('    <month value="%s">' % month)
+        for date, hours in days:
+            out.append('      <day date="%s">' % date)
+            for r in hours[::2]:
+                ok = r["valid"] == "true"
+                out += ['        <hour value="%s">' % r["time"][11:13],
+                        '          <sensor name="temperature" unit="&#176;C">',
+                        "            <value>%s</value>" % r["temperature"],
+                        '            <q:quality flag="%s">' % ("ok" if ok else "suspect"),
+                        '              <q:check name="range"/><q:check name="step"/>%s' % ('<q:check name="persistence"/>' if ok else ""),
+                        "            </q:quality>",
+                        "          </sensor>",
+                        '          <sensor name="wind" unit="m/s"><value direction="%s">%s</value></sensor>' % (r["direction"], r["wind"]),
+                        '          <sky rain="%s">%s</sky>' % (r["rain"], r["sky"])]
+                if r["sky"] == "storm" and r["time"][11:13] == "12":
+                    out.append("          <note>Storm at <b>noon</b>; gauge checked <![CDATA[<by hand>]]></note>")
+                out.append("        </hour>")
+            out.append("      </day>")
+        out.append("    </month>")
+    out += ["  </year>", "</station>"]
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+def _sensor_module(n, version):
+    """The source of one sensor driver, in an old (0) or new (1) version."""
+    unit = ["celsius", "percent", "hectopascal", "metres_per_second", "millimetres"][n % 5]
+    lines = ['"""Driver for Meadow Hill sensor %03d (%s)."""' % (n, unit), "", "import math", "import time", ""]
+    if version:
+        lines += ["from station.calibration import Calibration", ""]
+    lines += ["", "class Sensor%03d:" % n, '    """Reads channel %d of bus %d."""' % (n % 16, n // 16), "",
+              "    UNIT = %r" % unit, "    CHANNEL = %d" % (n % 16), ""]
+    for f in range(12):
+        name = "read_%s_%d" % (unit, f)
+        lines += ["    def %s(self, bus, samples=%d):" % (name, 4 + f % 3),
+                  '        """Average of `samples` readings, step %d."""' % f,
+                  "        total = 0.0",
+                  "        for _ in range(samples):",
+                  "            total += bus.read(self.CHANNEL, %d)" % f]
+        if version and f % 3 == n % 3:
+            lines += ["            time.sleep(0.01 * %d)  # settle between samples" % (f + 1),
+                      "        value = total / samples",
+                      "        return Calibration.apply(self.UNIT, value)"]
+        else:
+            lines += ["        return total / samples"]
+        if version and f % 4 == 1:
+            lines += ["", "    def %s_or_none(self, bus):" % name,
+                      "        try:", "            return self.%s(bus)" % name,
+                      "        except OSError:", "            return None"]
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def large_patch():
+    """One commit touching 500 driver modules as git format-patch: a long
+    file list, highlighted Python, word changes, 1.4 MB."""
+    import difflib
+    import hashlib
+
+    def blob(text):
+        data = text.encode("utf-8")
+        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()[:12]
+    files, stat, plus, minus = [], [], 0, 0
+    for n in range(500):
+        path = "station/sensors/sensor_%03d.py" % n
+        old, new = _sensor_module(n, 0), _sensor_module(n, 1)
+        hunks = list(difflib.unified_diff(old.splitlines(True), new.splitlines(True), "a/" + path, "b/" + path, n=3))
+        add = sum(1 for h in hunks if h.startswith("+") and not h.startswith("+++"))
+        rem = sum(1 for h in hunks if h.startswith("-") and not h.startswith("---"))
+        plus, minus = plus + add, minus + rem
+        stat.append((path, add, rem))
+        hunks[0], hunks[1] = "--- a/%s\n" % path, "+++ b/%s\n" % path
+        files.append("diff --git a/%s b/%s\nindex %s..%s 100644\n" % (path, path, blob(old), blob(new)) + "".join(hunks))
+    width = max(len(p) for p, _, _ in stat)
+    head = ("From 5d41402abc4b2a76b9719d911017c592ae7f2a3c Mon Sep 17 00:00:00 2001\n"
+            "From: Meadow Hill Station <station@example.com>\n"
+            "Date: Fri, 11 Dec 2026 09:30:00 +0100\n"
+            "Subject: [PATCH] sensors: calibrate readings and let them settle\n\n"
+            "Every driver now passes its average through the station's calibration\n"
+            "table and waits between samples on the channels that drift; reads that\n"
+            "can fail get an _or_none variant for the hourly report.\n---\n")
+    stat_lines = "".join(" %-*s | %3d %s\n" % (width, p, a + r, "+" * min(a, 40) + "-" * min(r, 20)) for p, a, r in stat)
+    summary = " %d files changed, %d insertions(+), %d deletions(-)\n\n" % (len(stat), plus, minus)
+    return (head + stat_lines + summary + "".join(files) + "-- \n2.47.1\n\n").encode("utf-8")
+
+
+def _day_svg(hours):
+    """A day's temperatures as a small SVG line chart."""
+    temps = [float(r["temperature"]) for r in hours]
+    lo, hi = min(temps), max(temps)
+    span = (hi - lo) or 1.0
+    points = " ".join("%d,%d" % (10 + i * 380 // (len(temps) - 1), 110 - round((t - lo) / span * 90)) for i, t in enumerate(temps))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="120" viewBox="0 0 400 120">\n'
+            '<rect width="400" height="120" fill="#ffffff"/>\n'
+            '<polyline fill="none" stroke="#0969da" stroke-width="2" points="%s"/>\n'
+            '<text x="10" y="14" font-size="11" fill="#59636e">%.1f to %.1f &#176;C</text>\n</svg>\n' % (points, lo, hi))
+
+
+def large_ipynb():
+    """A notebook of a year, a section a day, cycling through what
+    notebooks hold: Markdown with tables, lists, links, inline and display
+    maths and an attached image; longer code; streams on stdout and
+    stderr; styled HTML tables; PNG and SVG charts; LaTeX, Markdown and
+    JSON outputs; raw cells; tracebacks with terminal colours; and one
+    output of 5,000 lines. 2.8 MB, 850 cells."""
+    def lines(text):
+        return text.splitlines(True)
+    readings = list(year_readings(365 * 24, 60))
+    chart = base64.b64encode(chart_png()).decode()
+    cells = [{"cell_type": "markdown", "metadata": {}, "source": lines(
+        "# Meadow Hill: 2026, day by day\n\n"
+        "One section a day. The sections cycle through what notebooks hold, so the\n"
+        "viewer meets every kind of cell and output many times over.\n")},
+        {"cell_type": "code", "execution_count": 1, "metadata": {}, "source": lines(
+            "import json\nimport pandas as pd\n\n"
+            "readings = pd.read_csv(\"large.csv\", parse_dates=[\"time\"])\n"
+            "hourly = readings.resample(\"h\", on=\"time\").first()\n"
+            "print(f\"{len(readings):,} readings, {readings['time'].min()} to {readings['time'].max()}\")"),
+         "outputs": [{"output_type": "stream", "name": "stdout", "text": ["40,000 readings, 2026-01-01 00:00:00 to 2026-10-05 18:30:00\n"]}]},
+        {"cell_type": "code", "execution_count": 2, "metadata": {}, "source": ["print(hourly.to_string())"],
+         "outputs": [{"output_type": "stream", "name": "stdout", "text": [
+             "%s  %6s  %3s  %5s %-2s  %s\n" % (r["time"], r["temperature"], r["humidity"], r["wind"], r["direction"], r["sky"])
+             for r in readings[:5000]]}]}]
+    count = 2
+    for d in range(365):
+        day = readings[d * 24:(d + 1) * 24]
+        date = day[0]["time"][:10]
+        temps = [float(r["temperature"]) for r in day]
+        lo, hi, mean = min(temps), max(temps), sum(temps) / len(temps)
+        kind = d % 6
+        md = "## %s\n\n" % date
+        md += "Between $%.1f$ and $%.1f$ °C, mean $\\bar{t} = %.2f$; mostly *%s*.\n" % (lo, hi, mean, day[12]["sky"])
+        if kind == 0:
+            md += ("\n| | morning | noon | evening |\n|---|---:|---:|---:|\n"
+                   "| temperature | %s | %s | %s |\n| humidity | %s | %s | %s |\n" % (
+                       day[6]["temperature"], day[12]["temperature"], day[18]["temperature"],
+                       day[6]["humidity"], day[12]["humidity"], day[18]["humidity"]))
+        elif kind == 1:
+            md += ("\nThe daily swing follows\n\n$$\n\\begin{aligned}\nt(h) &= \\bar{t} + A\\cos\\left(\\frac{2\\pi (h - %d)}{24}\\right)\\\\\n"
+                   "A &\\approx %.1f\\,^{\\circ}\\mathrm{C}\n\\end{aligned}\n$$\n" % (15, (hi - lo) / 2))
+        elif kind == 2:
+            md += ("\n1. wind mostly from **%s**\n2. rain: %s mm\n   - gauge read at noon\n   - see [the readings](large.csv)\n"
+                   "\n> Suspect values are kept and flagged.\n" % (day[12]["direction"], day[12]["rain"]))
+        cell = {"cell_type": "markdown", "metadata": {}, "source": lines(md)}
+        if d % 30 == 3:
+            cell["source"] += ["\n", "![station](attachment:station.png)\n"]
+            cell["attachments"] = {"station.png": {"image/png": chart}}
+        cells.append(cell)
+        count += 1
+        source = ("day = hourly.loc[\"%s\"]\n" % date +
+                  ("@lru_cache\ndef swing(day: pd.DataFrame) -> float:\n    \"\"\"Half the day's range.\"\"\"\n"
+                   "    return (day.temperature.max() - day.temperature.min()) / 2\n\n" if kind == 1 else "") +
+                  "day[[\"temperature\", \"humidity\", \"wind\", \"sky\"]]" +
+                  (".style.background_gradient(subset=[\"temperature\"])" if kind in (0, 4) else ""))
+        body = "".join(
+            "<tr><th>%s</th><td style=\"background-color: #%02x%02xff\">%s</td><td>%s</td><td>%s %s</td><td>%s</td></tr>\n" % (
+                r["time"][11:], max(0, min(255, 200 - int(float(r["temperature"]) * 6))),
+                max(0, min(255, 200 - int(float(r["temperature"]) * 6))), r["temperature"], r["humidity"],
+                r["wind"], r["direction"], r["sky"]) for r in day)
+        text = "".join("%s  %6s  %3s  %5s %-2s  %s\n" % (r["time"][11:], r["temperature"], r["humidity"], r["wind"],
+                                                         r["direction"], r["sky"]) for r in day)
+        outputs = []
+        if kind == 2:
+            outputs.append({"output_type": "stream", "name": "stderr", "text": [
+                "/station/report.py:41: FutureWarning: 'h' resampling of a column with gaps is deprecated\n",
+                "  hourly = readings.resample(\"h\", on=\"time\").first()\n"]})
+        outputs.append({"output_type": "execute_result", "execution_count": count, "metadata": {}, "data": {
+            "text/plain": lines(text),
+            "text/html": ["<style scoped>\n", "  .dataframe tbody tr th { vertical-align: top; }\n", "</style>\n",
+                          "<table class=\"dataframe\">\n<thead><tr><th>time</th><th>temperature</th><th>humidity</th>"
+                          "<th>wind</th><th>sky</th></tr></thead>\n<tbody>\n"] + lines(body) + ["</tbody>\n</table>"]}})
+        if kind == 1:
+            outputs.append({"output_type": "display_data", "metadata": {}, "data": {
+                "text/latex": ["$$A = %.2f\\,^{\\circ}\\mathrm{C}$$" % ((hi - lo) / 2)], "text/plain": ["%.2f" % ((hi - lo) / 2)]}})
+        if kind == 3:
+            outputs.append({"output_type": "display_data", "metadata": {}, "data": {
+                "image/svg+xml": lines(_day_svg(day)), "text/plain": ["<Figure size 400x120 with 1 Axes>"]}})
+        if kind == 4:
+            outputs.append({"output_type": "display_data", "metadata": {}, "data": {
+                "application/json": {"date": date, "min": lo, "max": hi, "sky": sorted({r["sky"] for r in day})},
+                "text/plain": ["{'date': '%s', ...}" % date]}})
+            outputs.append({"output_type": "display_data", "metadata": {}, "data": {
+                "text/markdown": ["**%s**: %d hours of *%s*" % (date, sum(1 for r in day if r["sky"] == day[12]["sky"]), day[12]["sky"])],
+                "text/plain": ["<IPython.core.display.Markdown object>"]}})
+        if d % 30 == 29:
+            outputs.append({"output_type": "display_data", "metadata": {}, "data": {
+                "image/png": chart, "text/plain": ["<Figure size 600x320 with 1 Axes>"]}})
+        cells.append({"cell_type": "code", "execution_count": count, "metadata": {}, "source": lines(source), "outputs": outputs})
+        if kind == 5:
+            count += 1
+            cells.append({"cell_type": "code", "execution_count": count, "metadata": {},
+                          "source": ["day.loc[\"%sT25:00\"]" % date],
+                          "outputs": [{"output_type": "error", "ename": "KeyError", "evalue": "'%sT25:00'" % date, "traceback": [
+                              "\u001b[0;31m---------------------------------------------------------------------------\u001b[0m",
+                              "\u001b[0;31mKeyError\u001b[0m                                  Traceback (most recent call last)",
+                              "Cell \u001b[0;32mIn[%d], line 1\u001b[0m\n\u001b[0;32m----> 1\u001b[0m \u001b[43mday\u001b[49m\u001b[38;5;241;43m.\u001b[39;49m"
+                              "\u001b[43mloc\u001b[49m[\u001b[38;5;124m\"%sT25:00\"\u001b[39m]" % (count, date),
+                              "\u001b[0;31mKeyError\u001b[0m: '%sT25:00'" % date]}]})
+            cells.append({"cell_type": "raw", "metadata": {"format": "text/csv"},
+                          "source": ["time,temperature\n"] + ["%s,%s\n" % (r["time"], r["temperature"]) for r in day[::6]]})
+    nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                                       "language_info": {"name": "python", "version": "3.13.1"}},
+          "nbformat": 4, "nbformat_minor": 5}
+    return (json.dumps(nb, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+
+
 def outputs():
     files = {
         "sample.tsv": sample_tsv(),
@@ -397,6 +774,12 @@ def outputs():
         "sample.mhtml": sample_mhtml(),
         "sample.mht": sample_mht(),
         "large.mht": large_mht(),
+        "large.csv": large_csv(),
+        "large.json": large_json(),
+        "large.yaml": large_yaml(),
+        "large.xml": large_xml(),
+        "large.patch": large_patch(),
+        "large.ipynb": large_ipynb(),
     }
     files.update(encoding_files())
     return files

@@ -61,12 +61,25 @@ not the files. The rest are edited by hand.
 | `encoding-*.html` † | HTML | KOI8-R and Windows-1251 without a declared charset, and with a wrong one; right-click for the Encoding menu |
 | `sample.mhtml` † | MHTML | a page saved by a Chromium browser: its stylesheet, a chart, links within the page |
 | `sample.mht` † | MHT | a page saved by Internet Explorer: Windows-1252, a stylesheet and a logo |
-| `large.mht` † | MHT | a 4,400-row hourly archive over 1 MB, every byte quoted-printable-escaped; plain English, UTF-8 |
 | `encoding-wrong-charset.mht` † | MHT | Windows-1251 declared as UTF-8 |
 | `sample.eml` † | e-mail | text and HTML bodies, an inline chart, three attachments (save one with a click, or all) |
 | `encoding-*.eml` † | e-mail | Windows-1251 without a charset, and declared as UTF-8 |
 | `sample.url` | internet shortcut | a web page (blocked while `OfflineMode=1`: then a page with the address) |
 | `local-file.url` | internet shortcut | a local file outside this folder (Windows' default wallpaper) |
+
+## Large files
+
+How each viewer copes with size: open one and scroll, fold, sort, filter, copy. All of them are a year of the station, written by `tools/make_examples.py`.
+
+| File | Format | What to look for |
+|------|--------|------------------|
+| `large.csv` † | CSV | 40,000 ten-minute readings, 2.5 MB: only the rows near the view are in the page; sorting and the column filters on all of them (`heated` and `valid` are true/false, ▾ under `sky` lists ten values); Copy of everything is plain text, of a filtered part formatted |
+| `large.json` † | JSON | a year on one line, 1.9 MB, nested month > day > hour > sensor > quality, with a calibration history 300 levels deep: 6.7 MB once indented; fold, follow the indent guides; Copy is plain text |
+| `large.yaml` † | YAML | the same year, 1.2 MB: nested blocks, anchors and aliases, flow collections, block scalars, a 150-level history; fold them |
+| `large.xml` † | XML | the same year, 2 MB: two namespaces, seven levels of elements, comments, CDATA, mixed content and a 300-level history; fold them; Copy is plain text |
+| `large.patch` † | patch | one commit over 500 Python files, 1.4 MB: the file list, highlighted code, changed words |
+| `large.ipynb` † | Jupyter notebook | 850 cells, a section a day cycling through tables, lists, display maths, attachments, styled HTML tables, PNG and SVG charts, LaTeX, Markdown and JSON outputs, warnings on stderr, tracebacks, raw cells, and one output of 5,000 lines; 2.8 MB |
+| `large.mht` † | MHT | a 4,400-row hourly archive over 1 MB, every byte quoted-printable-escaped |
 
 ## Images and the rest
 

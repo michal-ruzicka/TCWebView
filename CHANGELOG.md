@@ -250,7 +250,9 @@ detect string, so the file types listed are the current ones.
   notebook reads the TSV, the e-mail attaches the PDF, the XSLT turns
   the XML into a table); each format's example is `sample.<ext>`, and
   files that show one feature are named after it (`navigation.*`,
-  `encoding-*`, `large.mht`). The pages saved from third-party web
+  `encoding-*`, `large.*`: a year of readings as CSV, JSON, YAML, XML,
+  a patch, a notebook and an MHT, past the size where each viewer
+  switches to its large-file handling). The pages saved from third-party web
   sites that the examples used to include are gone.
 
 - **CSV and TSV files are shown as a sortable table** (`[Extensions] CSV`).

@@ -87,6 +87,9 @@ detect string, so the file types listed are the current ones.
   current directory (the panel's folder), where the cleanup would then
   have removed an `EBWebView` folder.
 
+- **The release ZIP includes `examples/`:** a valid sample of every
+  supported format, described in `examples/README.md`.
+
 ### Fixed
 
 - **XML on network shares and long paths** was always rendered as HTML;

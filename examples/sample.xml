@@ -1,22 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>EdgeViewer ForcedHtmlExt test</title>
+  <title>EdgeViewer XML sample</title>
   <style>body{font-family:sans-serif;max-width:60ch;margin:2em auto;color:#222}h1{color:#c33}</style>
 </head>
 <body>
-  <h1>ForcedHtmlExt test</h1>
-  <img src="images/blue.png">
-  <p>If this renders as a <em>styled HTML page</em>, the
-  <code>[Extensions] ForcedHtmlExt</code> regex matched and the engine
-  treated the file as HTML.</p>
-  <p>If you see a <strong>plain XML tree</strong> with tags like
-  <code>&lt;html&gt;</code> shown as text, the Linux build is
-  <em>not</em> honoring the regex (Row 2 in linux-parity).</p>
+  <h1>XML sample</h1>
+  <img src="images/blue.png" alt="blue square" />
+  <p>This file is well-formed XML written as XHTML, so it shows each way
+  an <code>.xml</code> file can be viewed:</p>
   <ul>
-    <li>Bullet one</li>
-    <li>Bullet two</li>
+    <li>As a <strong>collapsible XML tree</strong>: the default, with
+    <code>xml</code> left out of <code>[Extensions] ForcedHtmlExt</code>.</li>
+    <li>As a <em>styled HTML page</em>: with <code>ForcedHtmlExt=xml|xhtml</code>
+    (upstream's default).</li>
+    <li>As <strong>re-indented, highlighted source</strong>: with
+    <code>XML</code> added to <code>[Extensions] Data</code>.</li>
   </ul>
 </body>
 </html>

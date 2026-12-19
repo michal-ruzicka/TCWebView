@@ -331,6 +331,13 @@ python3 src/tools/fetch_native_deps.py --update
 Every file they write must be `-text` in `.gitattributes`, or a checkout
 would change its bytes; the tools check that.
 
+## Example Files
+
+`examples\` holds a sample of every format the plugin shows, shipped in the
+release ZIP. `src/tools/check_examples.py` (run by CI) requires a valid
+sample for every type in the sample settings' `[Extensions]`, so a new
+format needs one, and a line in [`examples/README.md`](examples/README.md).
+
 ## Release Process
 
 Releases are built and signed locally; no private key ever leaves the

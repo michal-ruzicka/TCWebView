@@ -111,3 +111,6 @@ jobs:
       - name: Rebuild the C++ libraries from their archives and compare
         run: python3 src/tools/fetch_native_deps.py --verify
 
+      # The ZIP ships examples/: one valid sample per supported format.
+      - name: Check the examples
+        run: python3 src/tools/check_examples.py

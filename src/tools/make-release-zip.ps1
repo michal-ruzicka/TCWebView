@@ -5,10 +5,11 @@
 #       -File "build/x64/TCWebView.wlx64=TCWebView.wlx64"
 #
 # -Git takes files under version control (a file, or every tracked file below
-# a folder) as they are checked out; .gitattributes fixes their line endings,
-# so core.autocrlf cannot change them, and the script refuses to run while
-# any of them has uncommitted changes (with -AllowDirty, as for a local
-# build, it only warns). Untracked files are never packed.
+# a folder, symbolic links excepted) as they are checked out; .gitattributes
+# fixes their line endings, so core.autocrlf cannot change them, and the
+# script refuses to run while any of them has uncommitted changes (with
+# -AllowDirty, as for a local build, it only warns). Untracked files are
+# never packed.
 # -File takes a built file from disk.
 #
 # Every entry gets the time -Date names (a release date, yyyy-MM-dd, taken as
@@ -52,7 +53,11 @@ foreach ($item in $Git) {
         $msg = "uncommitted changes under ${src}:`n$($dirty -join "`n")"
         if ($AllowDirty) { Write-Warning $msg } else { throw $msg }
     }
-    $paths = (Invoke-Git ls-files -z -- $src) -join "`n" -split "`0" | Where-Object { $_ }
+    # "<mode> <object> <stage>`t<path>"; symbolic links (120000) are left
+    # out: a ZIP cannot hold one, and a checkout without core.symlinks has
+    # a text file naming the target in its place.
+    $paths = (Invoke-Git ls-files -s -z -- $src) -join "`n" -split "`0" | Where-Object { $_ -and -not $_.StartsWith("120000 ") } |
+        ForEach-Object { $_.Substring($_.IndexOf("`t") + 1) }
     if (-not $paths) { throw "nothing committed at $src" }
     foreach ($path in $paths) {
         $rel = $path.Substring($src.Length).TrimStart("/")

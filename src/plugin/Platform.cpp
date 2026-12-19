@@ -161,7 +161,7 @@ fs::path NewTempFolder()
         const auto name = RandomName();
         if (n == 0 || n > MAX_PATH || name.empty())
             return {};
-        const fs::path candidate = fs::path(tempPath) / (L"EdgeViewer-" + name);
+        const fs::path candidate = fs::path(tempPath) / (L"TCWebView-" + name);
         if (!CreateFreshFolder(candidate))
             return {};
         session = candidate;

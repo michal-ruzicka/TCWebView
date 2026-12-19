@@ -9,13 +9,12 @@ Set-StrictMode -Version Latest
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location $Root
 
-# The fork's version is X.Y.Z.hardened-A: upstream's release X.Y.Z plus the
-# fork's own revision A, with "-devel" while A is being developed (as in the
+# The version is X.Y.Z, with "-devel" while it is being developed (as in the
 # author's other Total Commander plugins). pluginst.inf carries it (CMake
 # writes it into the version resource), and a release tag must be
 # "v" + version, never a -devel one.
 $version = (Select-String -Path src\pluginst.inf -Pattern '^version=(.+)$').Matches[0].Groups[1].Value.Trim()
-if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)\.hardened-(\d+)(-devel)?$') { throw "pluginst.inf version '$version' is not X.Y.Z.hardened-A or X.Y.Z.hardened-A-devel." }
+if ($version -notmatch '^\d+\.\d+\.\d+(-devel)?$') { throw "pluginst.inf version '$version' is not X.Y.Z or X.Y.Z-devel." }
 # The release ZIP's entries carry release-date (src/tools/package-release.ps1),
 # so that rebuilding the same sources - also after a rebase, which changes
 # commit times - gives the same bytes.

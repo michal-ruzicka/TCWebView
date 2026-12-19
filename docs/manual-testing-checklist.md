@@ -31,14 +31,14 @@ displays a correct document.
 | 1.3 | `examples/asciidoc.adoc` | Rendered AsciiDoc (Asciidoctor.js) | |
 | 1.4 | `examples/ReStructuredText.rst` | Rendered RST (rst-compiler) with any in-file `.. _anchor:` links, KaTeX maths, and a link to a sibling `.rst` | |
 | 1.5 | `examples/RstNavTarget.rst` | The sibling-navigation target from 1.4 opens | |
-| 1.6 | `examples/encoding-windows1251.html` | Cyrillic **auto-detected** to windows-1251 (see §5 for the full encoding matrix) | |
-| 1.7 | `examples/Ôàéë-hoedown.html` | Renders; check the declared charset is honoured (see §5.6) | |
+| 1.6 | `examples/encoding-shift-jis.html` | Japanese **auto-detected** as Shift_JIS (see §5 for the full encoding matrix) | |
+| 1.7 | `examples/encoding-euc-jp.html` | Japanese **auto-detected** as EUC-JP | |
 | 1.8 | `examples/sample.xhtml` | Rendered as a styled HTML page (red `<h1>`, sans-serif body) — **not** an XML tree | served in place via `evh://` custom scheme handler (no temp copy) |
 | 1.9 | `examples/sample.xml` | Rendered as HTML, per `[Extensions] ForcedHtmlExt=xml\|xhtml` | |
 | 1.10 | `examples/fileformatinfo.mht` | Rendered MHT (mhtml2html), layout preserved | |
-| 1.11 | `examples/encoding-wrong-charset.mht` | Cyrillic auto-corrected over the transfer-decoded payload (see §5.3) | |
+| 1.11 | `examples/encoding-wrong-charset.mht` | Japanese auto-corrected over the transfer-decoded payload (see §5.3) | |
 | 1.12 | `examples/multipart-sample.eml` | EML body rendered (postal-mime); HTML part preferred over plain | |
-| 1.13 | `examples/encoding-windows1251.eml` | Cyrillic EML body decodes correctly (see §5.5) | |
+| 1.13 | `examples/encoding-shift-jis.eml` | Japanese EML body decodes correctly (see §5.5) | |
 | 1.14 | `examples/google.url` | Browser-safe: generic `.url` targeting a public site; on a network-restricted host the page may not load — the **plugin contract** is "navigates to the URL line, not blank/error of its own doing". See Row 5.7 for the offline interaction | |
 | 1.15 | `examples/sample-local.url` | Navigates to the local file target | |
 | 1.16 | `examples/sample.pdf` | Chromium's built-in PDF viewer chrome + rendered first page | |
@@ -87,12 +87,12 @@ is manual.
 
 | # | Action | Expected | Notes |
 |---|--------|----------|-------|
-| 5.1 | F3 `examples/encoding-windows1251.html` (no declaration) | jschardet corrects to windows-1251 (no mojibake); Encoding submenu checks "Auto: windows-1251" | host-side `MultiByteToWideChar` |
-| 5.2 | F3 `examples/encoding-windows1251-wrongmeta.html` (declares utf-8) | With shipped `[HTML] ForceDetectEncoding=1`, still auto-corrected to windows-1251; with `ForceDetectEncoding=0`, left at the wrong utf-8 decode | |
-| 5.3 | F3 `examples/encoding-wrong-charset.mht` | Auto-corrected to windows-1251 over the transfer-decoded payload; "Auto: windows-1251" checked | |
+| 5.1 | F3 `examples/encoding-shift-jis.html` (no declaration) | Shown as Shift_JIS (no mojibake); Encoding submenu checks "Auto: shift_jis" | host-side `MultiByteToWideChar` |
+| 5.2 | F3 `examples/encoding-shift-jis-wrongmeta.html` (declares utf-8) | With shipped `[HTML] ForceDetectEncoding=1`, still auto-corrected to Shift_JIS; with `ForceDetectEncoding=0`, left at the wrong utf-8 decode | |
+| 5.3 | F3 `examples/encoding-wrong-charset.mht` | Auto-corrected to Shift_JIS over the transfer-decoded payload; "Auto: shift_jis" checked | |
 | 5.4 | Right-click an HTML or MHT view → **Encoding** submenu | Submenu present with "Auto-detect" + curated code pages; picking one re-renders; submenu **absent** on markdown/image/dir/PDF views | |
-| 5.5 | F3 `examples/encoding-windows1251.eml` | Cyrillic body decodes (single-byte label via `assets/charset/singlebyte.js` tables) | |
-| 5.6 | F3 `examples/Ôàéë-hoedown.html` (declared charset) | Renders per its declared charset; auto-detect agrees so no re-render | |
+| 5.5 | F3 `examples/encoding-shift-jis.eml` and `encoding-wrong-charset.eml` | Japanese body decodes (no charset, and UTF-8 declared wrongly) | |
+| 5.6 | F3 `examples/sample.html` (declared charset) | Renders per its declared charset; auto-detect agrees so no re-render | |
 | 5.7 | With `[WebView] OfflineMode=1`, F3 an `.html` embedding a remote image | Remote image blocked (renders as broken/empty), local content still loads | WebResourceRequested 403 |
 | 5.8 | Pick an unappliable encoding ("UTF-16LE") on a UTF-8 `.html` | Pick fails, view reverts to engine sniffing, menu re-arms to "Auto:" state — never blank | |
 | 5.9 | Pick an unappliable encoding on an MHT view | Previous render kept, `CMD_ENCODING_APPLY_FAILED` → re-runs detector, Auto-detect re-checked | |
@@ -168,7 +168,7 @@ manual.
 3. Keyboard/lifecycle: §6, §7, §9, §10.
 4. Config toggles: §11.
 
-Use a fresh `edgeviewer.ini` from `src/edgeviewer.sample.ini` for the baseline pass; only
+Use a fresh `TCWebView.ini` from `src/TCWebView.sample.ini` for the baseline pass; only
 introduce the key tweaks listed in §11 as their own pass so default behaviour
 is verified first.
 

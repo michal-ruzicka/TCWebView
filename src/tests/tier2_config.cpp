@@ -7,7 +7,7 @@
 
 namespace {
 
-// Writes a test edgeviewer.ini to the test exe's directory before main runs.
+// Writes a test TCWebView.ini to the test exe's directory before main runs.
 // GlobalSettings() reads this on first call, populating the static singleton
 // for all subsequent T2 and T3 tests. Includes the shipped config's relevant
 // keys so isType / ForcedHtmlExt / etc. work as expected.
@@ -15,7 +15,13 @@ struct WriteTestIni {
     WriteTestIni() {
         wchar_t exePath[MAX_PATH];
         GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-        fs::path iniPath = fs::path(exePath).parent_path() / L"edgeviewer.ini";
+        fs::path iniPath = fs::path(exePath).parent_path() / L"TCWebView.ini";
+        // %APPDATA%\GHISLER\TCWebView.ini comes before the plugin folder:
+        // point APPDATA at an empty folder, or a developer's own settings
+        // would decide these tests.
+        const fs::path appData = fs::path(exePath).parent_path() / L"t2-empty-appdata";
+        fs::create_directories(appData);
+        _wputenv_s(L"APPDATA", appData.c_str());
 
         std::ofstream os(iniPath);
         os <<
@@ -156,70 +162,69 @@ TEST_CASE("ForcedHtmlExt regex matches xml and xhtml only", "[t2]") {
     REQUIRE_FALSE(std::regex_match(std::wstring(L"file.html"), re));
 }
 
-namespace {
-// Read a whole file into a string, with CRLF normalized to LF (the test
-// streams write in text mode, which translates '\n' on Windows).
-std::string ReadWholeFile(const fs::path& path)
-{
-    std::ifstream in(path, std::ios::binary);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    std::string out = ss.str();
-    std::erase(out, '\r');
-    return out;
-}
-} // namespace
-
-TEST_CASE("ResolveConfigSource prefers the user ini over the sample", "[t2]") {
-    TempDir td;
-    std::ofstream(td.path() / "edgeviewer.ini") << "[Extensions]\nMarkdown=MD\n";
-    std::ofstream(td.path() / "edgeviewer.ini.sample") << "[Extensions]\nMarkdown=MD,MARKDOWN\n";
-
-    REQUIRE(ResolveConfigSource(td.path()) == td.path() / "edgeviewer.ini");
+TEST_CASE("ConfigCandidates: Total Commander's folder, then APPDATA, then the plugin", "[t2]") {
+    const auto c = ConfigCandidates(L"C:\\TC", L"C:\\Users\\u\\AppData\\Roaming", L"C:\\Plugins\\TCWebView");
+    REQUIRE(c.size() == 3);
+    REQUIRE(c[0] == fs::path(L"C:\\TC\\TCWebView.ini"));
+    REQUIRE(c[1] == fs::path(L"C:\\Users\\u\\AppData\\Roaming\\GHISLER\\TCWebView.ini"));
+    REQUIRE(c[2] == fs::path(L"C:\\Plugins\\TCWebView\\TCWebView.ini"));
 }
 
-TEST_CASE("ResolveConfigSource falls back to the sample when the ini is absent", "[t2]") {
-    TempDir td;
-    std::ofstream(td.path() / "edgeviewer.ini.sample") << "[Extensions]\nMarkdown=MD\n";
+TEST_CASE("ConfigCandidates skips unknown and relative folders", "[t2]") {
+    const auto c = ConfigCandidates(L"", L"relative", L"C:\\Plugins\\TCWebView");
+    REQUIRE(c.size() == 1);
+    REQUIRE(c[0] == fs::path(L"C:\\Plugins\\TCWebView\\TCWebView.ini"));
+}
 
-    REQUIRE(ResolveConfigSource(td.path()) == td.path() / "edgeviewer.ini.sample");
+TEST_CASE("ResolveConfigSource takes the first usable file", "[t2]") {
+    TempDir td;
+    fs::create_directories(td.path() / "tc");
+    fs::create_directories(td.path() / "appdata" / "GHISLER");
+    fs::create_directories(td.path() / "plugin");
+    std::ofstream(td.path() / "appdata" / "GHISLER" / "TCWebView.ini") << "[Extensions]\nMarkdown=MD\n";
+    std::ofstream(td.path() / "plugin" / "TCWebView.ini") << "[Extensions]\nMarkdown=MARKDOWN\n";
+    const auto candidates = ConfigCandidates(td.path() / "tc", td.path() / "appdata", td.path() / "plugin");
+
+    REQUIRE(ResolveConfigSource(candidates) == td.path() / "appdata" / "GHISLER" / "TCWebView.ini");
+
+    std::ofstream(td.path() / "tc" / "TCWebView.ini") << "[Extensions]\nMarkdown=MDOWN\n";
+    REQUIRE(ResolveConfigSource(candidates) == td.path() / "tc" / "TCWebView.ini");
 }
 
 TEST_CASE("ResolveConfigSource treats a section-less ini as absent", "[t2]") {
     TempDir td;
-    std::ofstream(td.path() / "edgeviewer.ini") << "; comments only, no section\n";
-    std::ofstream(td.path() / "edgeviewer.ini.sample") << "[Extensions]\nMarkdown=MD\n";
+    std::ofstream(td.path() / "TCWebView.ini") << "; comments only, no section\n";
 
-    REQUIRE(ResolveConfigSource(td.path()) == td.path() / "edgeviewer.ini.sample");
+    REQUIRE(ResolveConfigSource({ td.path() / "TCWebView.ini" }).empty());
 }
 
-TEST_CASE("ResolveConfigSource yields no source when neither file exists", "[t2]") {
+TEST_CASE("ResolveConfigSource reads a folder with non-ASCII letters", "[t2]") {
     TempDir td;
+    const auto dir = td.path() / L"\u017Elu\u0165ou\u010Dk\u00FD";
+    fs::create_directories(dir);
+    std::ofstream(dir / "TCWebView.ini") << "[Extensions]\nMarkdown=MD\n";
 
-    REQUIRE(ResolveConfigSource(td.path()).empty());
+    REQUIRE(ResolveConfigSource({ dir / "TCWebView.ini" }) == dir / "TCWebView.ini");
 }
 
-TEST_CASE("BootstrapUserIni creates the ini from the sample", "[t2]") {
-    TempDir td;
-    std::ofstream(td.path() / "edgeviewer.ini.sample") << "[Extensions]\nMarkdown=MD\n";
+TEST_CASE("AddMissingSections fills whole sections only", "[t2]") {
+    mINI::INIStructure config, sample;
+    config["webview"]["offlinemode"] = "0";
+    sample["webview"]["offlinemode"] = "1";
+    sample["webview"]["userdir"] = "%LOCALAPPDATA%\\TCWebView";
+    sample["csv"]["css"] = "csv.css";
 
-    REQUIRE(BootstrapUserIni(td.path()));
-    REQUIRE(fs::exists(td.path() / "edgeviewer.ini"));
-    REQUIRE(ReadWholeFile(td.path() / "edgeviewer.ini") == "[Extensions]\nMarkdown=MD\n");
+    AddMissingSections(config, sample);
+
+    REQUIRE(config["webview"]["offlinemode"] == "0");
+    REQUIRE_FALSE(config["webview"].has("userdir"));
+    REQUIRE(config["csv"]["css"] == "csv.css");
 }
 
-TEST_CASE("BootstrapUserIni never modifies an existing ini", "[t2]") {
+TEST_CASE("The plugin never creates TCWebView.ini", "[t2]") {
     TempDir td;
-    std::ofstream(td.path() / "edgeviewer.ini.sample") << "[Extensions]\nMarkdown=MD\n";
-    std::ofstream(td.path() / "edgeviewer.ini") << "[Extensions]\nMarkdown=MDOWN\n";
+    std::ofstream(td.path() / "TCWebView.sample.ini") << "[Extensions]\nMarkdown=MD\n";
 
-    REQUIRE(BootstrapUserIni(td.path()));
-    REQUIRE(ReadWholeFile(td.path() / "edgeviewer.ini") == "[Extensions]\nMarkdown=MDOWN\n");
-}
-
-TEST_CASE("BootstrapUserIni reports failure when there is no sample to copy", "[t2]") {
-    TempDir td;
-
-    REQUIRE_FALSE(BootstrapUserIni(td.path()));
-    REQUIRE_FALSE(fs::exists(td.path() / "edgeviewer.ini"));
+    REQUIRE(ResolveConfigSource(ConfigCandidates({}, {}, td.path())).empty());
+    REQUIRE_FALSE(fs::exists(td.path() / "TCWebView.ini"));
 }

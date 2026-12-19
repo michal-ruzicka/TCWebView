@@ -96,8 +96,8 @@ function Find-Tool([string]$Name) {
 }
 
 # The plugin and the core library linked into it
-$targets = @('EdgeViewer', 'evcore')
-$binaries = @('EdgeViewer.wlx*')
+$targets = @('TCWebView', 'webviewcore')
+$binaries = @('TCWebView.wlx*')
 
 # --- Toolchain --------------------------------------------------------------------------------
 Add-Line '[toolchain]'

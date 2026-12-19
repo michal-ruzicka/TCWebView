@@ -90,7 +90,9 @@ bool LoadIniFile(const fs::path& path, mINI::INIStructure& ini)
     if (!fs::exists(path, ec))
         return false;
 
-    mINI::INIFile file(to_utf8(path.wstring()));
+    // A path, not a string: on Windows a narrow string is read in the ANSI
+    // code page, and a profile folder with non-ASCII letters would fail.
+    mINI::INIFile file(path);
     if (!file.read(ini))
         return false;
 
@@ -98,42 +100,46 @@ bool LoadIniFile(const fs::path& path, mINI::INIStructure& ini)
 }
 } // anonymous namespace
 //------------------------------------------------------------------------
-// The configuration file the plugin will parse: the user's edgeviewer.ini
-// when it yields a usable configuration, otherwise the shipped
-// edgeviewer.ini.sample (a read-only plugin directory cannot host a
-// generated ini), otherwise none.
-fs::path ResolveConfigSource(const fs::path& pluginDir)
+namespace
 {
-    mINI::INIStructure probe;
-    for (const auto* name : { INI_NAME, INI_SAMPLE_NAME })
+fs::path gs_tcIniDir;
+}
+//------------------------------------------------------------------------
+void SetTcIniDir(const fs::path& dir)
+{
+    gs_tcIniDir = dir;
+}
+//------------------------------------------------------------------------
+std::vector<fs::path> ConfigCandidates(const fs::path& tcIniDir, const fs::path& appData, const fs::path& pluginDir)
+{
+    std::vector<fs::path> out;
+    // Only absolute folders: a relative one would resolve against Total
+    // Commander's current folder, which the viewed files decide.
+    if (tcIniDir.is_absolute())
+        out.push_back(tcIniDir / INI_NAME);
+    if (appData.is_absolute())
+        out.push_back(appData / L"GHISLER" / INI_NAME);
+    if (!pluginDir.empty())
+        out.push_back(pluginDir / INI_NAME);
+    return out;
+}
+//------------------------------------------------------------------------
+fs::path ResolveConfigSource(const std::vector<fs::path>& candidates)
+{
+    for (const auto& candidate : candidates)
     {
-        const auto candidate = pluginDir / name;
+        mINI::INIStructure probe;
         if (LoadIniFile(candidate, probe))
             return candidate;
     }
     return {};
 }
 //------------------------------------------------------------------------
-// Best-effort creation of edgeviewer.ini from edgeviewer.ini.sample, so a
-// writable install gives the user an editable, commented config next to the
-// DLL. An existing ini is never modified (plugin updates must not discard
-// user customizations). A failure is not an error: a read-only plugin
-// directory is a legitimate install layout, and the configuration then
-// falls back to the sample itself.
-bool BootstrapUserIni(const fs::path& pluginDir)
+void AddMissingSections(mINI::INIStructure& config, const mINI::INIStructure& sample)
 {
-    const auto iniFile = pluginDir / INI_NAME;
-    const auto sampleFile = pluginDir / INI_SAMPLE_NAME;
-
-    std::error_code ec;
-    if (fs::exists(iniFile, ec))
-        return true;
-    if (!fs::exists(sampleFile, ec))
-        return false;
-
-    ec.clear();
-    fs::copy_file(sampleFile, iniFile, fs::copy_options::skip_existing, ec);
-    return !ec;
+    for (const auto& [section, values] : sample)
+        if (!config.has(section))
+            config[section] = values;
 }
 //------------------------------------------------------------------------
 mINI::INIStructure& GlobalSettings()
@@ -146,6 +152,7 @@ mINI::INIStructure& GlobalSettings()
         loaded = true;
 
         const auto pluginDir = fs::path(GetModulePath());
+        fs::path appData;
         if (const DWORD n = GetEnvironmentVariableW(L"APPDATA", nullptr, 0))
         {
             std::wstring v(n, L'\0');
@@ -153,19 +160,16 @@ mINI::INIStructure& GlobalSettings()
             if (got > 0 && got < n)
             {
                 v.resize(got);
+                appData = v;
             }
         }
+        const fs::path config = ResolveConfigSource(ConfigCandidates(gs_tcIniDir, appData, pluginDir));
+        if (!config.empty())
+            LoadIniFile(config, ini);
 
-        BootstrapUserIni(pluginDir);
-
-        // Config source order: the user's ini, then the shipped sample,
-        // then nothing (no configuration -> no file types claimed).
-        const auto source = ResolveConfigSource(pluginDir);
-        if (!source.empty())
-        {
-            mINI::INIFile file(to_utf8(source.wstring()));
-            file.read(ini);
-        }
+        mINI::INIStructure sample;
+        LoadIniFile(pluginDir / INI_SAMPLE_NAME, sample);
+        AddMissingSections(ini, sample);
 
         if (!ini["WebView"].has("UserDir"))
             ini["WebView"]["UserDir"] = to_utf8(pluginDir.wstring());

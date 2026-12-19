@@ -1,5 +1,5 @@
 /*
- * codeCopy.js - "Copy" button for Markdown code blocks in EdgeViewer.wlx.
+ * codeCopy.js - "Copy" button for Markdown code blocks in TCWebView.
  *
  * Wraps every <pre><code> in <div class="md-code-block"> and adds
  * <button class="md-copy-btn"> with an SVG icon. No styles here: the look is

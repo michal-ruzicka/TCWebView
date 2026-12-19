@@ -1,7 +1,7 @@
 #include "Globals.h"
 #include "Navigator.h"
 #include "Processors/ProcessorRegistry.h"
-#include "EdgeLister.h"
+#include "WebLister.h"
 #include "WlxDetect.h"
 #include "WebPolicy.h"
 
@@ -30,7 +30,7 @@ BOOL APIENTRY DllMain(HINSTANCE hinst, unsigned long reason, void* lpReserved)
 	if (reason == DLL_PROCESS_ATTACH)
 	{
 		gs_PluginInstance = hinst;
-		EdgeLister::RegisterClass(hinst);
+		WebLister::RegisterClass(hinst);
 	}
 	else if (reason == DLL_PROCESS_DETACH)
 	{
@@ -103,7 +103,7 @@ HWND __stdcall ListLoadW(HWND ParentWin, const wchar_t* FileToLoad, int ShowFlag
 			swprintf_s(fullMsg,
 				L"WebView2 setup could not be queued. HRESULT: 0x%08lX.",
 				static_cast<unsigned long>(hr));
-			MessageBoxW(hWnd, fullMsg, L"EdgeViewer: cannot create WebView2", MB_ICONERROR);
+			MessageBoxW(hWnd, fullMsg, L"TCWebView: cannot create WebView2", MB_ICONERROR);
 		}
 		DestroyWindow(hWnd);
 		gs_QuickView.erase(hWnd);
@@ -172,8 +172,8 @@ void __stdcall ListGetDetectString(char* DetectString, int maxlen)
 		MessageBoxA(nullptr,
 			"Some file extensions were omitted from the Total Commander "
 			"detect string because it exceeds the maximum allowed length. "
-			"Trim the [Extensions] section in edgeviewer.ini to restore them.",
-			"EdgeViewer: detect string truncated", MB_ICONWARNING);
+			"Trim the [Extensions] section in TCWebView.ini to restore them.",
+			"TCWebView: detect string truncated", MB_ICONWARNING);
 	}
 }
 //------------------------------------------------------------------------
@@ -226,6 +226,17 @@ int __stdcall ListPrint(HWND ListWin, const char* FileToPrint, const char* DefPr
 //------------------------------------------------------------------------
 void __stdcall ListSetDefaultParams(ListDefaultParamStruct* dps)
 {
+	// DefaultIniName is the plugin INI in the folder of wincmd.ini (ANSI);
+	// only its folder is used, to find TCWebView.ini there first.
+	if (dps == nullptr || dps->size < static_cast<int>(sizeof(ListDefaultParamStruct)))
+		return;
+	const std::string ansi(dps->DefaultIniName, strnlen(dps->DefaultIniName, sizeof(dps->DefaultIniName)));
+	const int n = MultiByteToWideChar(CP_ACP, 0, ansi.data(), static_cast<int>(ansi.size()), nullptr, 0);
+	if (n <= 0)
+		return;
+	std::wstring wide(n, L'\0');
+	MultiByteToWideChar(CP_ACP, 0, ansi.data(), static_cast<int>(ansi.size()), wide.data(), n);
+	SetTcIniDir(std::filesystem::path(wide).parent_path());
 }
 //------------------------------------------------------------------------
 int __stdcall ListSendCommand(HWND ListWin, int Command, int Parameter)

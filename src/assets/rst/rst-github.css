@@ -5,7 +5,7 @@
  * additional rules for the constructs rst-compiler emits: admonitions,
  * definition lists, footnotes, figures, literal blocks and KaTeX math.
  *
- * Theme selection is driven by [RST] CSS / [RST] CSSDark in edgeviewer.ini;
+ * Theme selection is driven by [RST] CSS / [RST] CSSDark in TCWebView.ini;
  * this file is the light (CSS) theme, rst-github-dark.css is the dark one.
  */
 

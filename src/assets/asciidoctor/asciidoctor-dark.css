@@ -12,7 +12,7 @@
  * titles and callouts stay legible on the dark background.
  *
  * Theme selection is driven by [AsciiDoc] CSS / [AsciiDoc] CSSDark
- * in edgeviewer.ini; this file is the dark (CSSDark) theme,
+ * in TCWebView.ini; this file is the dark (CSSDark) theme,
  * asciidoctor.css is the light one. When bumping asciidoctor.css,
  * re-derive this file with the palette swap above (light surface
  * greys to #161b22, body text to #c9d1d9/#e6edf3, hairline borders

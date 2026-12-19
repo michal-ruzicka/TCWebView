@@ -1,0 +1,128 @@
+# TCWebView — notes for Claude
+
+Total Commander Lister plugin, Windows only. Based on rg-software's
+EdgeViewer (MIT; Maxim Mozgovoy), from whose history the repository
+continues, but developed independently since the TCWebView rename:
+upstream's later changes do not apply as patches, and nothing here is
+kept compatible with upstream's tree. Conventional commits.
+
+## Branches
+
+- `devel` is the development branch, maintained by the user;
+  `agent-main` is rebased on it and taken over by fast-forward. Check
+  whether `devel` moved at the start and end of each task.
+
+## Line endings
+
+The index holds LF, every checkout CRLF (`* text=auto eol=crlf`, as in
+the other Total Commander plugins). Examples and third-party files are
+`-text` and keep their bytes (`.gitattributes`; the fetch tools check).
+
+## Verifying on Linux (no MSVC here)
+
+- The C++ tests build and run here: configure `src/` with llvm-mingw
+  (`-DCMAKE_SYSTEM_NAME=Windows`, its clang++ and windres,
+  `-fms-extensions`, `-static` for the exe, `-I` the WRL/ATL shims
+  below) and run `webviewtests.exe` under Wine. CMake then builds the tests
+  only (the WebView2 static loader is MSVC's). All tests pass there.
+  A `\x` escape takes every hex digit
+  that follows it (`L"\x01b"` is one character, U+001B), so end the
+  literal after the escape: `L"a\x01" L"b"`.
+- Processors register themselves through a static object in their own
+  `.cpp` that nothing refers to: they must never go into a static
+  library (the linker drops them, and the plugin then opens nothing),
+  hence the core's OBJECT library in `src/CMakeLists.txt`.
+- The Windows sources are syntax-checked with llvm-mingw
+  (`x86_64-w64-mingw32-clang++ -fsyntax-only -fms-extensions`) plus small
+  shims for WRL/ATL/WebView2 options that MinGW lacks. Two errors are
+  expected in `WebViewFactory.cpp` (shim gaps); anything else is real.
+
+## Security rules worth keeping
+
+- **The JS->host bridge is untrusted input.** Privileged commands
+  (`CMD_READFILE`, `CMD_MENU`, `CMD_SAVE`) need the view's grant
+  (`ProcessorInterface::hostCommands`) and, on WebView2, a loader document
+  as sender (`IsHostCommandAllowed`). New commands must be added to
+  `RequiredHostGrant`, or they are refused.
+- **Document-derived HTML goes through `evSanitize`** (`assets/sanitize.js`,
+  DOMPurify) before `innerHTML`. Names from disk spliced into templates go
+  through `HtmlEscape` / `JsStringLiteral`.
+- **`local.example` serves the document's folder** (`[WebView]
+  DocumentRoot`, default `folder`); host-side serving joins request paths
+  with `ResolveBelowFolder`, never by string concatenation.
+- **WebView2's browser starts from the system folder**
+  (`EnterLaunchDirectory` in `WebViewFactory.cpp`); keep any new
+  environment creation inside that bracket.
+- **Never resolve a path against the current directory**: Total
+  Commander keeps it on the active panel's folder. Folders from the ini
+  go through `BrowserUserDataFolder` (empty or relative: the plugin's
+  folder); anything that deletes refuses a relative path.
+- **Names from documents never become device names**: saved files go
+  through `SanitizeAttachmentName` (`IsReservedDeviceName`).
+- **Every file system call on a viewed path goes through `ForFileApi`**:
+  Total Commander passes long paths without `\\?\`. Long and UNC documents
+  are served host-side through `evh://` (`NeedsHostSideServing`).
+- Vendored JavaScript is recorded with its npm integrity and SHA-256
+  (`assets/dompurify/README.md`); keep doing that for anything added.
+
+## Configuration
+
+`TCWebView.ini` lookup and its never-create rule match the author's other
+plugins (TCCalCardView, TCResticBrowser): wincmd.ini's folder (from
+`ListSetDefaultParams`), `%APPDATA%\GHISLER`, plugin folder; first usable
+file in full, plus whole sections it lacks from `TCWebView.sample.ini`
+(`Globals.cpp`). Keep the order identical to those plugins. mINI files
+are opened by `fs::path`, never a narrow string (ANSI on Windows).
+
+## Versions
+
+`X.Y.Z` (TCWebView's own numbering, from 1.0.0), with `-devel` on
+`devel` until the release commit drops it (then the next version gets
+it), tag `v` + version; set only
+in `src/pluginst.inf` (CMake writes it into the version resource),
+checked by `src/tools/check-sources.ps1`. Details in
+`CONTRIBUTING.md`. Bumping the version is its own commit and
+also sets `release-date=` in `pluginst.inf`: the release ZIP's entry
+times, as in TCCalCardView (never the commit time, which a rebase
+changes).
+Every user-visible change goes into `CHANGELOG.md` (Keep a Changelog,
+in the commit that makes it). The release ZIP ships it, with the other
+root Markdown files.
+
+## Reproducible build
+
+`build.cmd` (like TCCalCardView's: vswhere, VsDevCmd per bitness,
+CMake with NMake into `build\x86` / `build\x64`, kept between runs so
+only changed files compile, ctest, `build-fingerprint.ps1`; it clears
+the tools' own environment variables and refuses a window that already
+ran VsDevCmd). Header dependencies come from CMake's scanner
+(`CMAKE_DEPENDS_USE_COMPILER FALSE`): with a localised cl, /showIncludes
+lines flooded the log depending on the console code page, and VSLANG
+does nothing without VS's English language pack with `src/tools/check-sources.ps1`, `package-release.ps1`
+and `make-release-zip.ps1` (Windows PowerShell 5.1; no Python), the
+same locally and in CI; described in `CONTRIBUTING.md`.
+CI (`build.yml`) only shows that a foreign machine gives the same ZIP
+hash; it must never publish anything: releases are built and
+GPG-signed by the user on their machine and uploaded by hand. It
+downloads nothing and must keep it so: the user builds with the Visual
+Studio already installed, with no vcpkg or other installs. The C++
+libraries are committed in `src/third_party/` the way npm assets are
+(`src/tools/fetch_native_deps.py`, `src/third_party/manifest.json`, `-text`,
+CI `--verify`; archive SHA-512 = vcpkg port's) wired in by
+`src/CMakeLists.txt` (never through a vcpkg toolchain).
+Bumping Visual Studio, a library, or an action is
+its own commit: update URL and SHA-256 together (VS fixed
+bootstrappers: the "Fixed version bootstrappers" table of the VS 2026
+release history; the SHA-256 is also the second-to-last URL segment).
+
+The plugin builds with the same Visual Studio as the user's other Total
+Commander plugins (TCCalCardView): VS 2026 Build Tools 18.13.1, MSVC
+14.51 (v145). Bump them together with those plugins. The pin lives in
+`.vsconfig`, `build.cmd`, `build.yml` and
+`setup-build-environment-example.cmd`. MSVC 14.50+ cannot target
+Windows 7, so the plugin needs Windows 10 or later (EdgeViewer stays on
+VS 2022 for Windows 7).
+
+The release ZIP is packed from git (`make-release-zip.ps1`), so a build
+needs a clone with Git, never a source archive; `setup-build-environment-example.cmd`
+clones for that reason.

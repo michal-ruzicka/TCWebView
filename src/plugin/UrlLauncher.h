@@ -4,7 +4,7 @@
 
 //------------------------------------------------------------------------
 // "Open a URL in the user's default web browser" for the link
-// context-menu actions (VirusTotal URL scan), in UrlLauncher_Win.cpp.
+// context-menu actions (VirusTotal URL scan), in UrlLauncher.cpp.
 //
 // Only web links (http/https) are ever handed to an external service;
 // the plugin's virtual-host references (local.example, assets.example,

@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.20)
 # this code does not use. Must be set before project().
 set(CMAKE_DEPENDS_USE_COMPILER FALSE)
 
-project(EdgeViewer LANGUAGES CXX RC)
+project(TCWebView LANGUAGES CXX RC)
 
 # The plugin and its tests: Windows only (Total Commander). build.cmd builds
 # both bitnesses with MSVC and the NMake generator, each into a build folder
@@ -20,7 +20,7 @@ project(EdgeViewer LANGUAGES CXX RC)
 # changed. Everything the build uses is in the repository (third_party/);
 # nothing is downloaded.
 if(NOT WIN32)
-    message(FATAL_ERROR "EdgeViewer is a Total Commander plugin: build it for Windows (build.cmd).")
+    message(FATAL_ERROR "TCWebView is a Total Commander plugin: build it for Windows (build.cmd).")
 endif()
 
 set(THIRD_PARTY "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
@@ -55,19 +55,19 @@ add_compile_definitions(UNICODE _UNICODE)
 # ---------------------------------------------------------------------------
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS pluginst.inf)
 file(STRINGS pluginst.inf _version_line REGEX "^version=")
-if(NOT _version_line MATCHES "^version=(([0-9]+)\\.([0-9]+)\\.([0-9]+)([-.][0-9A-Za-z.-]+)?)[\r]*$")
-    message(FATAL_ERROR "pluginst.inf: no version=MAJOR.MINOR.PATCH[suffix] line")
+if(NOT _version_line MATCHES "^version=(([0-9]+)\\.([0-9]+)\\.([0-9]+)(-[0-9A-Za-z.]+)?)[\r]*$")
+    message(FATAL_ERROR "pluginst.inf: no version=MAJOR.MINOR.PATCH[-suffix] line")
 endif()
-set(EV_VERSION "${CMAKE_MATCH_1}")
-set(EV_VER_MAJOR ${CMAKE_MATCH_2})
-set(EV_VER_MINOR ${CMAKE_MATCH_3})
-set(EV_VER_PATCH ${CMAKE_MATCH_4})
+set(TCWV_VERSION "${CMAKE_MATCH_1}")
+set(TCWV_VER_MAJOR ${CMAKE_MATCH_2})
+set(TCWV_VER_MINOR ${CMAKE_MATCH_3})
+set(TCWV_VER_PATCH ${CMAKE_MATCH_4})
 
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(EV_SUFFIX ".wlx64")
+    set(TCWV_SUFFIX ".wlx64")
     set(_arch x64)
 else()
-    set(EV_SUFFIX ".wlx")
+    set(TCWV_SUFFIX ".wlx")
     set(_arch x86)
 endif()
 
@@ -77,18 +77,18 @@ endif()
 # each processor registers itself through a static object in its own .cpp
 # that nothing else refers to, and a linker drops such members of a .lib.
 # ---------------------------------------------------------------------------
-add_library(evcore OBJECT
+add_library(webviewcore OBJECT
     plugin/CharsetOverride.cpp
     plugin/Globals.cpp
     plugin/Navigator.cpp
-    plugin/Platform_Win.cpp
+    plugin/Platform.cpp
     plugin/WebPolicy.cpp
     plugin/WlxDetect.cpp
     plugin/ZoomHotkey.cpp
     plugin/Processors/AdocProcessor.cpp
     plugin/Processors/BaseFileProcessor.cpp
     plugin/Processors/DirProcessor.cpp
-    plugin/Processors/DirProcessor_Win.cpp
+    plugin/Processors/DirThumbnails.cpp
     plugin/Processors/EmProcessor.cpp
     plugin/Processors/HtmlProcessor.cpp
     plugin/Processors/ImgProcessor.cpp
@@ -100,41 +100,41 @@ add_library(evcore OBJECT
     plugin/Processors/RstProcessor.cpp
     plugin/Processors/UrlProcessor.cpp
 )
-target_include_directories(evcore PUBLIC
+target_include_directories(webviewcore PUBLIC
     plugin
     "${THIRD_PARTY}/wil/include"
     "${THIRD_PARTY}/webview2/include"
     "${THIRD_PARTY}/mini/include")
-target_link_libraries(evcore PUBLIC shlwapi mpr gdiplus propsys crypt32)
+target_link_libraries(webviewcore PUBLIC shlwapi mpr gdiplus propsys crypt32)
 
 # ---------------------------------------------------------------------------
-# The Lister plugin, EdgeViewer.wlx (32-bit) / .wlx64 (64-bit).
+# The Lister plugin, TCWebView.wlx (32-bit) / .wlx64 (64-bit).
 # ---------------------------------------------------------------------------
 # WebView2's static loader is an MSVC library: other toolchains (llvm-mingw,
 # to compile and run the tests elsewhere) build the tests only.
 if(MSVC)
-    add_library(EdgeViewer SHARED
+    add_library(TCWebView SHARED
         plugin/DllMain.cpp
-        plugin/EdgeLister_Win.cpp
-        plugin/UrlLauncher_Win.cpp
+        plugin/WebLister.cpp
+        plugin/UrlLauncher.cpp
         plugin/WebView/WebView2Backend.cpp
         plugin/WebView/WebViewFactory.cpp
-        plugin/EdgeViewer.def
-        plugin/EdgeViewer.rc   # VERSIONINFO
+        plugin/TCWebView.def
+        plugin/TCWebView.rc   # VERSIONINFO
     )
-    set_target_properties(EdgeViewer PROPERTIES SUFFIX "${EV_SUFFIX}" PREFIX "")
-    set(EV_FILE_NAME "EdgeViewer${EV_SUFFIX}")
+    set_target_properties(TCWebView PROPERTIES SUFFIX "${TCWV_SUFFIX}" PREFIX "")
+    set(TCWV_FILE_NAME "TCWebView${TCWV_SUFFIX}")
     configure_file(plugin/version.h.in version.h @ONLY)
-    target_include_directories(EdgeViewer PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-    target_compile_definitions(EdgeViewer PRIVATE _WINDOWS _USRDLL)
-    target_link_libraries(EdgeViewer PRIVATE evcore "${THIRD_PARTY}/webview2/${_arch}/WebView2LoaderStatic.lib")
+    target_include_directories(TCWebView PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+    target_compile_definitions(TCWebView PRIVATE _WINDOWS _USRDLL)
+    target_link_libraries(TCWebView PRIVATE webviewcore "${THIRD_PARTY}/webview2/${_arch}/WebView2LoaderStatic.lib")
 endif()
 
 # ---------------------------------------------------------------------------
 # Tests: Catch2 over the core, with a mock web view.
 # ---------------------------------------------------------------------------
 enable_testing()
-add_executable(evtests
+add_executable(webviewtests
     tests/charset_override.cpp
     tests/tier1_helpers.cpp
     tests/tier2_config.cpp
@@ -144,12 +144,12 @@ add_executable(evtests
     tests/tier6_offline.cpp
     "${THIRD_PARTY}/catch2/catch_amalgamated.cpp"
 )
-target_include_directories(evtests PRIVATE tests "${THIRD_PARTY}/catch2")
-target_precompile_headers(evtests PRIVATE tests/pch.h)
+target_include_directories(webviewtests PRIVATE tests "${THIRD_PARTY}/catch2")
+target_precompile_headers(webviewtests PRIVATE tests/pch.h)
 set_source_files_properties("${THIRD_PARTY}/catch2/catch_amalgamated.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
-target_link_libraries(evtests PRIVATE evcore wininet)
+target_link_libraries(webviewtests PRIVATE webviewcore wininet)
 if(MINGW)
     # Catch2's main() is wmain() under UNICODE; MSVC finds it by itself.
-    target_link_options(evtests PRIVATE -municode)
+    target_link_options(webviewtests PRIVATE -municode)
 endif()
-add_test(NAME evtests COMMAND evtests)
+add_test(NAME webviewtests COMMAND webviewtests)

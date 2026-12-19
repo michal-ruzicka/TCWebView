@@ -1,6 +1,6 @@
 @echo off
 REM ===========================================================================
-REM Builds the EdgeViewer Lister plugin for Total Commander.
+REM Builds the TCWebView Lister plugin for Total Commander.
 REM
 REM   build.cmd
 REM
@@ -13,19 +13,19 @@ REM Each bitness is built by CMake with the NMake generator into a folder
 REM of its own, kept between runs: a second build compiles only what
 REM changed (delete build\ for a clean one).
 REM
-REM   build\x86\EdgeViewer.wlx, build\x64\EdgeViewer.wlx64
+REM   build\x86\TCWebView.wlx, build\x64\TCWebView.wlx64
 REM   build\buildinfo.txt       (commit and toolchain of this build)
 REM   build\fingerprint-x86.txt, build\fingerprint-x64.txt
 REM                             (toolchain, libraries, options and hashes of
 REM                              every object, to compare with another build
 REM                              when the ZIP hashes differ)
-REM   dist\wlx-edge-viewer.v<version>.zip   (TC auto-install; version from
-REM                                         src\pluginst.inf)
+REM   dist\TCWebView.v<version>.zip   (TC auto-install; version from
+REM                                   src\pluginst.inf)
 REM
 REM Prerequisites: Visual Studio 2026 (any edition, or its Build Tools) with
 REM the components in .vsconfig - the MSVC 14.51 toolset, Windows SDK
 REM 10.0.26100.0 and CMake - and Git. With several Visual Studio installations, set
-REM EV_VSINSTALL to the folder of the one to use (CI sets C:\BuildTools);
+REM TCWV_VSINSTALL to the folder of the one to use (CI sets C:\BuildTools);
 REM otherwise vswhere picks the newest.
 REM
 REM Uncommitted changes are built and packed, with a warning (and a line in
@@ -79,7 +79,7 @@ echo === Check sources ===
 powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File src\tools\check-sources.ps1
 if errorlevel 1 goto :error
 
-set VSINSTALL=%EV_VSINSTALL%
+set VSINSTALL=%TCWV_VSINSTALL%
 if not defined VSINSTALL for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -products * -latest -property installationPath`) do set VSINSTALL=%%i
 if not defined VSINSTALL (
     echo ERROR: Visual Studio was not found. Install Visual Studio 2026 with the components in .vsconfig.

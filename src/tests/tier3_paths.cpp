@@ -79,7 +79,7 @@ TEST_CASE("NewTempFolder gives each temporary file a fresh random folder", "[t3]
     REQUIRE(a != b);
     REQUIRE(fs::is_empty(a));
     REQUIRE(a.parent_path() == b.parent_path());
-    REQUIRE(a.parent_path().filename().wstring().starts_with(L"EdgeViewer-"));
+    REQUIRE(a.parent_path().filename().wstring().starts_with(L"TCWebView-"));
     REQUIRE(a.filename().wstring().size() == 32);
     REQUIRE(fs::equivalent(a.parent_path().parent_path(), fs::temp_directory_path()));
 

@@ -1,0 +1,209 @@
+# TCWebView: a Total Commander Lister Plugin for Documents, Data and Pictures
+
+[![Build](https://github.com/michal-ruzicka/TCWebView/actions/workflows/build.yml/badge.svg)](https://github.com/michal-ruzicka/TCWebView/actions/workflows/build.yml)
+[![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?style=flat&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/michal-ruzicka)
+[![Ko-fi](https://img.shields.io/badge/Tip-Ko--fi-FF5E5B?style=flat&logo=kofi&logoColor=white)](https://ko-fi.com/michal_ruzicka)
+[![Revolut](https://img.shields.io/badge/Pay-Revolut-191C1F?style=flat&logo=revolut&logoColor=white)](https://revolut.me/ruzicka_michal)
+
+> **Based on [EdgeViewer](https://github.com/rg-software/wlx-edge-viewer)
+> by Maxim Mozgovoy ([rg-software](https://github.com/rg-software)).** The
+> plugin's design — one Lister plugin that shows many kinds of documents
+> through a real web engine, with a loader page per format — and much of
+> what it shows are his work, and many thanks to him for it.
+>
+> **TCWebView is developed independently of EdgeViewer.** It started as a
+> security-hardened fork that also made **reproducible builds** possible: the
+> same source and the pinned toolchain give a byte-identical release ZIP,
+> so anyone can check that a published binary was built from the
+> published source — see [Reproducible Builds](#reproducible-builds).
+> It grew from there into a plugin of its own, Total Commander only
+> (EdgeViewer also runs in Double Commander on Linux).
+>
+> The **full list** of differences, with notes for EdgeViewer users, is
+> **in the [CHANGELOG.md](CHANGELOG.md)**.
+
+**A [Total Commander](https://www.ghisler.com/) Lister plugin (WLX) that
+shows documents, data files and pictures in Lister (`F3`) and Quick View
+(`Ctrl+Q`) through [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/),
+the Chromium engine of Microsoft Edge, instead of as plain text:**
+Markdown, AsciiDoc and reStructuredText rendered with highlighted code,
+maths and diagrams; HTML, MHTML and e-mails; PDF, images and folders.
+Dark mode, zoom, find and print work as in Lister. Documents cannot run
+script in the viewer, and in offline mode (the default) nothing is
+fetched from the network.
+
+## Why “TCWebView“
+
+- **TC** — like its siblings
+  [TCCalCardView](https://github.com/michal-ruzicka/TCCalCardView),
+  [TCOfficeView](https://github.com/michal-ruzicka/TCOfficeView),
+  [TCNewPlus](https://github.com/michal-ruzicka/TCNewPlus) and
+  [TCResticBrowser](https://github.com/michal-ruzicka/TCResticBrowser),
+  the name starts with the host it plugs into: Total Commander.
+- **WebView** — everything it shows is a web page in Microsoft's WebView2
+  component, rendered by the plugin's own pages for each format. It is a
+  read-only viewer: it never changes the files it shows.
+
+## Supported Formats
+
+| Format | Rendered with |
+|--------|---------------|
+| Markdown (`.md`, `.markdown`) | [marked.js](https://github.com/markedjs/marked), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org), [Mermaid](https://mermaid.js.org), [detect-charset](https://github.com/treyhunner/detect-charset) |
+| AsciiDoc | [Asciidoctor.js](https://docs.asciidoctor.org/asciidoctor.js/latest/) |
+| reStructuredText (`.rst`) | [rst-compiler](https://github.com/Trinovantes/rst-compiler), [highlight.js](https://highlightjs.org), [KaTeX](https://katex.org) |
+| HTML / XHTML / XML (`.html`, `.htm`, `.xhtml`, `.xml`) | rendered natively by the web engine |
+| MHT / MHTML | [mhtml2html](https://github.com/rg-contributions/mhtml2html) |
+| EML email files | [postal-mime](https://github.com/postalsys/postal-mime) |
+| Images | built-in `<img>` rendering with the [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) (zoom, pan, fullscreen) |
+| Directories | thumbnail listing; real shell thumbnails on Windows (`GenDirThumbs`), static icons elsewhere |
+| `.url` internet shortcuts | navigates to the target page |
+| Everything else (incl. PDF) | loaded directly by the web engine (Chromium's built-in PDF viewer handles PDF) |
+
+Markdown, AsciiDoc, reStructuredText, MHT and HTML e-mail bodies are rendered to HTML and passed through [DOMPurify](https://github.com/cure53/DOMPurify) before they are shown, so a viewed file cannot run script in the viewer. Pages viewed as HTML files run their own scripts as before.
+
+CHM files can be opened with [Multidoc Viewer](https://github.com/rg-software/wlx-multidoc-viewer).
+
+## Installation
+
+The recommended way is the **Total Commander auto-installer:**
+
+1. **Download** `TCWebView.vX.Y.Z.zip` from the [**latest release**](https://github.com/michal-ruzicka/TCWebView/releases).
+2. In Total Commander, **navigate to the ZIP** file and press **Enter**.
+3. TC detects the bundled `pluginst.inf` and asks whether to install the
+   plugin — **confirm**.
+4. Press **F3** or **Ctrl+Q** on a supported file to verify: the
+   [`examples`](examples/README.md) folder, installed with the plugin, has
+   a sample of every supported format.
+
+If you prefer to install manually, unzip the archive into a persistent
+folder (for example `C:\Tools\TCWebView\`) and add `TCWebView.wlx`
+(32-bit TC) or `TCWebView.wlx64` (64-bit TC) under **Configuration →
+Options → Plugins → Lister plugins → Configure → Add**.
+
+### Moving from EdgeViewer
+
+TCWebView installs next to EdgeViewer, not over it: its files, its
+settings (`TCWebView.ini`) and its browser profile have names of their
+own. Remove EdgeViewer under **Configuration → Options → Plugins → Lister
+plugins** first; with both installed, whichever is higher in the list gets
+the files both claim. `TCWebView.ini` starts from the current defaults;
+copy settings of your own over from `edgeviewer.ini` after comparing
+them with `TCWebView.sample.ini`, as some sections and keys have changed
+(see [CHANGELOG.md](CHANGELOG.md)).
+
+### Requirements
+
+- Windows 10 or 11 and Total Commander (32- or 64-bit).
+- The **Microsoft Edge WebView2 Runtime**. It is part of Windows 11, was
+  delivered to Windows 10 through Windows Update, and is also installed by
+  Microsoft 365 / Office; on the rare system without it, Microsoft offers
+  the [Evergreen Runtime installer](https://developer.microsoft.com/microsoft-edge/webview2/).
+  The plugin installs nothing: the WebView2 loader is compiled into
+  `TCWebView.wlx` / `.wlx64`.
+
+### Verifying Releases
+
+Each release ZIP is accompanied by a detached GPG signature file
+(`TCWebView.vX.Y.Z.zip.asc`). Before installing, verify that the
+archive has not been tampered with:
+
+```
+gpg --keyserver keys.openpgp.org --recv-keys 489C5EC80FD62BE89E59B4F719C13E8CE0F5DB61
+gpg --verify TCWebView.vX.Y.Z.zip.asc TCWebView.vX.Y.Z.zip
+```
+
+GPG should report `Good signature from "Michal Růžička <ruzicka.mich@gmail.com>"`.
+The full fingerprint of the signing key is `489C 5EC8 0FD6 2BE8 9E59  B4F7 19C1 3E8C E0F5 DB61`.
+
+#### Reproducible Builds
+
+Every release is built from a pinned, identical toolchain, so the same
+source code always produces byte-for-byte identical binaries. This means
+you are not just trusting the GPG signature — you can independently confirm
+that the published binary matches the published source code by building it
+yourself and comparing the SHA-256 of the ZIP against the released ZIP archive
+or the [CI build log](https://github.com/michal-ruzicka/TCWebView/actions)
+for the release commit.
+
+Full details — how the build achieves this, and how to run a verification
+build yourself — are in
+[Reproducible Builds](CONTRIBUTING.md#reproducible-builds) in the developer
+documentation.
+
+## Usage
+
+Press **F3** (or use Quick View, **Ctrl+Q**) on a supported file. Moving to
+another file in the panel shows it in the same Lister window.
+
+### Keyboard Shortcuts
+
+| Key | Action |
+|-----|--------|
+| `Ctrl+` / `Ctrl-` / `0` / `Ctrl`+Wheel | Zoom in / out / reset through fixed steps |
+| `F` | Toggle fullscreen in the Image viewer |
+| `Ctrl+H` / `Ctrl+G` / `F` and `Shift+F` | Show/hide names, show/hide folders, fit thumbnail to screen in Directory viewer|
+
+### Encoding
+
+Codepage of legacy HTML is autodetected with [jschardet](https://github.com/aadsm/jschardet). It is always possible to right-click inside an HTML or MHT view and choose another code page from the **Encoding** submenu. Set `[HTML] ForceDetectEncoding=1` to also correct HTML files that *declare* a wrong charset (overrides Chromium detection functionality).
+
+## Configuration
+
+The plugin works without any configuration: it ships `TCWebView.sample.ini`, which documents every key and is used as it is. To change something, copy it to `TCWebView.ini` in one of these folders and edit the copy; the plugin uses the **first one that exists**:
+
+1. the folder of Total Commander's `wincmd.ini` (`cd %COMMANDER_INI%\..` in Total Commander's command line takes you there; in a portable install it travels with Total Commander),
+2. `%APPDATA%\GHISLER`,
+3. the plugin folder.
+
+In a standard installation the first two are the same folder. Files are never merged: the one found is used in full, except that a section it does not have at all (for example `[CSV]` from a newer version) is taken from the sample, so a viewer added by an update works with an older `TCWebView.ini`. The plugin never creates or changes `TCWebView.ini`, and updates replace only the sample. Changes take effect after restarting Total Commander.
+
+Highlights:
+
+- Per-format styling: each `[<Format>]` section accepts `CSS` and `CSSDark` stylesheet overrides picked from the bundled stylesheets.
+- `[WebView] Switches`: extra command-line flags for the web engine (e.g. `--disable-gpu`).
+- `[WebView] BrowserExecutableX86Folder` / `BrowserExecutableX64Folder`: use a specific WebView2 Runtime instead of the installed one.
+- `[WebView] CleanupOnExit`: remove the browser profile (the `EBWebView` folder below `UserDir`: cache, cookies and storage of the pages viewed) when Total Commander exits, or before the next session's first view if its browser still holds it then (default `1`, also when the key is missing; `0` keeps it). A profile another Total Commander instance is using is left alone. Temporary copies of viewed documents are always removed on exit.
+- `[WebView] KeepZoom`: remember the zoom factor per format across files.
+- `[WebView] DocumentRoot`: what a viewed document may load from disk. `folder` (default) serves its own folder and the folders below it; `drive` serves the whole drive, for pages that link into parent folders (`../img.png`), and lets them read any file on that drive.
+- `[WebView] OfflineMode`: every request that does not resolve to plugin-local content (e.g., remote images and styles) is blocked before any network access. This also covers pop-up windows, navigations, DNS lookups, WebSocket and WebRTC traffic, external protocol handlers (`mailto:` etc.) and SmartScreen URL reputation checks.
+- `[Extensions] ForcedHtmlExt`: extensions whose content should be treated as HTML even when their extension says otherwise (e.g., `xml`, `xhtml`).
+- `[QuickView] PassTabToTC`: in quick view (`Ctrl+Q`), `Tab` is forwarded to Total Commander for panel switching instead of cycling page links. The standalone F3 lister always keeps in-page `Tab` navigation.
+
+## Known Limitations
+
+### Dark mode is applied when a file is opened
+
+Dark mode is set at load time, so an already-open document keeps its current style until you open another file. For plain HTML pages, plugin-side dark styling is opt-in via `[HTML] CSSDark=style-dark.css` (use `none.css` to switch off custom styling).
+
+## Project Page and Support
+
+**Project page:** <https://github.com/michal-ruzicka/TCWebView> — source
+code, releases and issue tracker.
+
+**Binary releases:** <https://github.com/michal-ruzicka/TCWebView/releases>
+
+**Support:** If you find this plugin useful, consider supporting its development.
+
+- <https://github.com/sponsors/michal-ruzicka> — GitHub Sponsors (GitHub account needed).
+
+  [![GitHub Sponsors](https://img.shields.io/github/sponsors/michal-ruzicka)](https://github.com/sponsors/michal-ruzicka)
+
+- <https://ko-fi.com/michal_ruzicka> — Buy me a coffee with no specific account needed, card payment is possible.
+
+  [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/michal_ruzicka)
+
+- <https://revolut.me/ruzicka_michal> — Donate via Revolut, debit/credit card or Apple Pay.
+
+  [![Revolut.Me](Revolut.Me.png)](https://revolut.me/ruzicka_michal)
+
+## Contributing
+
+Build instructions, repo layout, tests and the release process for
+developers live in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+This project is licensed under the MIT License, like EdgeViewer, on which
+it is based — see [LICENSE.md](LICENSE.md) for the full text. The
+third-party libraries it ships are listed, with their licenses, in
+[`src/assets/THIRD-PARTY.md`](src/assets/THIRD-PARTY.md). Release notes are

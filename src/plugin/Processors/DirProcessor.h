@@ -29,7 +29,7 @@ private:
 
 	std::wstring genBody(const std::filesystem::path& path) const;
 
-	// GDI+/shell thumbnail generation lives in DirProcessor_Win.cpp.
+	// GDI+/shell thumbnail generation lives in DirThumbnails.cpp.
 	mutable ULONG_PTR mGdiplusToken;
 	mutable CLSID mPngClsid;
 	int initGenDirThumbnails() const;

@@ -35,7 +35,7 @@ public:
 protected:
 	std::filesystem::path mPath;
 
-	// Subclass-provided: the [Extensions] section name in edgeviewer.ini.
+	// Subclass-provided: the [Extensions] section name in TCWebView.ini.
 	// InitPath uses it to match the file extension; OpenIn uses it to
 	// read the CSS/CSSDark keys.
 	virtual const std::wstring& cssSection() const = 0;

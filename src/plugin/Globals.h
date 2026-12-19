@@ -38,9 +38,9 @@
 #define CMD_MENU 3
 #define LISTPLUGIN_OK	0
 #define LISTPLUGIN_ERROR	1
-#define INI_NAME L"edgeviewer.ini"
-#define INI_SAMPLE_NAME L"edgeviewer.ini.sample"
-#define EDGE_LISTER_CLASS "mdLister"
+#define INI_NAME L"TCWebView.ini"
+#define INI_SAMPLE_NAME L"TCWebView.sample.ini"
+#define EDGE_LISTER_CLASS "TCWebView"
 // Per-build ini key pinning a specific browser executable folder
 // ([WebView] section); absent key = auto-detect Edge (see WebViewFactory).
 #ifdef _WIN64
@@ -54,7 +54,7 @@ namespace fs = std::filesystem;
 class IWebView;
 class ProcessorInterface;
 // gs_Views owns the IWebView backend via shared_ptr so the entry stays
-// alive for the lifetime of the lister window. EdgeLister_Win's WndProc
+// alive for the lifetime of the lister window. WebLister.cpp's WndProc
 // and ListCloseWindow read gs_Views[hwnd] after the WebView2 factory's
 // async callback has fired.
 //
@@ -87,14 +87,24 @@ int to_int(const std::string& in);
 // for network paths on Windows (issues #77, #86, #92).
 std::wstring ReplaceAll(const std::wstring& in, const std::wstring& from, const std::wstring& to);
 mINI::INIStructure& GlobalSettings();
-// Configuration source resolution (see the plugin-config spec): the user's
-// edgeviewer.ini when it yields a usable configuration, otherwise the
-// shipped edgeviewer.ini.sample, otherwise an empty path (no config).
-fs::path ResolveConfigSource(const fs::path& pluginDir);
-// Best-effort creation of edgeviewer.ini from edgeviewer.ini.sample.
-// Never modifies an existing ini; a failure (e.g. a read-only plugin
-// directory) is reported, not fatal.
-bool BootstrapUserIni(const fs::path& pluginDir);
+// Configuration, as in the author's other Total Commander plugins
+// (TCCalCardView, TCResticBrowser): TCWebView.ini is looked for in
+//   1. the folder of Total Commander's wincmd.ini (SetTcIniDir, from
+//      ListSetDefaultParams; differs from 2 in portable installs),
+//   2. %APPDATA%\GHISLER,
+//   3. the plugin's folder,
+// and the first usable one is read in full; files are never merged. The
+// plugin never creates or changes any of them: it ships only
+// TCWebView.sample.ini, which Total Commander's installer may overwrite
+// on every update. Sections the chosen file lacks are taken from the
+// sample, so a viewer added in an update works with an older ini; with no
+// ini at all the sample is the configuration.
+void SetTcIniDir(const fs::path& dir);
+std::vector<fs::path> ConfigCandidates(const fs::path& tcIniDir, const fs::path& appData, const fs::path& pluginDir);
+// The first candidate that exists and parses into at least one section.
+fs::path ResolveConfigSource(const std::vector<fs::path>& candidates);
+// Copies every section of `sample` that `config` lacks (case-insensitive).
+void AddMissingSections(mINI::INIStructure& config, const mINI::INIStructure& sample);
 std::string ReadFile(const fs::path& path);
 //------------------------------------------------------------------------
 // Attachment save support (JS->host CMD_SAVE): decode, file name

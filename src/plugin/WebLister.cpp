@@ -1,4 +1,4 @@
-#include "EdgeLister.h"
+#include "WebLister.h"
 #include "Globals.h"
 #include "Navigator.h"
 #include "IWebView.h"
@@ -13,12 +13,12 @@
 
 //------------------------------------------------------------------------
 // Free helpers used by the WndProc: pluginWndProc handles WM_COPYDATA etc.
-// inside the EdgeLister window; showPopupMenu is the shell right-click
+// inside the WebLister window; showPopupMenu is the shell right-click
 // menu (Windows-only feature).
 static LRESULT CALLBACK pluginWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 static void showPopupMenu(HWND hWnd, const std::wstring& filename);
 
-void EdgeLister::RegisterClass(HINSTANCE hinst)
+void WebLister::RegisterClass(HINSTANCE hinst)
 {
 	static bool registered = false;
 	if (registered)
@@ -40,7 +40,7 @@ LRESULT CALLBACK pluginWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
 
 		switch (message)
 		{
-		case WM_SIZE:	// resize webview according to EdgeLister size
+		case WM_SIZE:	// resize webview according to WebLister size
 			{
 				RECT bounds;
 				GetClientRect(hWnd, &bounds);

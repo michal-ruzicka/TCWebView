@@ -1,28 +1,28 @@
-# EdgeViewer Tests
+# TCWebView Tests
 
-Unit and feature tests for the EdgeViewer WLX Lister plugin, using [Catch2 v3](https://github.com/catchorg/Catch2).
+Unit and feature tests for the TCWebView Lister plugin, using [Catch2 v3](https://github.com/catchorg/Catch2).
 
 ## Build
 
-`src/CMakeLists.txt` builds the tests as `evtests` next to the plugin,
-from the same core library (`evcore`: everything but the WebView2 host
+`src/CMakeLists.txt` builds the tests as `webviewtests` next to the plugin,
+from the same core library (`webviewcore`: everything but the WebView2 host
 and the exports). `build.cmd` builds and runs them for both bitnesses:
 
 ```
-build\x86\evtests.exe
-build\x64\evtests.exe
+build\x86\webviewtests.exe
+build\x64\webviewtests.exe
 ```
 
 ## Run
 
 ```
-build\x64\evtests.exe
+build\x64\webviewtests.exe
 ```
 
 For the smoke subset (fast signal):
 
 ```
-build\x64\evtests.exe "[smoke]"
+build\x64\webviewtests.exe "[smoke]"
 ```
 
 ## Test tiers
@@ -30,11 +30,11 @@ build\x64\evtests.exe "[smoke]"
 | Tier | Scope | File | Notes |
 |------|-------|------|-------|
 | T1 | Pure helpers (no global state) | `tier1_helpers.cpp` | `to_utf8`, `to_utf16`, `to_int`, `replacePlaceholders`, `jsEscape`, `stripTwodots`, `extensionsToMaskRegex`, `detectedFromBom`, `detectedFromMeta`, `detectedCharset` |
-| T2 | Ini-seeded helpers (GlobalSettings) | `tier2_config.cpp` | Uses a static initializer to write a test `edgeviewer.ini` before main runs. Tests `[Extensions]`, per-type CSS sections, `[Directory]`, `isType`, `ForcedHtmlExt`, and the config-source resolution (`ResolveConfigSource` / `BootstrapUserIni`) against a `TempDir` fixture. |
-| T3 | Win32-bound path helpers | `tier3_paths.cpp` | Uses `TempDir` RAII fixtures. Tests `GetPhysicalPath` prefix stripping, `IsNetworkPath` classification, ForcedHtmlExt in-place pass-through, GenTempFile + RemoveTempFiles lifecycle, GetPhysicalPathForLink fallback. UNC path and symlink tests are deferred (substantial fixture cost); characterize specs document behavior. |
-| T4 | Pure extractions | `tier4_extractions.cpp` | Tests `BuildDetectString`, pure `ZoomHotkeyHandled`, `BuildFindScript`, `BuildPrintScript` — the three extractions from tasks 1.1-1.3. |
+| T2 | Ini-seeded helpers (GlobalSettings) | `tier2_config.cpp` | Uses a static initializer to write a test `TCWebView.ini` before main runs. Tests `[Extensions]`, per-type CSS sections, `[Directory]`, `isType`, `ForcedHtmlExt`, and the config-source resolution (`ResolveConfigSource` / `BootstrapUserIni`) against a `TempDir` fixture. |
+| T3 | Win32-bound path helpers | `tier3_paths.cpp` | Uses `TempDir` RAII fixtures. Tests `GetPhysicalPath` prefix stripping, `IsNetworkPath` classification, ForcedHtmlExt in-place pass-through, GenTempFile + RemoveTempFiles lifecycle, GetPhysicalPathForLink fallback. UNC path and symlink tests are deferred (substantial fixture cost). |
+| T4 | Pure extractions | `tier4_extractions.cpp` | Tests `BuildDetectString`, pure `ZoomHotkeyHandled`, `BuildFindScript`, `BuildPrintScript`. |
 | T5 | Mock-IWebView processor body tests | `tier5_processors.cpp` | Processor `OpenIn` bodies via the `MockWebView` (`IWebView` implementation). |
-| T6 | Mock-Windows-shell / offline policy | `tier6_offline.cpp` | Windows-shell-dependent behavior deferred indefinitely; characterize specs document directory thumbnail generation and popup context menu behavior. |
+| T6 | Mock-Windows-shell / offline policy | `tier6_offline.cpp` | Windows-shell-dependent behavior (directory thumbnails, the popup context menu) is not tested. |
 
 ## x86 and x64 test parity
 

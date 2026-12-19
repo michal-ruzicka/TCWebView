@@ -7,7 +7,7 @@ name: Build
 # keeps the ZIP and build/buildinfo.txt as artifacts to compare.
 #
 # Nothing is published here. Releases are built, signed and uploaded to
-# GitHub Releases by hand (docs/reproducible-builds.md, "Releasing").
+# GitHub Releases by hand (CONTRIBUTING.md, "Release Process").
 on:
   push:
   pull_request:
@@ -37,7 +37,7 @@ env:
   VS_BOOTSTRAPPER_SHA256: 28426b5f52cc45337c18abf02dc712ad6a95ff2dd409b885ae82988267954e78
   # build.cmd uses this installation even if the runner image has a newer
   # Visual Studio that vswhere would prefer.
-  EV_VSINSTALL: C:\BuildTools
+  TCWV_VSINSTALL: C:\BuildTools
 
 jobs:
   # ── Windows: build.cmd on a pinned toolchain ────────────────────
@@ -62,7 +62,7 @@ jobs:
           $version = (Get-Item $exe).VersionInfo.ProductVersion
           if ($version -ne $env:VS_BUILDTOOLS_VERSION) { throw "vs_BuildTools.exe installs $version, not $env:VS_BUILDTOOLS_VERSION" }
           $p = Start-Process $exe -Wait -PassThru -ArgumentList `
-            "--quiet --wait --norestart --nocache --installPath $env:EV_VSINSTALL --config `"$PWD\.vsconfig`""
+            "--quiet --wait --norestart --nocache --installPath $env:TCWV_VSINSTALL --config `"$PWD\.vsconfig`""
           # 3010: a reboot is requested, the install succeeded
           if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "Build Tools install failed: $($p.ExitCode)" }
 

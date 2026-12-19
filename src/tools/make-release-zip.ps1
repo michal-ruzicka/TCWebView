@@ -2,7 +2,7 @@
 #
 #   src\tools\make-release-zip.ps1 -Out dist\x.zip `
 #       -Git "src/assets=assets", "LICENSE=LICENSE" `
-#       -File "build/x64/EdgeViewer.wlx64=EdgeViewer.wlx64"
+#       -File "build/x64/TCWebView.wlx64=TCWebView.wlx64"
 #
 # -Git takes files under version control (a file, or every tracked file below
 # a folder) as they are checked out; .gitattributes fixes their line endings,

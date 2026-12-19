@@ -47,7 +47,7 @@ public:
 	// window.__evHostReadDone(<id>, '<base64>' | null).
 	void ServeHostFileRead(const std::wstring& reqId, const std::wstring& url) override;
 
-	// For the EdgeLister WndProc (resize, focus); not part of IWebView.
+	// For the WebLister WndProc (resize, focus); not part of IWebView.
 	wil::com_ptr<ICoreWebView2Controller> GetController() const { return mController; }
 
 private:

@@ -4,7 +4,7 @@
 #include <string>
 
 //------------------------------------------------------------------------
-// File system, environment and temporary file helpers (Platform_Win.cpp).
+// File system, environment and temporary file helpers (Platform.cpp).
 namespace fs = std::filesystem;
 
 std::wstring GetModulePath();
@@ -35,7 +35,7 @@ bool NeedsHostSideServing(const fs::path& path);
 std::wstring ExtendedLengthForm(const std::wstring& absolute, size_t limit);
 std::wstring GenTempFile(const fs::path& path, const std::wstring& ext);
 // A new, empty folder with a random name inside this process's own folder
-// below %TEMP% (EdgeViewer-<random>), which RemoveTempFiles deletes with
+// below %TEMP% (TCWebView-<random>), which RemoveTempFiles deletes with
 // everything in it. One per temporary file: a folder given to the web
 // engine (a virtual host mapping) then holds that file only, never other
 // documents or other programs' files. Empty path on failure.

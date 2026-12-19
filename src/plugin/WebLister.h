@@ -7,8 +7,8 @@
 class ProcessorInterface;
 
 //------------------------------------------------------------------------
-// The lister window class (EdgeLister_Win.cpp), registered once.
-class EdgeLister
+// The lister window class (WebLister.cpp), registered once.
+class WebLister
 {
 public:
 	static void RegisterClass(HINSTANCE hinst);

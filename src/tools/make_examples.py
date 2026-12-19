@@ -93,27 +93,36 @@ def chart_png():
     return png(300, 160, pixel, [WHITE, BLUE, GREY])
 
 
-def pdf(lines):
-    """A one-page PDF 1.4 with Helvetica text; (size, text) per line."""
-    text = "".join("BT /F1 %d Tf 72 %d Td (%s) Tj ET\n" % (size, 740 - 26 * i, s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)"))
-                   for i, (size, s) in enumerate(lines)).encode("latin-1")
+def pdf(pages):
+    """A PDF 1.4 with Helvetica text; a list of (size, text) lines per page."""
+    def escape(s):
+        return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    n = len(pages)
+    font, info = 3 + 2 * n, 4 + 2 * n
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-        b"<< /Length %d >>\nstream\n" % len(text) + text + b"endstream",
+        b"<< /Type /Pages /Kids [%s] /Count %d >>" % (b" ".join(b"%d 0 R" % (3 + 2 * i) for i in range(n)), n),
+    ]
+    for i, lines in enumerate(pages):
+        text = "".join("BT /F1 %d Tf 72 %d Td (%s) Tj ET\n" % (size, 740 - 26 * j, escape(s))
+                       for j, (size, s) in enumerate(lines)).encode("latin-1")
+        objects += [
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents %d 0 R /Resources << /Font << /F1 %d 0 R >> >> >>" % (4 + 2 * i, font),
+            b"<< /Length %d >>\nstream\n" % len(text) + text + b"endstream",
+        ]
+    objects += [
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         b"<< /Title (Meadow Hill weekly report) /Producer (src/tools/make_examples.py) >>",
     ]
     out = b"%PDF-1.4\n"
     offsets = []
-    for n, body in enumerate(objects, 1):
+    for num, body in enumerate(objects, 1):
         offsets.append(len(out))
-        out += b"%d 0 obj\n" % n + body + b"\nendobj\n"
+        out += b"%d 0 obj\n" % num + body + b"\nendobj\n"
     xref = len(out)
     out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
     out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
-    out += b"trailer\n<< /Size %d /Root 1 0 R /Info 6 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
+    out += b"trailer\n<< /Size %d /Root 1 0 R /Info %d 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, info, xref)
     return out
 
 
@@ -193,7 +202,11 @@ def sample_pdf():
         lines.append((11, "%s   mean %s C   humidity %d %%   rain %s mm" % (DAYS[d], tenths(MEAN_TEMP[d]), MEAN_HUMIDITY[d], tenths(RAIN[d]))))
     lines += [(11, ""), (11, "Warmest day: Wednesday (9.1 C). A gust of 31 m/s on Wednesday at 11:00."),
               (9, "TCWebView example: shown by the web engine's own PDF viewer.")]
-    return pdf(lines)
+    notes = [(18, "Notes"), (11, ""),
+             (11, "Sensor T2 was replaced on Saturday 12 December; its readings before then"),
+             (11, "run 0.3 C warm and are kept as they were measured."),
+             (11, ""), (9, "TCWebView example: anchors.html links here with sample.pdf#page=2.")]
+    return pdf([lines, notes])
 
 
 def sample_eml():

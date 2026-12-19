@@ -1,12 +1,16 @@
 #pragma once
 
 #include "IWebView.h"
+#include "ViewHistory.h"
 #include <wil/com.h>
 #include <webview2.h>
 
 #include <filesystem>
+#include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
+#include <utility>
 
 //------------------------------------------------------------------------
 // Windows implementation of IWebView, wrapping the existing WebView2
@@ -48,6 +52,55 @@ public:
 	// window.__evHostReadDone(<id>, '<base64>' | null).
 	void ServeHostFileRead(const std::wstring& reqId, const std::wstring& url) override;
 
+	// A link the user clicked to http(s):// or evh://local.example/<rel>:
+	// the file it names below the document's served folder (same mapping
+	// and containment as evh://), or false for any other URI.
+	bool ResolveServedFile(const std::wstring& uri, std::filesystem::path& outPath);
+	// The linked file a clicked link left for the lister window's menu
+	// (WM_WEBVIEW_LINKED_FILE); empty when there is none. Taken once.
+	// With the link's #fragment (LinkFragment), taken with the file.
+	void SetLinkedFile(const std::filesystem::path& path, const std::wstring& fragment)
+	{
+		m_linkedFile = path;
+		m_linkedFragment = fragment;
+	}
+	std::filesystem::path TakeLinkedFile(std::wstring& fragment)
+	{
+		fragment = std::exchange(m_linkedFragment, {});
+		return std::exchange(m_linkedFile, {});
+	}
+	// While set, Navigate() appends it to the URL (a PDF's "page=5") and
+	// NavigateToString() hands it to the page (WithInitialHash): set
+	// around the Navigator::Open of a linked file only.
+	void SetPendingFragment(const std::wstring& fragment) { m_pendingFragment = fragment; }
+
+	// Back and forward (ViewHistory.h). Files opened while a move is on
+	// (SetHistoryMove) leave the history to the caller; any other open is
+	// Total Commander's and starts it again.
+	void NoteOpened(const std::filesystem::path& file) override;
+	ViewHistory& History() { return m_history; }
+	void SetHistoryMove(bool on) { m_historyMove = on; }
+	// The next document opens scrolled to `scrollY` (-1: none), in place
+	// of the pending fragment.
+	void SetPendingScroll(long scrollY) { m_pendingScroll = scrollY; }
+	// Asks the page what it shows and how far it is scrolled
+	// (window.__evPlace, ParsePlaceReport); `done` gets an empty href and
+	// -1 when it cannot tell (a PDF, a page that overrode the function).
+	void CapturePlace(std::function<void(const std::wstring& href, long scrollY)> done);
+	// Asks the page to go back (dir < 0) or forward in its own history
+	// (window.__evStep: anchors, files rendered in place); `done` gets
+	// whether it did.
+	void StepPage(int dir, std::function<void(bool handled)> done);
+	// True, once, when a navigation to `file` is the one Navigate() just
+	// started rather than a click on a link.
+	bool TakeHostNavigation(const std::filesystem::path& file)
+	{
+		if (m_hostNavigation.empty() || m_hostNavigation != file)
+			return false;
+		m_hostNavigation.clear();
+		return true;
+	}
+
 	// For the WebLister WndProc (resize, focus); not part of IWebView.
 	wil::com_ptr<ICoreWebView2Controller> GetController() const { return mController; }
 
@@ -70,6 +123,14 @@ private:
 	std::mutex m_hostFoldersMutex;
 	std::map<std::wstring, std::filesystem::path> m_hostFolders;
 	bool m_forcedHtmlHandlerInstalled = false;
+	std::filesystem::path m_linkedFile;
+	std::wstring m_linkedFragment;
+	std::wstring m_pendingFragment;
+	std::filesystem::path m_hostNavigation; // see Navigate()
+	ViewHistory m_history;
+	bool m_historyMove = false;
+	long m_pendingScroll = -1;
+	std::shared_ptr<long> m_scrollAfterLoad = std::make_shared<long>(-1); // see the constructor
 	EventRegistrationToken m_forcedHtmlToken{};
 
 	wil::com_ptr<ICoreWebView2Controller> mController;

@@ -74,6 +74,33 @@ detect string, so the file types listed are the current ones.
 
 ### Added
 
+- **Links to other files in the document's folder do something.** A link
+  in a web page, e-mail or Markdown document to another file did nothing
+  unless it was a web page. A file the plugin shows (PDF, Markdown,
+  tables, images, ...) now opens in the viewer, at the link's anchor
+  (`guide.md#setup`, `manual.pdf#page=5`); any other (a Word
+  document, an archive, a folder) opens the file's Windows context menu, with "Show in Total Commander"
+  on top: in a new background tab, in the current tab (in quick view it
+  then shows that file), or in the current tab closing the viewer; the
+  cursor lands on the file. A missing file is reported.
+
+- **Back and forward.** Alt+Left and Alt+Right, and the mouse's back and
+  forward buttons, did nothing. They now go back through jumps within a
+  document (an anchor link, the contents sidebar, a Markdown or
+  reStructuredText file shown in place), then through the files that
+  links opened, each at the place it was left; the next file from Total
+  Commander starts afresh. With `[Markdown] NavigationUI=1` the buttons
+  at the top right take the same steps, and Copy sits at the end of
+  their bar instead of on top of it. Anchor links in AsciiDoc
+  documents now scroll within the page.
+
+- **Web links open in the default browser in offline mode.** With
+  `OfflineMode` on, a click on an `http`/`https` link in a web page, an
+  e-mail or a Markdown, reStructuredText or AsciiDoc document did nothing;
+  it now hands the link to the default browser. Only clicks count: a
+  page's own scripts and redirects stay blocked. `[WebView]
+  OfflineLinksInBrowser=0` turns it off.
+
 - **Column filters in tables**: a box under each CSV/TSV column header
   filters by that column: text it contains, `=` equal, `!` not
   containing, `!=` not equal, `>` `>=` `<` `<=` by the column's numbers

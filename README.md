@@ -34,7 +34,7 @@ and diffs highlighted, foldable and wrapped as Lister's "Wrap text" says;
 CSV tables to sort and filter; Jupyter notebooks; PDF, images and folders.
 Dark mode, zoom, find and print work as in Lister. Documents cannot run
 script in the viewer, and in offline mode (the default) nothing is
-fetched from the network.
+fetched from the network: web links open in your browser.
 
 ## Why “TCWebView“
 
@@ -161,6 +161,14 @@ another file in the panel shows it in the same Lister window.
 
 Codepage of legacy HTML is autodetected with [jschardet](https://github.com/aadsm/jschardet). It is always possible to right-click inside an HTML or MHT view and choose another code page from the **Encoding** submenu. Set `[HTML] ForceDetectEncoding=1` to also correct HTML files that *declare* a wrong charset (overrides Chromium detection functionality).
 
+### Links to Other Files
+
+A link in a document to another file of its folder opens it in this viewer when the plugin shows that type (a PDF, a Markdown file, a table), at the link's anchor if it has one (`guide.md#setup`, `manual.pdf#page=5`); any other file (a `.docx`, a `.zip`, a folder) gets its Windows context menu, with three commands on top that put Total Commander's cursor on the file in the active panel: **Show in Total Commander (background tab)** (a new tab the current one stays in front of), **(this tab)** (in quick view, Ctrl+Q, the quick view then shows that file, through whichever lister plugin takes it) and **and close viewer** (this tab, then the viewer closes as on Q); nothing is opened until you pick a command. A link to a file that does not exist says so.
+
+### Back and Forward
+
+**Alt+Left** and **Alt+Right** (or the mouse's back and forward buttons) go back and forward: first through the jumps within a document (an `#anchor` link, the contents sidebar, a Markdown or reStructuredText file of the same folder shown in place), then through the files links opened, each where you left it. A file Total Commander opens (F3, the next file, quick view) starts a new history. In a PDF only the keys work.
+
 ## Configuration
 
 The plugin works without any configuration: it ships `TCWebView.sample.ini`, which documents every key and is used as it is. To change something, copy it to `TCWebView.ini` in one of these folders and edit the copy; the plugin uses the **first one that exists**:
@@ -181,6 +189,7 @@ Highlights:
 - `[Images] FitToScreen`: `2` (default, also when the key is missing) shows an image at its actual size unless it is larger than the window, which scales it down until it fits, whichever side reaches the edge first; `1` scales every image to the window, enlarging small ones; `0` always shows the actual size, scrollable. An SVG without a width or height of its own always fits the window. The setting chooses how an image is first shown; F then switches between its actual size and filling the window, small images enlarged.
 - `[WebView] DocumentRoot`: what a viewed document may load from disk. `folder` (default) serves its own folder and the folders below it; `drive` serves the whole drive, for pages that link into parent folders (`../img.png`), and lets them read any file on that drive.
 - `[WebView] OfflineMode`: every request that does not resolve to plugin-local content (e.g., remote images and styles) is blocked before any network access. This also covers pop-up windows, navigations, DNS lookups, WebSocket and WebRTC traffic, external protocol handlers (`mailto:` etc.) and SmartScreen URL reputation checks.
+- `[WebView] OfflineLinksInBrowser`: with `OfflineMode`, a web link (`http`, `https`) you click opens in the default browser instead of doing nothing; navigations a page starts by itself (scripts, redirects) stay blocked. `0` ignores the click.
 - `[Extensions] Data`: extensions shown by the data viewer (default `JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH,JSONL,NDJSON,TOML,INI,PROPERTIES,ENV`, also when an older `TCWebView.ini` lacks the key). When you pick TCWebView for a file by hand, the extensions of `TCWebView.sample.ini` count too, so a type your own ini predates still opens; add it to your ini to have it open automatically. `[Data] FontSize` sets the font size of the source text in pixels (6 to 72, default 13). An extension listed here and under `HTML` goes to the data viewer. `Data=` turns the viewer off.
 - `[Data] IndentGuides`: faint vertical lines at each level of indentation, as in VS Code (default `1`; `0` turns them off). The step is the file's own, the most frequent increase in indentation.
 - `[Data] ShowWhitespace`: spaces as dots, tabs as lines and trailing whitespace tinted, as in Notepad++ (default `0`). Both are drawn only: copying and find-in-page see the file's text.

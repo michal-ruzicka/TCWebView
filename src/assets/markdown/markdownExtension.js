@@ -187,8 +187,6 @@ function _mdSourceOf(root, range) {
   return _mdSrc.text.slice(from, to).replace(/\s+$/, '\n').replace(/\n/g, _mdSrc.lineBreak);
 }
 
-const _mdNav = { stack: [], pos: -1 };
-
 // XHR-based fetch of http://local.example files, for in-viewer cross-file
 // navigation.
 //
@@ -252,9 +250,11 @@ function _mdEvFetch(url) {
   });
 }
 
-function _mdNavigate(href, push) {
+// Renders another Markdown file of the folder in this page (evHistory's
+// load: Back and forward come here too, and scroll afterwards).
+function _mdNavigate(href) {
   const url = new URL(href, document.baseURI);
-  _mdEvFetch(url.href).then(async t => {
+  return _mdEvFetch(url.href).then(async t => {
     const decoder = new TextDecoder(detect_charset(t));
     const source = decoder.decode(t);
     const html = marked.parse(source.replace(/^---\r?\n[\s\S]*?\n---\r?\n?/, ''));
@@ -273,29 +273,7 @@ function _mdNavigate(href, push) {
       const el = _mdFindAnchor(hash.slice(1));
       if (el) el.scrollIntoView();
     }
-
-    if (push && window.__MD_NAVIGATION__) _mdPushNav(url.href);
-    else _mdUpdateButtons();
   }).catch((e) => { console.warn('navigation failed:', href, e); });
-}
-
-function _mdPushNav(href) {
-  _mdNav.stack = _mdNav.stack.slice(0, _mdNav.pos + 1);
-  _mdNav.stack.push(href);
-  _mdNav.pos = _mdNav.stack.length - 1;
-  _mdUpdateButtons();
-}
-
-function _mdGoBack() {
-  if (_mdNav.pos <= 0) return;
-  _mdNav.pos--;
-  _mdNavigate(_mdNav.stack[_mdNav.pos]);
-}
-
-function _mdGoForward() {
-  if (_mdNav.pos >= _mdNav.stack.length - 1) return;
-  _mdNav.pos++;
-  _mdNavigate(_mdNav.stack[_mdNav.pos]);
 }
 
 function _mdUpdateButtons() {
@@ -304,10 +282,10 @@ function _mdUpdateButtons() {
   const backBtn = document.getElementById('md-nav-back');
   const fwdBtn = document.getElementById('md-nav-fwd');
   const info = document.getElementById('md-nav-info');
-  if (backBtn) backBtn.style.opacity = _mdNav.pos > 0 ? '1' : '0.3';
-  if (fwdBtn) fwdBtn.style.opacity = _mdNav.pos < _mdNav.stack.length - 1 ? '1' : '0.3';
-  if (info) info.textContent = _mdNav.stack.length > 1
-    ? (_mdNav.pos + 1) + '/' + _mdNav.stack.length
+  if (backBtn) backBtn.style.opacity = evHistory.canGo(-1) ? '1' : '0.3';
+  if (fwdBtn) fwdBtn.style.opacity = evHistory.canGo(1) ? '1' : '0.3';
+  if (info) info.textContent = evHistory.entries.length > 1
+    ? (evHistory.pos + 1) + '/' + evHistory.entries.length
     : '';
 }
 
@@ -316,11 +294,12 @@ document.addEventListener('DOMContentLoaded', function() {
   const bar = document.createElement('div');
   bar.id = 'md-nav-bar';
   bar.style.cssText = 'position:fixed;top:0;right:0;z-index:9999;display:flex;gap:4px;padding:6px 8px;font-family:sans-serif;user-select:none;';
-  bar.innerHTML = '<button id="md-nav-back" onclick="_mdGoBack()" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Back">\u2190</button>' +
-    '<button id="md-nav-fwd" onclick="_mdGoForward()" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Forward">\u2192</button>' +
+  bar.innerHTML = '<button id="md-nav-back" onclick="evHistory.step(-1)" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Back">\u2190</button>' +
+    '<button id="md-nav-fwd" onclick="evHistory.step(1)" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Forward">\u2192</button>' +
     '<span id="md-nav-info" style="line-height:28px;font-size:11px;color:#888;padding:0 4px"></span>';
   document.body.appendChild(bar);
   if (window.evRichCopy) evRichCopy.adoptInto(bar);
+  _mdUpdateButtons();
 });
 
 document.addEventListener('click', (e) => {
@@ -333,12 +312,7 @@ document.addEventListener('click', (e) => {
   // Windows file names cannot contain "\", so this replacement is safe.
   href = href.replace(/%5C/gi, '/').replace(/\\/g, '/');
 
-  if (href.startsWith('#')) {
-    e.preventDefault();
-    const el = _mdFindAnchor(href.slice(1));
-    if (el) el.scrollIntoView();
-    return;
-  }
+  // "#anchor" links: history.js.
 
   if (/\.md(#.*)?$/i.test(href)) {
     const url = new URL(href, document.baseURI);
@@ -346,7 +320,7 @@ document.addEventListener('click', (e) => {
     const linkDir = url.pathname.replace(/\/[^/]*$/, '/');
     if (curDir === linkDir) {
       e.preventDefault();
-      _mdNavigate(url.href, true);
+      evHistory.push(url.href, () => _mdNavigate(url.href));
     }
   }
 });

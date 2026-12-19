@@ -86,7 +86,7 @@ std::optional<unsigned> RequiredHostGrant(std::wstring_view command)
 {
 	if (command == L"CMD_KEY" || command == L"CMD_TAB" || command == L"CMD_ZOOM" ||
 	    command == L"CMD_AUTO_ENCODING" || command == L"CMD_AUTO_ENCODING_REPORT" ||
-	    command == L"CMD_ENCODING_APPLY_FAILED")
+	    command == L"CMD_ENCODING_APPLY_FAILED" || command == L"CMD_HISTORY")
 		return HostCommand::None;
 	if (command == L"CMD_READFILE")
 		return HostCommand::ReadFile;
@@ -317,6 +317,164 @@ std::wstring OfflineBrowserArguments()
 	       L" --proxy-server=\"127.0.0.1:9\" --proxy-bypass-list=\"<-loopback>\""
 	       L" --force-webrtc-ip-handling-policy=disable_non_proxied_udp"
 	       L" --webrtc-ip-handling-policy=disable_non_proxied_udp";
+}
+//------------------------------------------------------------------------
+bool OfflineLinksInBrowserEnabled(const std::string& value)
+{
+	const auto first = value.find_first_not_of(" \t");
+	return first == std::string::npos || value[first] != '0';
+}
+//------------------------------------------------------------------------
+bool IsLinkForDefaultBrowser(const std::wstring& uri, bool userInitiated, bool redirected)
+{
+	if (!userInitiated || redirected || uri.empty() || uri.size() > 2048)
+		return false;
+	// ShellExecute gets the URL as it is: nothing a shell or a protocol
+	// handler could read as a second argument.
+	for (const wchar_t c : uri)
+		if (c <= L' ' || c >= 0x7F || c == L'"' || c == L'\\')
+			return false;
+
+	// Plain ASCII by now, so each character narrows as it is.
+	std::string narrow;
+	narrow.reserve(uri.size());
+	for (const wchar_t c : uri)
+		narrow.push_back(static_cast<char>(c));
+	const auto colon = narrow.find(':');
+	if (colon == std::string::npos)
+		return false;
+	const std::string scheme = asciiLower(narrow.substr(0, colon));
+	if (scheme != "http" && scheme != "https")
+		return false;
+	if (narrow.compare(colon, 3, "://") != 0)
+		return false;
+	const auto start = colon + 3;
+	const auto end = narrow.find_first_of("/?#", start);
+	if (end == start || start >= narrow.size())
+		return false;
+	return !IsLocalUri(narrow);
+}
+//------------------------------------------------------------------------
+bool IsPageLink(const std::filesystem::path& extension)
+{
+	static const char* const kShown[] = { ".htm", ".html", ".xhtml", ".xht", ".shtml" };
+	const std::string ext = asciiLower(extension.string());
+	for (const char* shown : kShown)
+		if (ext == shown)
+			return true;
+	return false;
+}
+//------------------------------------------------------------------------
+std::wstring LinkFragment(const std::wstring& uri)
+{
+	const auto hash = uri.find(L'#');
+	if (hash == std::wstring::npos)
+		return {};
+	std::wstring fragment = uri.substr(hash + 1);
+	if (fragment.empty() || fragment.size() > 200)
+		return {};
+	for (const wchar_t c : fragment)
+	{
+		const bool ok = (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9') ||
+			std::wstring_view(L"-._~!$&'()*+,;=:@/?%").find(c) != std::wstring_view::npos;
+		if (!ok)
+			return {};
+	}
+	return fragment;
+}
+//------------------------------------------------------------------------
+namespace
+{
+// `html` with `script` right after its <head> tag; unchanged without one.
+std::wstring SpliceAfterHead(const std::wstring& html, const std::wstring& script)
+{
+	// "<head>" or "<head ...>", ASCII case-insensitive.
+	for (size_t at = 0; (at = html.find(L'<', at)) != std::wstring::npos; ++at)
+	{
+		if (html.size() < at + 6)
+			break;
+		std::wstring tag = html.substr(at + 1, 4);
+		for (auto& c : tag)
+			if (c >= L'A' && c <= L'Z')
+				c += L'a' - L'A';
+		const wchar_t next = html[at + 5];
+		if (tag != L"head" || (next != L'>' && next != L' ' && next != L'\t' && next != L'\r' && next != L'\n'))
+			continue;
+		const auto end = html.find(L'>', at);
+		if (end == std::wstring::npos)
+			break;
+		return html.substr(0, end + 1) + L"<script>" + script + L"</script>" + html.substr(end + 1);
+	}
+	return html;
+}
+} // namespace
+//------------------------------------------------------------------------
+std::wstring WithInitialHash(const std::wstring& html, const std::wstring& fragment)
+{
+	if (fragment.empty())
+		return html;
+	return SpliceAfterHead(html, L"window.__evInitialHash = " + JsStringLiteral(fragment) + L";");
+}
+//------------------------------------------------------------------------
+std::wstring WithInitialScroll(const std::wstring& html, long scrollY)
+{
+	if (scrollY < 0)
+		return html;
+	return SpliceAfterHead(html, L"window.__evInitialScroll = " + std::to_wstring(scrollY) + L";");
+}
+//------------------------------------------------------------------------
+bool ParsePlaceReport(const std::wstring& result, long& scrollY, std::wstring& href)
+{
+	scrollY = -1;
+	href.clear();
+	// ExecuteScript's JSON: a string literal, "<digits>|<encodeURIComponent(href)>",
+	// whose characters need no JSON escape.
+	if (result.size() < 4 || result.front() != L'"' || result.back() != L'"')
+		return false;
+	const std::wstring body = result.substr(1, result.size() - 2);
+	const auto bar = body.find(L'|');
+	if (bar == 0 || bar == std::wstring::npos || bar > 9)
+		return false;
+	long y = 0;
+	for (size_t i = 0; i < bar; ++i)
+	{
+		if (body[i] < L'0' || body[i] > L'9')
+			return false;
+		y = y * 10 + (body[i] - L'0');
+	}
+	const auto hexVal = [](wchar_t h) -> int {
+		if (h >= L'0' && h <= L'9') return h - L'0';
+		if (h >= L'a' && h <= L'f') return h - L'a' + 10;
+		if (h >= L'A' && h <= L'F') return h - L'A' + 10;
+		return -1;
+	};
+	std::wstring decoded;
+	for (size_t i = bar + 1; i < body.size(); ++i)
+	{
+		wchar_t c = body[i];
+		if (c == L'%')
+		{
+			if (i + 2 >= body.size())
+				return false;
+			const int hi = hexVal(body[i + 1]), lo = hexVal(body[i + 2]);
+			if (hi < 0 || lo < 0)
+				return false;
+			c = static_cast<wchar_t>((hi << 4) | lo);
+			i += 2;
+			// A page URL is ASCII (the engine percent-encodes the rest).
+			if (c < 0x21 || c > 0x7E)
+				return false;
+		}
+		else if (!((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9') ||
+		           std::wstring_view(L"-_.!~*'()").find(c) != std::wstring_view::npos))
+			return false;
+		decoded += c;
+	}
+	if (decoded.size() > 4096)
+		return false;
+	scrollY = y;
+	href = std::move(decoded);
+	return true;
 }
 //------------------------------------------------------------------------
 ShortcutTarget ClassifyShortcutUrl(const std::string& url, std::string& localPath)

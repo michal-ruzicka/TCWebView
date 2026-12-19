@@ -117,7 +117,7 @@ release new versions — do not update the SHAs by hand.
   in [`src/tests/readme.md`](src/tests/readme.md).
 - **JavaScript** (`src\tests\js`): the logic of the loader pages (data
   viewer formatting, folding and wrapping, diffs, CSV, notebooks, copy,
-  contents), run in a headless browser. `build.cmd` runs them
+  contents, history), run in a headless browser. `build.cmd` runs them
   with Edge (`src\tools\run-js-tests.ps1`), `python3
   src/tools/run_js_tests.py` with Chromium or Chrome elsewhere. If a
   redirector such as MSEdgeRedirect hooks `msedge.exe`, the script goes

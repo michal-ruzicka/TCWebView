@@ -55,6 +55,10 @@ void InstallOfflineMode(const wil::com_ptr<ICoreWebView2>& webview)
 
 	webview->AddWebResourceRequestedFilter(L"*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
 	EventRegistrationToken token;
+	// A web link the user clicks is not lost: it opens in the default
+	// browser (IsLinkForDefaultBrowser says which ones).
+	const bool linksToBrowser =
+		OfflineLinksInBrowserEnabled(GlobalSettings()["WebView"]["OfflineLinksInBrowser"]);
 	webview->add_WebResourceRequested(Callback<ICoreWebView2WebResourceRequestedEventHandler>(
 		[](ICoreWebView2* sender, ICoreWebView2WebResourceRequestedEventArgs* args) -> HRESULT
 		{
@@ -83,19 +87,33 @@ void InstallOfflineMode(const wil::com_ptr<ICoreWebView2>& webview)
 	// Pop-ups (window.open, target=_blank) would open a separate browser
 	// window that has none of these handlers.
 	webview->add_NewWindowRequested(Callback<ICoreWebView2NewWindowRequestedEventHandler>(
-		[](ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* args) -> HRESULT
+		[linksToBrowser](ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* args) -> HRESULT
 		{
 			args->put_Handled(TRUE); // handled without a window = blocked
+			wil::unique_cotaskmem_string uri;
+			BOOL user = FALSE;
+			if (linksToBrowser && SUCCEEDED(args->get_Uri(&uri)) && uri &&
+			    SUCCEEDED(args->get_IsUserInitiated(&user)) &&
+			    IsLinkForDefaultBrowser(uri.get(), user != FALSE, false))
+				OpenInDefaultBrowser(uri.get());
 			return S_OK;
 		}).Get(), &token);
 
 	// Navigations of the view and its frames to anything non-local are
 	// stopped before they start, not answered with an error page.
-	auto cancelRemote = [](ICoreWebView2NavigationStartingEventArgs* args)
+	// A clicked web link (target=_self, or a frame's) is cancelled too,
+	// and handed to the default browser.
+	auto cancelRemote = [linksToBrowser](ICoreWebView2NavigationStartingEventArgs* args)
 	{
 		wil::unique_cotaskmem_string uri;
-		if (FAILED(args->get_Uri(&uri)) || !uri || !IsLocalUri(uri.get()))
-			args->put_Cancel(TRUE);
+		if (SUCCEEDED(args->get_Uri(&uri)) && uri && IsLocalUri(uri.get()))
+			return;
+		args->put_Cancel(TRUE);
+		BOOL user = FALSE, redirected = TRUE;
+		if (linksToBrowser && uri && SUCCEEDED(args->get_IsUserInitiated(&user)) &&
+		    SUCCEEDED(args->get_IsRedirected(&redirected)) &&
+		    IsLinkForDefaultBrowser(uri.get(), user != FALSE, redirected != FALSE))
+			OpenInDefaultBrowser(uri.get());
 	};
 	webview->add_NavigationStarting(Callback<ICoreWebView2NavigationStartingEventHandler>(
 		[cancelRemote](ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* args) -> HRESULT
@@ -126,6 +144,88 @@ void InstallOfflineMode(const wil::com_ptr<ICoreWebView2>& webview)
 		settings8->put_IsReputationCheckingRequired(FALSE);
 }
 
+// A clicked link to a file in the document's folder is cancelled and
+// handled by the lister window (WM_WEBVIEW_LINKED_FILE, WebLister.cpp),
+// a web page's too, so that every file the view shows has been opened by
+// the plugin and Back can open it again (ViewHistory.h); only a link
+// within the page on display (#anchor) is left to the engine. The
+// plugin's own viewer opens it if one takes it (PDF, Markdown, ...), otherwise the window
+// shows the file's shell menu with "Show in Total Commander" on top, or
+// says that the file is missing. Only clicks count (IsUserInitiated, not a
+// redirect), so a document cannot raise the menu by itself, and the file
+// must lie below the served folder (ResolveServedFile). Nothing is run
+// until the user picks a command in the menu.
+void InstallLinkedFileMenu(const wil::com_ptr<ICoreWebView2>& webview, HWND hWnd)
+{
+	// True when the click was taken over (the caller cancels the engine's
+	// own handling).
+	auto takeOver = [hWnd](const wchar_t* uri, BOOL user, BOOL redirected, ICoreWebView2* sender) -> bool
+	{
+		if (!uri || !user || redirected)
+			return false;
+		auto it = gs_Views.find(static_cast<void*>(hWnd));
+		if (it == gs_Views.end())
+			return false;
+		auto* backend = dynamic_cast<WebView2Backend*>(it->second.get());
+		std::filesystem::path path;
+		if (!backend || !backend->ResolveServedFile(uri, path))
+			return false;
+		std::error_code ec;
+		const bool folder = std::filesystem::is_directory(ForFileApi(path), ec);
+		// The page on display, at another anchor: the engine's, and an
+		// entry of its own history (window.__evStep goes back to it).
+		if (!folder && IsPageLink(path.extension()) && sender)
+		{
+			wil::unique_cotaskmem_string source;
+			const std::wstring_view target(uri);
+			if (SUCCEEDED(sender->get_Source(&source)) && source)
+			{
+				const std::wstring_view shown(source.get());
+				if (target.substr(0, target.find(L'#')) == shown.substr(0, shown.find(L'#')))
+					return false;
+			}
+		}
+		// The plugin's own Navigate() (OtherProcessor's PDF view, also the
+		// one a linked PDF gets below): WebView2 counts it as user
+		// initiated, and taking it over would cancel it again and again.
+		if (backend->TakeHostNavigation(path))
+			return false;
+		backend->SetLinkedFile(path, LinkFragment(uri));
+		PostMessage(hWnd, WM_WEBVIEW_LINKED_FILE, 0, 0);
+		return true;
+	};
+	auto onNavigation = [takeOver](ICoreWebView2* sender, ICoreWebView2NavigationStartingEventArgs* args)
+	{
+		wil::unique_cotaskmem_string uri;
+		BOOL user = FALSE, redirected = TRUE;
+		if (SUCCEEDED(args->get_Uri(&uri)) && SUCCEEDED(args->get_IsUserInitiated(&user)) &&
+		    SUCCEEDED(args->get_IsRedirected(&redirected)) && takeOver(uri.get(), user, redirected, sender))
+			args->put_Cancel(TRUE);
+	};
+	EventRegistrationToken token;
+	// The view's own navigations only, not its frames': the PDF viewer
+	// loads the PDF again in a frame of its own, a navigation WebView2
+	// reports as user initiated, and taking that over left a blank page.
+	webview->add_NavigationStarting(Callback<ICoreWebView2NavigationStartingEventHandler>(
+		[onNavigation](ICoreWebView2* sender, ICoreWebView2NavigationStartingEventArgs* args) -> HRESULT
+		{
+			onNavigation(sender, args);
+			return S_OK;
+		}).Get(), &token);
+	// target=_blank: no new window for these either.
+	webview->add_NewWindowRequested(Callback<ICoreWebView2NewWindowRequestedEventHandler>(
+		[takeOver](ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* args) -> HRESULT
+		{
+			wil::unique_cotaskmem_string uri;
+			BOOL user = FALSE;
+			// No new window, so no page of its own: never the engine's.
+			if (SUCCEEDED(args->get_Uri(&uri)) && SUCCEEDED(args->get_IsUserInitiated(&user)) &&
+			    takeOver(uri.get(), user, FALSE, nullptr))
+				args->put_Handled(TRUE);
+			return S_OK;
+		}).Get(), &token);
+}
+
 void AddApplyStyleScript(const wil::com_ptr<ICoreWebView2>& webview)
 {
 	// Registered once per view, so the mode is read when each document is
@@ -150,6 +250,46 @@ void AddApplyStyleScript(const wil::com_ptr<ICoreWebView2>& webview)
 							link.href = window.matchMedia('(prefers-color-scheme: dark)').matches ? {1} : {0};
 							(document.head || document.documentElement).appendChild(link);}}
 							}});)", JsStringLiteral(sheets.first), JsStringLiteral(sheets.second)).c_str(), nullptr);
+}
+
+// Back and forward, page side (see ViewHistory.h for the whole picture),
+// in every document:
+//   - window.__evStep(dir): a step in the page's own history, true when
+//     there was one: the loaders' (history.js: anchors, Markdown and RST
+//     files rendered in place), else an engine entry of this same
+//     document (an HTML page's #anchor). The host asks it first.
+//   - window.__evPlace(): "<scrollY>|<encoded address>" of what is shown,
+//     for the host to come back to (ParsePlaceReport).
+//   - the mouse's back and forward buttons (mouseup 3 and 4): the page's
+//     step, else CMD_HISTORY for the host. preventDefault keeps the
+//     engine from going back in its own history, whose other documents
+//     the host's state no longer matches.
+// A page can redefine these; that only changes its own back and forward.
+void AddHistoryScript(const wil::com_ptr<ICoreWebView2>& webview)
+{
+	webview->AddScriptToExecuteOnDocumentCreated(LR"(
+		window.__evHostHistory = true;
+		window.__evStep = function (dir) {
+			if (window.evHistory && window.evHistory.step(dir)) return true;
+			try {
+				const nav = window.navigation, cur = nav && nav.currentEntry;
+				const to = cur && nav.entries()[cur.index + dir];
+				if (to && to.sameDocument) { nav.traverseTo(to.key); return true; }
+			} catch (e) {}
+			return false;
+		};
+		window.__evPlace = function () {
+			let href = (window.evHistory && window.evHistory.href()) || window.location.href;
+			try { href = new URL(href).href; } catch (e) {} // percent-encoded: ASCII
+			return Math.max(0, Math.round(window.scrollY || 0)) + '|' + encodeURIComponent(href);
+		};
+		window.addEventListener('mouseup', event => {
+			if (event.button !== 3 && event.button !== 4) return;
+			event.preventDefault();
+			const dir = event.button === 3 ? -1 : 1;
+			if (!window.__evStep(dir))
+				window.chrome.webview.postMessage('CMD_HISTORY|' + (dir < 0 ? 'back' : 'forward'));
+		});)", nullptr);
 }
 
 // Manual encoding selection (EdgeViewer issue #66): extends the engine's BUILT-IN
@@ -359,10 +499,27 @@ void AddAccleratorKeyHandler(ICoreWebView2Controller* controller, HWND hWnd)
 		{
 			COREWEBVIEW2_KEY_EVENT_KIND kind;
 			args->get_KeyEventKind(&kind);
+			UINT key = 0;
+			args->get_VirtualKey(&key);
+			// Back and forward (WM_WEBVIEW_HISTORY): Alt+Left / Alt+Right,
+			// which the engine's own accelerators no longer handle
+			// (DisableBrowserHotkeys), and a keyboard's Browser keys.
+			const bool alt = kind == COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN &&
+				(key == VK_LEFT || key == VK_RIGHT) &&
+				GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_SHIFT) >= 0;
+			const bool browserKey = kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN &&
+				(key == VK_BROWSER_BACK || key == VK_BROWSER_FORWARD);
+			if (alt || browserKey)
+			{
+				args->put_Handled(TRUE);
+				COREWEBVIEW2_PHYSICAL_KEY_STATUS status{};
+				args->get_PhysicalKeyStatus(&status);
+				if (!status.WasKeyDown) // not the key's auto-repeat
+					PostMessage(hWnd, WM_WEBVIEW_HISTORY, key == VK_RIGHT || key == VK_BROWSER_FORWARD ? 1 : 0, 0);
+				return S_OK;
+			}
 			if (kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN)
 			{
-				UINT key;
-				args->get_VirtualKey(&key);
 				// NOTE: Tab is deliberately NOT
 				// handled here. WebView2 never fires AcceleratorKeyPressed
 				// for focus-navigation keys (confirmed via debug logging —
@@ -453,6 +610,14 @@ void ParseAndPostMessage(ICoreWebView2Controller* controller, ICoreWebView2* web
 		{
 			if (const auto key = ParseBridgeInt(tokens[1]))
 				PostMessage(hWnd, WM_WEBVIEW_JS_KEYDOWN, *key, 0);
+		}
+		else if (tokens[0] == L"CMD_HISTORY")
+		{
+			// The mouse's back or forward button where the page had nothing
+			// to go back to itself (AddHistoryScript). Any document can send
+			// it: it only moves through files this view has shown.
+			if (tokens[1] == L"back" || tokens[1] == L"forward")
+				PostMessage(hWnd, WM_WEBVIEW_HISTORY, tokens[1] == L"forward" ? 1 : 0, 1);
 		}
 		else if (tokens[0] == L"CMD_TAB")
 			// Quick-view Tab bridge (see the document keydown script): the
@@ -780,6 +945,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 							DisableBrowserHotkeys(webview);
 							SetColorProfile(webview);
 							InstallOfflineMode(webview);
+							InstallLinkedFileMenu(webview, hWnd);
 							AddAccleratorKeyHandler(controller, hWnd);
 
 							EventRegistrationToken token;
@@ -818,6 +984,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 
 							AddApplyStyleScript(webview);
 							AddAutoDetectScript(webview);
+							AddHistoryScript(webview);
 							// Context-menu extensions now run on EVERY view:
 							// the "Send link to VirusTotal" item is link-
 							// gated (any processor), the Encoding submenu is

@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="http://assets.example/highlight_js/__HLJS_CSS__">
     <script src="http://assets.example/dompurify/purify.js"></script>
     <script src="http://assets.example/sanitize.js"></script>
+    <script src="http://assets.example/history.js"></script>
     <script src="http://assets.example/detect-charset.js"></script>
     <script src="http://assets.example/rst/compiler-globals.js"></script>
     <script src="http://assets.example/rst/rst-compiler.js"></script>
@@ -152,9 +153,11 @@
       // Build a URL-relative path pattern that matches same-directory .rst links.
       const currentFileName = "__FILE_URL__".split('/').pop();
 
+      // Renders another RST file of the folder in this page (evHistory's
+      // load: Back and forward come here too, and scroll afterwards).
       function rstNavigate(href) {
         const url = new URL(href, document.baseURI);
-        evFetch(url.href).then(t => {
+        return evFetch(url.href).then(t => {
           const decoder = new TextDecoder(detect_charset(t));
           const text = decoder.decode(t);
           const content = document.getElementById('content');
@@ -174,37 +177,16 @@
         }).catch(() => {});
       }
 
-      const _rstNav = { stack: [], pos: -1 };
-
-      function _rstPushNav(href) {
-        _rstNav.stack = _rstNav.stack.slice(0, _rstNav.pos + 1);
-        _rstNav.stack.push(href);
-        _rstNav.pos = _rstNav.stack.length - 1;
-        _rstUpdateButtons();
-      }
-
-      function _rstGoBack() {
-        if (_rstNav.pos <= 0) return;
-        _rstNav.pos--;
-        rstNavigate(_rstNav.stack[_rstNav.pos]);
-      }
-
-      function _rstGoForward() {
-        if (_rstNav.pos >= _rstNav.stack.length - 1) return;
-        _rstNav.pos++;
-        rstNavigate(_rstNav.stack[_rstNav.pos]);
-      }
-
       function _rstUpdateButtons() {
         const bar = document.getElementById('rst-nav-bar');
         if (!bar) return;
         const backBtn = document.getElementById('rst-nav-back');
         const fwdBtn = document.getElementById('rst-nav-fwd');
         const info = document.getElementById('rst-nav-info');
-        if (backBtn) backBtn.style.opacity = _rstNav.pos > 0 ? '1' : '0.3';
-        if (fwdBtn) fwdBtn.style.opacity = _rstNav.pos < _rstNav.stack.length - 1 ? '1' : '0.3';
-        if (info) info.textContent = _rstNav.stack.length > 1
-          ? (_rstNav.pos + 1) + '/' + _rstNav.stack.length
+        if (backBtn) backBtn.style.opacity = evHistory.canGo(-1) ? '1' : '0.3';
+        if (fwdBtn) fwdBtn.style.opacity = evHistory.canGo(1) ? '1' : '0.3';
+        if (info) info.textContent = evHistory.entries.length > 1
+          ? (evHistory.pos + 1) + '/' + evHistory.entries.length
           : '';
       }
 
@@ -213,31 +195,23 @@
         const bar = document.createElement('div');
         bar.id = 'rst-nav-bar';
         bar.style.cssText = 'position:fixed;top:0;right:0;z-index:9999;display:flex;gap:4px;padding:6px 8px;font-family:sans-serif;user-select:none;';
-        bar.innerHTML = '<button id="rst-nav-back" onclick="_rstGoBack()" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Back">\u2190</button>' +
-          '<button id="rst-nav-fwd" onclick="_rstGoForward()" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Forward">\u2192</button>' +
+        bar.innerHTML = '<button id="rst-nav-back" onclick="evHistory.step(-1)" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Back">\u2190</button>' +
+          '<button id="rst-nav-fwd" onclick="evHistory.step(1)" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Forward">\u2192</button>' +
           '<span id="rst-nav-info" style="line-height:28px;font-size:11px;color:#888;padding:0 4px"></span>';
         document.body.appendChild(bar);
         if (window.evRichCopy) evRichCopy.adoptInto(bar);
+        _rstUpdateButtons();
       });
 
-      // Always-on link handling: in-file "#" anchors scroll to their target,
-      // and same-directory ".rst" links are rendered in-viewer (spec: RST
-      // section navigation MUST work without an opt-in). Only the floating
+      // Always-on link handling: same-directory ".rst" links are rendered
+      // in-viewer (spec: RST section navigation MUST work without an
+      // opt-in); in-file "#" anchors are history.js's. Only the floating
       // back/forward history bar requires NavigationUI=1 (see DOMContentLoaded).
       document.addEventListener('click', (e) => {
         const link = e.target.closest('a');
         if (!link) return;
         const href = link.getAttribute('href');
         if (!href) return;
-
-        // Anchor (in-page) links.
-        if (href.startsWith('#')) {
-          e.preventDefault();
-          const id = href.slice(1);
-          const el = document.getElementById(id);
-          if (el) el.scrollIntoView();
-          return;
-        }
 
         // Same-directory .rst links are rendered in-viewer.
         if (/\.rst(#.*)?$/i.test(href)) {
@@ -246,8 +220,7 @@
           const linkDir = url.pathname.replace(/\/[^/]*$/, '/');
           if (curDir === linkDir) {
             e.preventDefault();
-            _rstPushNav(url.href);
-            rstNavigate(url.href);
+            evHistory.push(url.href, () => rstNavigate(url.href));
           }
         }
       });
@@ -270,7 +243,9 @@
 
         evToc.build(content);
         evRichCopy.init({ root: content, source: text });
-        if (window.__RST_NAVIGATION__) _rstPushNav(document.baseURI + currentFileName);
+        evHistory.load = rstNavigate;
+        evHistory.onchange = _rstUpdateButtons;
+        evHistory.start(document.baseURI + currentFileName);
       });
     </script>
   </body>

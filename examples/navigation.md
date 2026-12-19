@@ -10,6 +10,9 @@ back and forward buttons appear at the top right.
 - [The handbook, written with a backslash](.\sample.md), as Windows users do
 - [December, on this page](#december)
 - [A page that does not exist](missing.md): nothing happens
+- [Notes to the weekly report](sample.pdf#page=2) and
+  [when the logger stops](sample.adoc#_troubleshooting): other formats open
+  in the viewer at the link's anchor
 
 ## December
 

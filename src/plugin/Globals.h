@@ -33,6 +33,12 @@
 
 #define WM_WEBVIEW_KEYDOWN WM_USER
 #define WM_WEBVIEW_JS_KEYDOWN (WM_USER + 1)
+// A link to a local file the engine does not show was clicked: the path
+// waits in the view's backend (WebView2Backend::TakeLinkedFile).
+#define WM_WEBVIEW_LINKED_FILE (WM_USER + 2)
+// Back (wParam 0) or forward (1): Alt+Left/Right, the mouse's buttons.
+// lParam 1: the page's own history has been asked already.
+#define WM_WEBVIEW_HISTORY (WM_USER + 3)
 #define CMD_NAVIGATE 0
 #define CMD_PRINT 1
 #define CMD_SEARCH 2

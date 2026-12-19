@@ -14,6 +14,33 @@
     eq(list.map(function (e) { return e.depth; }), [0, 1, 2, 1]);
   });
 
+  test('Contents: a document opened from a link goes to its anchor, once', function () {
+    var root = doc('<h1>Top</h1><h2 id="p\u0159\u00edklad">Example</h2><a name="old"></a>');
+    document.body.appendChild(root);
+    var went = [];
+    root.querySelectorAll('h2, a').forEach(function (el) {
+      el.scrollIntoView = function () { went.push(el.id || el.name); };
+    });
+    try {
+      window.__evInitialHash = 'p%C5%99%C3%ADklad';
+      evToc.build(root);
+      eq(went, ['p\u0159\u00edklad']);
+      eq(window.__evInitialHash, '');
+      evToc.build(root);
+      eq(went.length, 1);
+      window.__evInitialHash = 'old';
+      evToc.build(root);
+      eq(went, ['p\u0159\u00edklad', 'old']);
+      window.__evInitialHash = 'missing';
+      evToc.build(root);
+      eq(went.length, 2);
+    } finally {
+      root.remove();
+      delete window.__evInitialHash;
+      document.documentElement.classList.remove('ev-toc-open');
+    }
+  });
+
   test('Contents: hidden, empty and table-of-contents headings are left out', function () {
     var list = evToc.entries(doc('<h1>T</h1><h2 class="sr-only">Footnotes</h2><h2> </h2>' +
                                  '<div id="toc"><h2>Table of Contents</h2></div><h2>S</h2>'));

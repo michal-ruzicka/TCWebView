@@ -75,6 +75,8 @@ displays a correct document.
 | # | Action | Expected | Notes |
 |---|--------|----------|-------|
 | 4.1 | F3 a plain `.html` with relative links to sibling files | Relative links resolve within the same folder | |
+| 4.1a | F3 `examples/anchors.html`, click each link | Each file opens in the viewer at the link's anchor: Formulas, November, Troubleshooting, Reading the data again, the PDF's page 2; the missing anchor opens the handbook at the top | `#fragment` via `SetPendingFragment` |
+| 4.1b | In 4.1a: after each link Alt+Left, then Alt+Right; in `sample.md` a `#formulas` link, a contents entry and `navigation.md`, then Alt+Left and the mouse's back button | Back returns to `anchors.html` where it was scrolled, forward to the target again; within `sample.md` back undoes the jump and the in-place file first; F3 on another file forgets it all | `ViewHistory`, `history.js` |
 | 4.2 | F3 an `.html` declaring `<meta charset>` with non-ASCII | Renders correctly (real navigation, no byte-mapping) | |
 | 4.3 | Set `[HTML] CSSDark=style-dark.css`, reopen an `.html` in dark mode | Lister-injected stylesheet applies page chrome; light mode shows `none.css` | |
 | 4.4 | Browser hotkeys on an HTML view: `Ctrl+F`, `F5`, `F12` | Do **not** trigger the browser's own find/reload/devtools | engine accelerators disabled |

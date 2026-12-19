@@ -23,6 +23,10 @@ public:
 	// The colour scheme pages see (prefers-color-scheme), set when Total
 	// Commander switches between dark and normal mode. Default no-op.
 	virtual void SetPreferredDarkMode(bool) {}
+	// Navigator::Open is about to open `file`: unless the view's own
+	// history is moving (a link, Back), a new history starts there
+	// (ViewHistory.h). Default no-op.
+	virtual void NoteOpened(const std::filesystem::path&) {}
 	virtual void Close() = 0;
 
 	// The HTML file's raw bytes: kept for the host-side re-decode

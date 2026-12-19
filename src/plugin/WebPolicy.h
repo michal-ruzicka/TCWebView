@@ -120,6 +120,48 @@ std::wstring BuildThemeSwapScript(const std::vector<std::pair<std::wstring, std:
 // virtual hosts and custom schemes are served inside the engine and are
 // not affected.
 std::wstring OfflineBrowserArguments();
+
+// [WebView] OfflineMode stops every navigation to the web. A web link the
+// user clicks goes to the default browser instead, if [WebView]
+// OfflineLinksInBrowser allows it (on unless "0"). Only a navigation the
+// user started (a click, not a page's own script or a redirect) to an
+// http: or https: URL that is not the plugin's own (IsLocalUri) qualifies,
+// and only as the engine gives it: plain ASCII, no spaces or controls, at
+// most 2048 characters, with a host. Anything else stays blocked.
+bool OfflineLinksInBrowserEnabled(const std::string& value);
+bool IsLinkForDefaultBrowser(const std::wstring& uri, bool userInitiated, bool redirected);
+
+// A web page: a clicked link to another #anchor of the page on display
+// is left to the engine, so it is an entry of the page's own history. A
+// clicked link to any other file of the document's folder, web pages
+// included, is opened by the plugin's own viewers (HTML, PDF, Markdown,
+// CSV, images: as if Total Commander opened it), so Back can open it
+// again (ViewHistory.h), or, when none takes it (a .docx, a .zip), gets
+// the file's shell menu: from the engine it went nowhere (PDF from a page
+// link stayed blank) or would have started a download.
+bool IsPageLink(const std::filesystem::path& extension);
+
+// The #fragment of such a link (a heading, "page=5" of a PDF), so the
+// view that opens the file can go there: 1 to 200 characters of what a
+// URL fragment may hold (RFC 3986), percent escapes left as they are;
+// empty when there is none or it holds anything else.
+std::wstring LinkFragment(const std::wstring& uri);
+// `html` (a loader page) with window.__evInitialHash set to `fragment`
+// by a script right after its <head> tag; evToc.build() scrolls to that
+// anchor once the document is rendered. Unchanged without a <head>.
+std::wstring WithInitialHash(const std::wstring& html, const std::wstring& fragment);
+// The same with window.__evInitialScroll = scrollY: going back to a
+// place restores where it was read, which evToc.build() applies once the
+// document is rendered. Unchanged for a negative scrollY.
+std::wstring WithInitialScroll(const std::wstring& html, long scrollY);
+
+// The page's answer to window.__evPlace() (the history bridge, see
+// AddHistoryScript): how far it is scrolled and the address of what it
+// shows, which a page that renders other files in place (Markdown, RST)
+// tells apart from the file it was opened with. The ExecuteScript result
+// is untrusted: false unless it is a JSON string of up to 9 digits, '|'
+// and an encodeURIComponent()d ASCII address of at most 4096 characters.
+bool ParsePlaceReport(const std::wstring& result, long& scrollY, std::wstring& href);
 //------------------------------------------------------------------------
 
 #include <string>

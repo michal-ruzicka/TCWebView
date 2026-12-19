@@ -1,4 +1,4 @@
-# EdgeViewer examples
+# TCWebView examples
 
 One example for every format the plugin shows, all about the same thing:
 the **Meadow Hill weather station**, a fictional hobby station. Its
@@ -16,13 +16,14 @@ pasting `sample.patch` or `sample.md` into an e-mail.
 
 - `sample.<ext>`: the example of a format.
 - `<feature>…`: a file that shows one feature beyond the format:
-  `navigation.*` (links followed in the viewer), `encoding-*` (code page
+  `navigation.*` (links followed in the viewer), `anchors.html` (links
+  to a place in another file), `encoding-*` (code page
   detection), `large.*` (size), `local-file.url`, `link-to-sample.md`
   and the file with a difficult name.
 - `images/sample.<ext>`: the same tile in every image format.
 
 The files with legacy code pages, MIME parts, a PDF or derived data are
-written by `tools/make_examples.py` (marked † below): change that script,
+written by `src/tools/make_examples.py` (marked † below): change that script,
 not the files. The rest are edited by hand.
 
 ## Documents
@@ -33,7 +34,7 @@ not the files. The rest are edited by hand.
 | `sample.adoc` | AsciiDoc | contents sidebar, admonitions, a table, a highlighted listing with a callout |
 | `sample.rst` → `navigation.rst` | reStructuredText | contents sidebar, grid and simple tables, code, maths, a figure, admonitions, cross references; the link opens the second file in the viewer |
 | `sample.ipynb` † | Jupyter notebook | Markdown with maths, highlighted code, saved outputs: text, a table, a chart, an error without terminal colours |
-| `sample.pdf` † | PDF | the web engine's PDF viewer |
+| `sample.pdf` † | PDF | the web engine's PDF viewer; two pages, the second one a link target |
 | `README.md` | Markdown | this file |
 
 ## Data
@@ -56,20 +57,21 @@ not the files. The rest are edited by hand.
 | File | Format | What to look for |
 |------|--------|------------------|
 | `sample.html` | HTML | the page's own styles, image and script |
-| `special name #1 & 'čeština' Файл.html` | HTML | a name with a space, `#`, `&`, `'`, Czech and Cyrillic letters; the page and its image load |
+| `anchors.html` | HTML | links to a place in another file (`sample.md#formulas`, `sample.pdf#page=2`, AsciiDoc and RST): each opens in the viewer at that place |
+| `special name #1 & 'čeština' ファイル.html` | HTML | a name with a space, `#`, `&`, `'`, Czech and Japanese letters; the page and its image load |
 | `sample.xhtml` | XHTML | shown as a page through `ForcedHtmlExt` |
-| `encoding-*.html` † | HTML | KOI8-R and Windows-1251 without a declared charset, and with a wrong one; right-click for the Encoding menu |
+| `encoding-*.html` † | HTML | Japanese in Shift_JIS and EUC-JP without a declared charset, and Shift_JIS with a wrong one; right-click for the Encoding menu |
 | `sample.mhtml` † | MHTML | a page saved by a Chromium browser: its stylesheet, a chart, links within the page |
 | `sample.mht` † | MHT | a page saved by Internet Explorer: Windows-1252, a stylesheet and a logo |
-| `encoding-wrong-charset.mht` † | MHT | Windows-1251 declared as UTF-8 |
+| `encoding-wrong-charset.mht` † | MHT | Shift_JIS declared as UTF-8 |
 | `sample.eml` † | e-mail | text and HTML bodies, an inline chart, three attachments (save one with a click, or all) |
-| `encoding-*.eml` † | e-mail | Windows-1251 without a charset, and declared as UTF-8 |
+| `encoding-*.eml` † | e-mail | Shift_JIS without a charset, and declared as UTF-8 |
 | `sample.url` | internet shortcut | a web page (blocked while `OfflineMode=1`: then a page with the address) |
 | `local-file.url` | internet shortcut | a local file outside this folder (Windows' default wallpaper) |
 
 ## Large files
 
-How each viewer copes with size: open one and scroll, fold, sort, filter, copy. All of them are a year of the station, written by `tools/make_examples.py`.
+How each viewer copes with size: open one and scroll, fold, sort, filter, copy. All of them are a year of the station, written by `src/tools/make_examples.py`.
 
 | File | Format | What to look for |
 |------|--------|------------------|

@@ -62,6 +62,38 @@ the other Total Commander plugins). Examples and third-party files are
   (`ProcessorInterface::hostCommands`) and, on WebView2, a loader document
   as sender (`IsHostCommandAllowed`). New commands must be added to
   `RequiredHostGrant`, or they are refused.
+- **OfflineMode hands clicked web links to the default browser**
+  (`IsLinkForDefaultBrowser`: user-initiated, not redirected, plain
+  http(s), no shell-significant characters), from `NavigationStarting`,
+  `FrameNavigationStarting` and `NewWindowRequested`. Anything a page
+  starts by itself stays cancelled; never widen it to other schemes.
+- **A clicked link to a file below the served folder**, web pages too
+  (only another #anchor of the page on display is left to the engine),
+  is cancelled (`InstallLinkedFileMenu`, `WM_WEBVIEW_LINKED_FILE`) and
+  opened by the plugin's own viewers (`Navigator::Open`), or, if none
+  takes it, gets the file's shell menu.
+  A PDF reached by a page link stayed blank in the engine. The path waits
+  in the backend (`TakeLinkedFile`), never in the message. Same
+  click-only rule; the menu runs nothing by itself.
+  WebView2 reports navigations started through its API (`Navigate()`)
+  as user initiated too: the backend marks its own
+  (`TakeHostNavigation`), or the handler would cancel the plugin's own
+  PDF view. Frame navigations are left alone: the PDF viewer reloads
+  the PDF in a frame of its own (blank page when cancelled). TC's `/A` keeps
+  "Show in Total Commander" from entering a .docx/.zip as an archive.
+  The link's #fragment rides along (`LinkFragment`, `SetPendingFragment`):
+  appended to a PDF's URL, or `window.__evInitialHash` spliced into a
+  loader page, which `evToc.build` scrolls to after rendering.
+- **Back/forward never uses the engine's history**: its other documents
+  no longer match the backend's per-file state (mappings, encoding,
+  processor). Alt+Left/Right (`AcceleratorKeyPressed`, the browser
+  accelerators are off) and mouse buttons 3/4 (`AddHistoryScript`,
+  `preventDefault` on mouseup) first ask the page (`window.__evStep`:
+  `assets/history.js` in the loaders, else a same-document entry), then
+  `ViewHistory` reopens the file through `Navigator::Open`, scrolled back
+  (`__evPlace` reports it, `WithInitialScroll` / NavigationCompleted
+  restore it). `Navigator::Open` calls `NoteOpened`; any open not
+  wrapped in `SetHistoryMove` is Total Commander's and restarts it.
 - **Document-derived HTML goes through `evSanitize`** (`assets/sanitize.js`,
   DOMPurify) before `innerHTML`. Names from disk spliced into templates go
   through `HtmlEscape` / `JsStringLiteral`.

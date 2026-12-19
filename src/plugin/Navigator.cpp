@@ -44,6 +44,7 @@ std::wstring BuildPrintScript()
 //------------------------------------------------------------------------
 bool Navigator::Open(const std::filesystem::path& path) const
 {
+	mWebView.NoteOpened(path);
 	// use path-specific (essentially file type-specific) load and open procedure
 	return gsProcRegistry().LoadAndOpen(path, mWebView);
 }

@@ -1,6 +1,7 @@
 // Table of contents in a sidebar for rendered documents (Markdown,
 // AsciiDoc, reStructuredText loaders): evToc.build(root) lists root's
-// headings, marks the one being read, and scrolls to one on a click. A
+// headings, marks the one being read, and scrolls to one on a click (a
+// step evHistory can undo, history.js). A
 // button at the top left shows and hides it. Entries are text only
 // (textContent) and point at the heading elements themselves, so no id
 // or href from the document is needed or trusted.
@@ -74,7 +75,35 @@
     });
   }
 
+  // A link from another document to an anchor of this one opens it with
+  // window.__evInitialHash set (WithInitialHash in the plugin): go there
+  // once the document is rendered, which is when the loaders build the
+  // table of contents. Going back to it sets window.__evInitialScroll
+  // instead (WithInitialScroll), where it was read. Once only: later
+  // builds (in-viewer navigation) bring their own hash.
+  function jump(root) {
+    var y = global.__evInitialScroll;
+    if (typeof y === 'number' && y >= 0) {
+      global.__evInitialScroll = -1;
+      global.__evInitialHash = '';
+      global.scrollTo(0, y);
+      return;
+    }
+    var hash = global.__evInitialHash;
+    if (!hash) return;
+    global.__evInitialHash = '';
+    var id = hash;
+    try { id = decodeURIComponent(hash); } catch (e) {}
+    var el = document.getElementById(id) || document.getElementsByName(id)[0];
+    if (el && root.contains(el)) el.scrollIntoView();
+  }
+
   function build(root) {
+    layout(root);
+    jump(root);
+  }
+
+  function layout(root) {
     var old = document.querySelector('.ev-toc');
     if (old) old.remove();
     state.entries = entries(root);
@@ -93,7 +122,10 @@
       a.textContent = e.text;
       a.dataset.depth = String(e.depth);
       a.tabIndex = 0;
-      a.addEventListener('click', function () { e.el.scrollIntoView(); });
+      a.addEventListener('click', function () {
+        if (global.evHistory) global.evHistory.jump(e.el);
+        else e.el.scrollIntoView();
+      });
       e.link = a;
       nav.appendChild(a);
     });

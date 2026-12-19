@@ -76,6 +76,56 @@ WebView2Backend::WebView2Backend(wil::com_ptr<ICoreWebView2Controller> controlle
                                  wil::com_ptr<ICoreWebView2> webview)
 	: mController(std::move(controller)), mWebView(std::move(webview))
 {
+	// Going back to a place (ViewHistory): once its document has loaded,
+	// where it was read. Loader pages apply it again after they render
+	// (WithInitialScroll, evToc.build). The handler shares only the
+	// pending value, so it never outlives what it uses.
+	EventRegistrationToken token;
+	mWebView->add_NavigationCompleted(Microsoft::WRL::Callback<ICoreWebView2NavigationCompletedEventHandler>(
+		[pending = m_scrollAfterLoad](ICoreWebView2* sender, ICoreWebView2NavigationCompletedEventArgs*) -> HRESULT
+		{
+			const long y = std::exchange(*pending, -1);
+			if (y > 0)
+				sender->ExecuteScript(std::format(L"window.scrollTo(0, {});", y).c_str(), nullptr);
+			return S_OK;
+		}).Get(), &token);
+}
+//------------------------------------------------------------------------
+void WebView2Backend::NoteOpened(const std::filesystem::path& file)
+{
+	if (!m_historyMove)
+		m_history.Start(file);
+}
+//------------------------------------------------------------------------
+void WebView2Backend::CapturePlace(std::function<void(const std::wstring& href, long scrollY)> done)
+{
+	const HRESULT hr = mWebView->ExecuteScript(L"window.__evPlace ? window.__evPlace() : null",
+		Microsoft::WRL::Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+			[done](HRESULT error, LPCWSTR result) -> HRESULT
+			{
+				long y = -1;
+				std::wstring href;
+				if (SUCCEEDED(error) && result)
+					ParsePlaceReport(result, y, href); // leaves -1 and "" when it fails
+				done(href, y);
+				return S_OK;
+			}).Get());
+	if (FAILED(hr))
+		done({}, -1);
+}
+//------------------------------------------------------------------------
+void WebView2Backend::StepPage(int dir, std::function<void(bool handled)> done)
+{
+	const HRESULT hr = mWebView->ExecuteScript(
+		std::format(L"window.__evStep ? window.__evStep({}) === true : false", dir < 0 ? -1 : 1).c_str(),
+		Microsoft::WRL::Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+			[done](HRESULT error, LPCWSTR result) -> HRESULT
+			{
+				done(SUCCEEDED(error) && result && std::wstring_view(result) == L"true");
+				return S_OK;
+			}).Get());
+	if (FAILED(hr))
+		done(false);
 }
 //------------------------------------------------------------------------
 // WebView2's ICoreWebView2::NavigateToString caps the htmlContent string
@@ -95,6 +145,16 @@ void WebView2Backend::NavigateToString(const std::wstring& html,
 	m_userPicked = false;
 	m_autoApplied = false;
 	m_autoSuggestedTag.clear();
+
+	// Back to a place: where it was read, else the link's anchor.
+	if (m_pendingScroll >= 0)
+	{
+		m_pendingFragment.clear();
+		*m_scrollAfterLoad = m_pendingScroll;
+		return NavigateToString(WithInitialScroll(html, std::exchange(m_pendingScroll, -1)), baseUri);
+	}
+	if (!m_pendingFragment.empty())
+		return NavigateToString(WithInitialHash(html, std::exchange(m_pendingFragment, {})), baseUri);
 
 	// 2 MB is the string-size cap. Measure in wchar (2 bytes each on
 	// Windows); leave headroom so the 2 MB byte limit is not approached.
@@ -144,7 +204,20 @@ void WebView2Backend::Navigate(const std::wstring& uri)
 	// re-navigate to it (fresh engine sniff) instead of an embedded
 	// Latin-1 byte-map re-render that corrupts non-ASCII bytes.
 	m_lastNavigateUri = uri;
-	mWebView->Navigate(uri.c_str());
+	// The plugin's own navigation to a file of the document's folder (a
+	// PDF): WebView2 reports navigations started through its API as user
+	// initiated, so InstallLinkedFileMenu must be told it is not a click.
+	std::filesystem::path file;
+	m_hostNavigation = ResolveServedFile(uri, file) ? file : std::filesystem::path();
+	// Back to a place: where it was read (an HTML page; a PDF ignores it).
+	if (m_pendingScroll >= 0)
+	{
+		*m_scrollAfterLoad = std::exchange(m_pendingScroll, -1);
+		m_pendingFragment.clear();
+	}
+	if (!m_pendingFragment.empty() && uri.find(L'#') == std::wstring::npos)
+		m_lastNavigateUri = uri + L"#" + std::exchange(m_pendingFragment, {});
+	mWebView->Navigate(m_lastNavigateUri.c_str());
 }
 //------------------------------------------------------------------------
 void WebView2Backend::ExecuteScript(const std::wstring& js)
@@ -256,6 +329,20 @@ bool WebView2Backend::ResolveEvhFilePath(const wchar_t* uri, std::filesystem::pa
 
 	outPath = *filePath;
 	return true;
+}
+
+bool WebView2Backend::ResolveServedFile(const std::wstring& uri, std::filesystem::path& outPath)
+{
+	// The document's folder only: not assets.example (the plugin's own
+	// files) or lister.example (a temporary page).
+	std::wstring low = uri.substr(0, 24);
+	for (auto& c : low)
+		if (c >= L'A' && c <= L'Z')
+			c += L'a' - L'A';
+	if (!low.starts_with(L"http://local.example/") && !low.starts_with(L"https://local.example/") &&
+	    !low.starts_with(L"evh://local.example/"))
+		return false;
+	return ResolveEvhFilePath(uri.c_str(), outPath);
 }
 
 // Map an evh://<host>/<escapedRel> URI to <folder>/<rel>, read the file, and

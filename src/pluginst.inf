@@ -1,5 +1,5 @@
 [plugininstall]
-description=Shows documents, data and pictures in Lister and Quick View with the WebView2 runtime: Markdown, AsciiDoc, reStructuredText, HTML, MHTML and e-mails, JSON, XML, YAML, INI and diffs with highlighting and folding, CSV tables, Jupyter notebooks, PDF, images and folders. Offline by default.
+description=Shows documents, data and pictures in Lister and Quick View with the WebView2 runtime: Markdown, AsciiDoc, reStructuredText, HTML, MHTML and e-mails, JSON, XML, YAML, INI and diffs with highlighting and folding, CSV tables, Jupyter notebooks, PDF, images and folders. Offline by default; links to the web open in your browser.
 type=wlx
 file=TCWebView.wlx
 defaultdir=TCWebView

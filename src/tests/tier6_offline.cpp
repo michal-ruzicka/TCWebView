@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "WebPolicy.h"
 #include "ShortcutCard.h"
+#include "ViewHistory.h"
 
 #include <filesystem>
 #include <fstream>
@@ -102,7 +103,7 @@ TEST_CASE("IsLocalUri narrow and wide overloads agree", "[t6]")
 TEST_CASE("Harmless bridge commands are allowed from any document", "[t6][bridge]")
 {
 	for (const wchar_t* cmd : { L"CMD_KEY", L"CMD_TAB", L"CMD_ZOOM", L"CMD_AUTO_ENCODING",
-	                            L"CMD_AUTO_ENCODING_REPORT", L"CMD_ENCODING_APPLY_FAILED" })
+	                            L"CMD_AUTO_ENCODING_REPORT", L"CMD_ENCODING_APPLY_FAILED", L"CMD_HISTORY" })
 	{
 		REQUIRE(IsHostCommandAllowed(cmd, L"http://local.example/doc.html", HostCommand::None));
 		REQUIRE(IsHostCommandAllowed(cmd, L"about:blank", HostCommand::None));
@@ -476,6 +477,160 @@ TEST_CASE("CSV loader settings cannot break out of their string literal", "[t6][
     REQUIRE(AnsiCodePageLabel(932) == "shift_jis");
     REQUIRE(AnsiCodePageLabel(65001) == "");
     REQUIRE(AnsiCodePageLabel(437) == "");
+}
+
+TEST_CASE("Offline mode: clicked web links go to the default browser", "[t6][offline]")
+{
+	REQUIRE(IsLinkForDefaultBrowser(L"https://example.com/a?b=1#c", true, false));
+	REQUIRE(IsLinkForDefaultBrowser(L"HTTP://example.com", true, false));
+	// Not clicked by the user, or reached by a redirect.
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://example.com/", false, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://example.com/", true, true));
+	// The plugin's own hosts and schemes.
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"http://local.example/x.md", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://assets.example:443/a", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"evh://x/y", true, false));
+	// Other schemes, and nothing a shell could read as more than a URL.
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"file:///C:/Windows/notepad.exe", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"mailto:a@example.com", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"javascript:alert(1)", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https:example.com", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https:///path", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://a.com/ \"x", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://a.com/\x0A" L"x", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://\x0161koda.cz/", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://\\\\host\\share", true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"https://a.com/" + std::wstring(2100, L'a'), true, false));
+	REQUIRE_FALSE(IsLinkForDefaultBrowser(L"", true, false));
+}
+
+TEST_CASE("Links to web pages stay with the engine, others go to the plugin", "[t6][links]")
+{
+	REQUIRE(IsPageLink(".html"));
+	REQUIRE(IsPageLink(".HTM"));
+	REQUIRE_FALSE(IsPageLink(".pdf"));
+	REQUIRE_FALSE(IsPageLink(".png"));
+	REQUIRE_FALSE(IsPageLink(".docx"));
+	REQUIRE_FALSE(IsPageLink(".exe"));
+	REQUIRE_FALSE(IsPageLink(""));
+}
+
+TEST_CASE("A linked file's #fragment reaches the view that opens it", "[t6][links]")
+{
+	REQUIRE(LinkFragment(L"http://local.example/a.md#getting-started") == L"getting-started");
+	REQUIRE(LinkFragment(L"http://local.example/m.pdf#page=5") == L"page=5");
+	REQUIRE(LinkFragment(L"http://local.example/a.md#%C5%A1") == L"%C5%A1");
+	REQUIRE(LinkFragment(L"http://local.example/a.md").empty());
+	REQUIRE(LinkFragment(L"http://local.example/a.md#").empty());
+	REQUIRE(LinkFragment(L"http://local.example/a.md#a\"b").empty());
+	REQUIRE(LinkFragment(L"http://local.example/a.md#a<b").empty());
+	REQUIRE(LinkFragment(L"http://local.example/a.md#" + std::wstring(201, L'a')).empty());
+
+	REQUIRE(WithInitialHash(L"<!DOCTYPE html><html><HEAD><title>x</title>", L"a'b") ==
+	        L"<!DOCTYPE html><html><HEAD><script>window.__evInitialHash = \"a\\u0027b\";</script><title>x</title>");
+	REQUIRE(WithInitialHash(L"<html><head lang=\"en\">", L"x") ==
+	        L"<html><head lang=\"en\"><script>window.__evInitialHash = \"x\";</script>");
+	REQUIRE(WithInitialHash(L"<html><header><head>", L"x") ==
+	        L"<html><header><head><script>window.__evInitialHash = \"x\";</script>");
+	REQUIRE(WithInitialHash(L"<p>no head</p>", L"x") == L"<p>no head</p>");
+	REQUIRE(WithInitialHash(L"<head>", L"") == L"<head>");
+}
+
+TEST_CASE("Going back restores where a document was read", "[t6][history]")
+{
+	REQUIRE(WithInitialScroll(L"<html><head><title>x</title>", 1250) ==
+	        L"<html><head><script>window.__evInitialScroll = 1250;</script><title>x</title>");
+	REQUIRE(WithInitialScroll(L"<html><head>", -1) == L"<html><head>");
+
+	long y = 0;
+	std::wstring href;
+	REQUIRE(ParsePlaceReport(L"\"1250|http%3A%2F%2Flocal.example%2FC%2Fdocs%2Fa%2520b.md\"", y, href));
+	REQUIRE(y == 1250);
+	REQUIRE(href == L"http://local.example/C/docs/a%20b.md");
+	REQUIRE(ParsePlaceReport(L"\"0|about%3Ablank\"", y, href));
+	REQUIRE((y == 0 && href == L"about:blank"));
+	// What a page could answer instead: not a place.
+	REQUIRE_FALSE(ParsePlaceReport(L"null", y, href));
+	REQUIRE(y == -1);
+	REQUIRE(href.empty());
+	REQUIRE_FALSE(ParsePlaceReport(L"\"|about%3Ablank\"", y, href));
+	REQUIRE_FALSE(ParsePlaceReport(L"\"-5|about%3Ablank\"", y, href));
+	REQUIRE_FALSE(ParsePlaceReport(L"\"1234567890|x\"", y, href));
+	REQUIRE_FALSE(ParsePlaceReport(L"\"5|a b\"", y, href));
+	REQUIRE_FALSE(ParsePlaceReport(L"\"5|a%0Ab\"", y, href));
+	REQUIRE_FALSE(ParsePlaceReport(L"\"5|a%C3%A9\"", y, href));
+	REQUIRE_FALSE(ParsePlaceReport(L"\"5|a%2\"", y, href));
+	REQUIRE_FALSE(ParsePlaceReport(L"\"5|a\\\"b\"", y, href));
+	REQUIRE_FALSE(ParsePlaceReport(L"\"5|" + std::wstring(4097, L'a') + L"\"", y, href));
+}
+
+TEST_CASE("The view's history: links add to it, Total Commander starts it again", "[t6][history]")
+{
+	ViewHistory h;
+	REQUIRE(h.Peek(-1) == nullptr);
+	h.Start("a.md");
+	h.Follow({ "b.pdf", L"page=2" }, {}, 900);
+	h.Follow({ "c.md" }, {}, 0);
+	REQUIRE(h.Current().file == "c.md");
+
+	// Back to b.pdf, at its link's page (its scroll is not known).
+	const ViewPlace* back = h.Peek(-1);
+	REQUIRE(back);
+	REQUIRE(back->file == "b.pdf");
+	REQUIRE(back->fragment == L"page=2");
+	h.Step(-1, {}, 40);
+	// Back to a.md where it was left.
+	REQUIRE(h.Peek(-1)->file == "a.md");
+	REQUIRE(h.Peek(-1)->scrollY == 900);
+	h.Step(-1, {}, -1);
+	REQUIRE(h.Peek(-1) == nullptr);
+	// Forward again: c.md where it was left.
+	REQUIRE(h.Peek(1)->file == "b.pdf");
+	h.Step(1, {}, 0);
+	REQUIRE(h.Peek(1)->file == "c.md");
+	REQUIRE(h.Peek(1)->scrollY == 40);
+
+	// A new link drops what was ahead.
+	h.Follow({ "d.md" }, {}, 0);
+	REQUIRE(h.Peek(1) == nullptr);
+	REQUIRE(h.Peek(-1)->file == "b.pdf");
+
+	// The page had rendered another file in place: that one is the place.
+	h.Follow({ "e.md", L"top" }, {}, 0);
+	h.Follow({ "f.md" }, "e2.md", 300);
+	REQUIRE(h.Peek(-1)->file == "e2.md");
+	REQUIRE(h.Peek(-1)->fragment.empty());
+	REQUIRE(h.Peek(-1)->scrollY == 300);
+
+	// A file that cannot be opened again is forgotten.
+	h.Drop(-1);
+	REQUIRE(h.Peek(-1)->file == "d.md");
+
+	// At most kMaxEntries places back.
+	for (int i = 0; i < 60; ++i)
+		h.Follow({ std::to_string(i) + ".md" }, {}, 0);
+	int steps = 0;
+	while (h.Peek(-1))
+	{
+		h.Step(-1, {}, 0);
+		++steps;
+	}
+	REQUIRE(steps == static_cast<int>(ViewHistory::kMaxEntries));
+
+	// Total Commander opened a file: a new history.
+	h.Start("g.md");
+	REQUIRE(h.Peek(-1) == nullptr);
+	REQUIRE(h.Peek(1) == nullptr);
+	REQUIRE(h.Current().file == "g.md");
+}
+
+TEST_CASE("Offline mode: OfflineLinksInBrowser is on unless 0", "[t6][offline]")
+{
+	REQUIRE(OfflineLinksInBrowserEnabled(""));
+	REQUIRE(OfflineLinksInBrowserEnabled("1"));
+	REQUIRE_FALSE(OfflineLinksInBrowserEnabled("0"));
+	REQUIRE_FALSE(OfflineLinksInBrowserEnabled(" 0"));
 }
 
 TEST_CASE("Shortcut targets: web pages are followed, other schemes refused", "[t6][url]")

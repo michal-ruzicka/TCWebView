@@ -13,6 +13,18 @@ build\x86\webviewtests.exe
 build\x64\webviewtests.exe
 ```
 
+## JavaScript tests
+
+`js/` tests the loaders' JavaScript that has no DOM of its own to test
+by hand: the data viewer's formatting (`pretty.test.js`), diff and patch
+classification (`diff.test.js`) and the CSV viewer's logic
+(`csv.test.js`). `js/index.html` loads the shipped files from
+`src/assets` and a small runner (`js/harness.js`); the first line
+of its result is `PASS <n> of <n>` or `FAIL <n> of <n>`. `build.cmd` runs
+it in headless Edge (`src\tools\run-js-tests.ps1`); on Linux run
+`python3 src/tools/run_js_tests.py`. A new test file is added to
+`index.html`.
+
 ## Run
 
 ```

@@ -6,7 +6,8 @@ REM   build.cmd
 REM
 REM Uses the Visual Studio installed on this computer and the libraries
 REM committed under src\third_party\: it downloads and installs nothing, and
-REM needs neither vcpkg nor Python. Builds both bitnesses, runs the tests,
+REM needs neither vcpkg nor Python. Runs the loaders' JavaScript tests in
+REM headless Edge, builds both bitnesses, runs the C++ tests,
 REM and packs the release ZIP into dist\, which holds nothing else.
 REM
 REM Each bitness is built by CMake with the NMake generator into a folder
@@ -77,6 +78,11 @@ if defined CI set ALLOW_DIRTY=
 
 echo === Check sources ===
 powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File src\tools\check-sources.ps1
+if errorlevel 1 goto :error
+
+echo.
+echo === Loader tests (JavaScript, headless Edge) ===
+powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File src\tools\run-js-tests.ps1
 if errorlevel 1 goto :error
 
 set VSINSTALL=%TCWV_VSINSTALL%

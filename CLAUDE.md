@@ -36,6 +36,24 @@ the other Total Commander plugins). Examples and third-party files are
   (`x86_64-w64-mingw32-clang++ -fsyntax-only -fms-extensions`) plus small
   shims for WRL/ATL/WebView2 options that MinGW lacks. Two errors are
   expected in `WebViewFactory.cpp` (shim gaps); anything else is real.
+- Loader JavaScript has committed tests (`src/tests/js`,
+  `python3 src/tools/run_js_tests.py`; `build.cmd` runs them in Edge). Every
+  change to `pretty.js`, the diff code or `csv/table.js` gets a test
+  there. Rendering can still be checked by hand in headless Chromium
+  (`chromium --headless --dump-dom file://...`). On Windows, headless
+  Edge's `--dump-dom` has come back with an empty stdout, so both runners
+  also read the `EV-JS-TESTS` line `harness.js` logs to the console
+  (`--enable-logging --log-file`); keep the two channels in step.
+  `run-js-tests.ps1` skips a browser that Image File Execution Options
+  hand to a debugger (MSEdgeRedirect does that to `msedge.exe` and drops
+  `--` command lines: exit 0, no output), tries the next browser when one
+  gives no result, and reports each one's exit code, `ERROR` log lines
+  and exact command (`build\js-tests\run<n>\command.txt`). Exit code 13
+  is Chromium's "unsupported parameter", in headless mode usually more
+  than one URL on the command line. Edge started as MSEdgeRedirect's
+  `msedge_IFEO.exe` gives it with a single URL and an empty log (it
+  exits in `ChromeMain` before logging starts); cause unknown, Chrome
+  is the fallback there.
 
 ## Security rules worth keeping
 

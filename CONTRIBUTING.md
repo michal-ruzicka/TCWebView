@@ -36,8 +36,8 @@ exactly as its release ships it and pinned by hash (see
 | `examples\` | A sample file of every supported format; also test input (see [`examples/README.md`](examples/README.md)); shipped in the ZIP |
 | `src\plugin\` | The Lister plugin: the exports (`DllMain.cpp`), the Lister window, the WebView2 host (`WebView\`), one processor per format (`Processors\`), settings, detect string and the navigation and security policy (`WebPolicy.cpp`) |
 | `src\assets\` | The loader page of every format, which renders the file in the browser, and the third-party libraries they use; shipped in the ZIP as `assets\` |
-| `src\tests\` | C++ unit tests (Catch2) of everything but the WebView2 host; see [`src/tests/readme.md`](src/tests/readme.md) |
-| `src\tools\` | The scripts `build.cmd` runs (sources check, packaging) and the maintenance tools that fetch third-party code |
+| `src\tests\` | C++ unit tests (Catch2) of everything but the WebView2 host, and the loaders' JavaScript tests (`js\`); see [`src/tests/readme.md`](src/tests/readme.md) |
+| `src\tools\` | The scripts `build.cmd` runs (sources check, JavaScript tests, packaging) and the maintenance tools that fetch third-party code |
 | `src\third_party\` | The committed C++ libraries and their manifest |
 | `src\CMakeLists.txt` | The build of the plugin and the tests |
 | `src\pluginst.inf`, `src\TCWebView.sample.ini` | Total Commander's install metadata and the sample settings, both shipped in the ZIP |
@@ -71,9 +71,11 @@ repository alone. It
 1. checks that the version in `src\pluginst.inf` is well formed and that
    every third-party file is the one its manifest pins
    (`src\tools\check-sources.ps1`),
-2. builds each bitness with CMake's NMake generator into `build\x86` and
+2. runs the loaders' JavaScript tests in headless Edge
+   (`src\tools\run-js-tests.ps1`),
+3. builds each bitness with CMake's NMake generator into `build\x86` and
    `build\x64`, runs its tests (`ctest`) and writes its fingerprint,
-3. packs the plugin, the assets, the examples, the sample settings, the
+4. packs the plugin, the assets, the examples, the sample settings, the
    Markdown documents and the license texts of the linked libraries into
    `dist\TCWebView.v<version>.zip` — the auto-install bundle described in
    the README's *Installation* (`src\tools\package-release.ps1`).
@@ -113,8 +115,15 @@ release new versions — do not update the SHAs by hand.
   for both bitnesses; after a build, run `build\x64\webviewtests.exe` alone
   (add `"[smoke]"` for the quick subset). The tiers and what they cover are
   in [`src/tests/readme.md`](src/tests/readme.md).
+- **JavaScript** (`src\tests\js`): the logic of the loader pages (data
   viewer formatting, folding and wrapping, diffs, CSV), run in a
   headless browser. `build.cmd` runs them
+  with Edge (`src\tools\run-js-tests.ps1`), `python3
+  src/tools/run_js_tests.py` with Chromium or Chrome elsewhere. If a
+  redirector such as MSEdgeRedirect hooks `msedge.exe`, the script goes
+  around it (its `msedge_IFEO.exe`) or falls back to Chrome;
+  `TCWV_JS_BROWSER` (or `-Browser`) names the browser outright. Opening
+  `src/tests/js/index.html` in a browser shows the result too.
 - **By hand**: rendering and everything interactive need a real Total
   Commander and WebView2; [`docs/manual-testing-checklist.md`](docs/manual-testing-checklist.md)
   lists what to check.

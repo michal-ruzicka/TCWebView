@@ -5,6 +5,7 @@
     <script src="http://assets.example/charset/jschardet.js"></script>
     <script src="http://assets.example/csv/papaparse.js"></script>
     <script src="http://assets.example/csv/table.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
   </head>
   <body>
     <div id="bar">
@@ -62,6 +63,8 @@
         else if (/\.tsv$/i.test(fileName)) $('delimiter').value = '\t';
 
         let rows = [], from = 0, width = 0, types = [], lower = null;
+        // The parse's raw(i) (row i as written) and line break, for Copy.
+        let source = null;
         let sortState = { col: -1, dir: 0 }, order = [], virtual = false, rowHeight = 0, shown = [-1, -1], colsDirty = true;
         // Virtual mode: the height of every row in `order`, measured once it
         // has been shown (wrapped and multi-line values make rows taller),
@@ -89,6 +92,7 @@
           catch (e) { text = evCsv.decode(bytes, 'windows-1252'); }
           const parsed = evCsv.parse(text, $('delimiter').value);
           rows = parsed.rows;
+          source = parsed;
           width = rows.reduce((w, r) => Math.max(w, r.length), 0);
 
           if (headerChoice === undefined)
@@ -582,10 +586,28 @@
         new ResizeObserver(() => document.body.style.setProperty('--bar-height', $('bar').offsetHeight + 'px'))
           .observe($('bar'));
         load();
+
+        // "Copy" with no text selected: the rows marked, else the rows
         // shown (sorted, filtered), all of them even when only those in
         // view are in the page; the header row first when there is one; as
+        // a table with plain borders (what Word or a mail program takes),
+        // and as plain text the rows as the file has them, with its
+        // separator, quotes and line breaks (what a text editor takes).
+        const RICH_CELLS = 300000;
+        function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+        evRichCopy.init({ root: $('table'), mount: $('bar'), whole: () => {
+          const head = from ? rows[0] : null;
           const pick = marked.size ? sorted.filter(r => marked.has(r)) : order;
           const note = marked.size ? `Copied ${pick.length} marked row${pick.length === 1 ? '' : 's'}` : undefined;
+          const line = r => Array.from({ length: width }, (_, c) => r[c] || '');
+          const text = (head ? [0] : []).concat(pick).map(source.raw).join(source.lineBreak) + source.lineBreak;
+          if ((pick.length + 1) * width > RICH_CELLS) return { text: text, note: 'Copied as text (too large to format)' };
+          const cell = 'border:1px solid #d0d7de;padding:2px 6px;vertical-align:top;white-space:pre-wrap;';
+          let html = '<meta charset="utf-8"><table style="border-collapse:collapse;font-family:Segoe UI,sans-serif;font-size:10pt;color:#1f2328;background-color:#ffffff">';
+          if (head) html += '<tr>' + line(head).map(v => '<th style="' + cell + 'background-color:#f6f8fa;font-weight:bold;text-align:left">' + esc(v) + '</th>').join('') + '</tr>';
+          for (const i of pick) html += '<tr>' + line(rows[i]).map((v, c) => '<td style="' + cell + (isRight(c) ? 'text-align:right' : '') + '">' + esc(v) + '</td>').join('') + '</tr>';
+          return { html: html + '</table>', text: text, note: note };
+        } });
       })();
     </script>
   </body>

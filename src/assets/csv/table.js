@@ -68,15 +68,36 @@
 
   // The delimiter that splits the first lines into the same number of
   // fields most consistently (quotes respected, via PapaParse's own
-  // guesser over our candidates).
+  // guesser over our candidates). Besides the rows, where each row stands
+  // in the text (raw(i) gives it as written, for Copy) and the text's
+  // line break.
   function parse(text, delimiter) {
-    var res = global.Papa.parse(text, {
+    var rows = [], errors = [], starts = [], ends = [], used = '', from = 0;
+    global.Papa.parse(text, {
       delimiter: delimiter || '',
       delimitersToGuess: DELIMITERS,
-      skipEmptyLines: 'greedy'
+      skipEmptyLines: 'greedy',
+      step: function (res) {
+        // The cursor is just past the row's line break; blank lines
+        // skipped before the row are in front of it.
+        var at = text.slice(from, res.meta.cursor);
+        var lead = /^(?:[ \t]*(?:\r\n|\n|\r))*/.exec(at)[0].length;
+        var tail = /(?:\r\n|\n|\r)$/.exec(at);
+        starts.push(from + lead);
+        ends.push(res.meta.cursor - (tail ? tail[0].length : 0));
+        from = res.meta.cursor;
+        used = res.meta.delimiter;
+        // A ragged last field or a stray quote is reported, the data is kept.
+        res.errors.forEach(function (e) { e.row = rows.length; errors.push(e); });
+        rows.push(res.data);
+      }
     });
-    // A ragged last field or a stray quote is reported, the data is kept.
-    return { rows: res.data, delimiter: res.meta.delimiter, errors: res.errors };
+    var lineBreak = /\r\n|\n|\r/.exec(text);
+    return {
+      rows: rows, delimiter: used, errors: errors,
+      lineBreak: lineBreak ? lineBreak[0] : '\r\n',
+      raw: function (i) { return text.slice(starts[i], ends[i]); }
+    };
   }
 
   // ---- Column types --------------------------------------------------

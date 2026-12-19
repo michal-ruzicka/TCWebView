@@ -149,6 +149,18 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   (empty last line, indent guides, whitespace) is spans or empty boxes
   added around text nodes after `evSanitize`, never extra characters:
   the view's `textContent` and copied text must equal the file.
+  Copy with nothing selected gives the view as plain text too (the
+  user's call: re-indenting loses nothing and is the point), with the
+  file's line breaks (`view.lineBreak`). CSV is different: its plain
+  text is the rows as written (`raw(i)`), as a rebuilt TSV would lose
+  the format itself. Markdown, AsciiDoc and RST pass their source to
+  `evRichCopy` (`source`, `setSource` on in-viewer navigation): a
+  whole-document copy's plain text is the markup, the HTML the rendering.
+  Markdown selections too: `markdownSourceMap` (marked hooks) renders
+  top-level tokens one by one behind hidden markers, `_mdMarkSource`
+  turns them into `data-md-src="from,to"` on the blocks, `_mdSourceOf`
+  is `evRichCopy`'s `sourceOf`. Offsets index the token raws (LF, no
+  front matter), not the file.
   Diffs are coloured by `diffKinds`/`diffHtml`, not highlight.js: its
   diff grammar goes by each line's first character, so a format-patch
   commit message's `- item` would show as a removed line. A diff's
@@ -180,6 +192,14 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   become `data:` URLs from strict base64. Maths is lifted out before
   marked (`protectMath`, Private Use placeholders: marked turns NUL
   into U+FFFD).
+
+- "Copy" (`assets/richcopy.js`, every loader): mail and Word read no
+  stylesheet, so the copy is a styled clone (computed styles as style
+  attributes, only where they differ from the parent; spans cached by
+  class). It writes through a `copy` event from `execCommand('copy')` in
+  the click (no clipboard permission needed). Views
+  that render only what is in view pass `whole()` (data: highlight every
+  chunk into a staging `<pre>` inside `#content`; CSV: the `order` rows).
 
 - `examples/` ships in the release ZIP (symlinks left out). One idea (the user's rule: no grab bag): every file is about the
   fictional Meadow Hill weather station; `sample.<ext>` per format,

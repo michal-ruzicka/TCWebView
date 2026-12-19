@@ -4,6 +4,7 @@
     <script src="http://assets.example/sanitize.js"></script>
     <script src="http://assets.example/mhtml/mhtml2html.min.js"></script>
     <script src="http://assets.example/charset/singlebyte.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
   </head>
   <body>
     <div id="content"></div>
@@ -317,5 +318,6 @@ const extractTextPart = (src) => {
           document.getElementById('content').textContent = 'Error loading file.';
         });
     </script>
+    <script>evRichCopy.init();</script>
   </body>
 </html>

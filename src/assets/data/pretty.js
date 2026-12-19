@@ -729,7 +729,15 @@
     // The extension decides; only an unknown one needs the text to guess.
     var guess = kindOf(fileName, String.fromCharCode.apply(null, bytes.subarray(0, 64)));
     var text = decode(bytes, guess, detectCharset);
-    var kind = kindOf(fileName, text);
+    var view = formatText(text, kindOf(fileName, text));
+    // The file's line break, for Copy's plain text: the view as shown
+    // (re-indented JSON and XML too), with the line breaks of the file.
+    var lineBreak = /\r\n|\n|\r/.exec(text);
+    view.lineBreak = lineBreak ? lineBreak[0] : '\n';
+    return view;
+  }
+
+  function formatText(text, kind) {
     text = text.replace(/\r\n?/g, '\n');
     // Chunks end in a line break of their own.
     var body = text.replace(/\n$/, '');

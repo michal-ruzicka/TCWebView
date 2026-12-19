@@ -10,6 +10,7 @@
     <script src="http://assets.example/detect-charset.js"></script>
     <script src="http://assets.example/highlight_js/highlight.js"></script>
     <script src="http://assets.example/data/pretty.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
   </head>
   <body>
     <div id="error" hidden></div>
@@ -344,6 +345,42 @@
           c.block.style.containIntrinsicSize = 'auto ' + (numbers.length * 1.45) + 'em';
         }
         if (view.files) diffFiles(view.files);
+
+        // "Copy" with nothing selected: the whole text as shown (folded
+        // and collapsed parts included), highlighted in one <pre> on a
+        // staging element inside #content, so the theme's colours apply.
+        // Only the lines in view are highlighted on the page itself.
+        const RICH_LIMIT = 2000000;
+        // Copy with nothing selected: the view highlighted as HTML (for
+        // Word or mail), and the view's text with the file's line breaks
+        // as plain text (for a text editor): re-indented JSON and XML stay
+        // re-indented, which is what the view is for.
+        evRichCopy.init({ root: content, whole: () => {
+          let text = view.chunks.map(c => c.text).join('');
+          if (text.length > RICH_LIMIT)
+            return { text: view.lineBreak === '\n' ? text : text.replace(/\n/g, view.lineBreak),
+                     note: 'Copied as text (too large to format)' };
+          if (view.lineBreak !== '\n') text = text.replace(/\n/g, view.lineBreak);
+          let html = '';
+          for (const c of view.chunks) {
+            let h = null;
+            if (c.text.length <= evPretty.HIGHLIGHT_LIMIT) {
+              if (view.language === 'diff') {
+                const file = view.files[c.file];
+                h = evPretty.diffHtml(c.text, c.kinds, c, highlightCode, file && file.path);
+              } else if (hljs.getLanguage(view.language)) {
+                h = hljs.highlight(c.text, { language: view.language, ignoreIllegals: true }).value;
+              }
+            }
+            html += h === null ? evPretty.escText(c.text) : h;
+          }
+          const stage = document.createElement('pre');
+          stage.className = 'hljs';
+          stage.style.cssText = 'position: absolute; left: -100000px; top: 0; width: 2000px;';
+          stage.innerHTML = evSanitize(html);
+          content.appendChild(stage);
+          return { node: stage, text: text, done: () => stage.remove() };
+        } });
 
         // A diff's files: the header of each collapses its body, and with
         // more than one file a list at the top leads to them. The collapse

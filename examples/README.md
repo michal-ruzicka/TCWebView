@@ -8,7 +8,9 @@ other (the notebook reads `sample.tsv`, the e-mail attaches `sample.pdf`,
 `sample.xslt` turns `sample.xml` into a table).
 
 Open this folder in Total Commander and press F3 (or Ctrl+Q) on a file.
-The folder itself shows the folder view.
+The folder itself shows the folder view. In every rendered view, Copy at
+the top right copies the selection or the whole file formatted: try
+pasting `sample.patch` or `sample.md` into an e-mail.
 
 ## Names
 
@@ -46,8 +48,8 @@ not the files. The rest are edited by hand.
 | `sample.properties`, `sample.env` | Java properties, `.env` | escapes, continued lines, `export` |
 | `sample.patch` | patch | a `git format-patch` file: mail headers, commit message, diffstat, a new file, a missing final line break; the message's `- ` and `-- ` lines stay plain; Python code highlighted, changed words marked, files listed and collapsible |
 | `sample.diff` | diff | `diff -ru` of two folders: file list, file headers with dates |
-| `sample.csv` † | CSV | a table: Windows-1250, semicolons, Czech numbers and dates, a quoted line break and quotes; click a column header to sort; Filter |
-| `sample.tsv` † | TSV | UTF-8, tabs, 168 hourly readings: ISO times, decimal points, notes that sort naturally (`gust 9` before `gust 12`) and empty cells last |
+| `sample.csv` † | CSV | a table: Windows-1250, semicolons, Czech numbers and dates, a quoted line break and quotes; click a column header to sort; Filter; column filters such as `>5` under Teplota; click row numbers (Shift+click) to mark rows for Copy |
+| `sample.tsv` † | TSV | UTF-8, tabs, 168 hourly readings: ISO times, decimal points, notes that sort naturally (`gust 9` before `gust 12`) and empty cells last; try `gust` under note and `>4` under wind |
 
 ## Web pages and mail
 
@@ -59,7 +61,7 @@ not the files. The rest are edited by hand.
 | `encoding-*.html` † | HTML | KOI8-R and Windows-1251 without a declared charset, and with a wrong one; right-click for the Encoding menu |
 | `sample.mhtml` † | MHTML | a page saved by a Chromium browser: its stylesheet, a chart, links within the page |
 | `sample.mht` † | MHT | a page saved by Internet Explorer: Windows-1252, a stylesheet and a logo |
-| `large.mht` † | MHT | a 4,400-row archive page over 1 MB, Windows-1251 declared as UTF-8 |
+| `large.mht` † | MHT | a 4,400-row hourly archive over 1 MB, every byte quoted-printable-escaped; plain English, UTF-8 |
 | `encoding-wrong-charset.mht` † | MHT | Windows-1251 declared as UTF-8 |
 | `sample.eml` † | e-mail | text and HTML bodies, an inline chart, three attachments (save one with a click, or all) |
 | `encoding-*.eml` † | e-mail | Windows-1251 without a charset, and declared as UTF-8 |

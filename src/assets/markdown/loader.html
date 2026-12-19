@@ -29,6 +29,7 @@
     <script src="http://assets.example/mermaid/mermaid.js"></script>
     <script src="http://assets.example/mathjax/tex-svg.js"></script>
     <script src="http://assets.example/toc.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
   </head>
   <body>
     <div id="content"></div>
@@ -52,10 +53,13 @@
           });
           // Footnotes [^1]. marked.use() is global, so _mdNavigate() gets them too.
           if (typeof markedFootnote === 'function') marked.use(markedFootnote());
+          marked.use(markdownSourceMap);
 
           // remove YAML frontmatter (must start at the very beginning of the file)
-          const htmlWithoutYaml = decoder.decode(t).replace(/^---\r?\n[\s\S]*?\n---\r?\n?/, '');
+          const source = decoder.decode(t);
+          const htmlWithoutYaml = source.replace(/^---\r?\n[\s\S]*?\n---\r?\n?/, '');
           document.getElementById('content').innerHTML = evSanitize(marked.parse(htmlWithoutYaml));
+          _mdMarkSource(document.getElementById('content'), source);
 
           // ---- MathJax----
           try {
@@ -80,6 +84,8 @@
           }
 
           evToc.build(document.getElementById('content'));
+          evRichCopy.init({ root: document.getElementById('content'), source: source,
+                            sourceOf: range => _mdSourceOf(document.getElementById('content'), range) });
 
           if (window.__MD_NAVIGATION__) _mdPushNav(document.baseURI + "__MD_FILENAME__".split('/').pop());
         });

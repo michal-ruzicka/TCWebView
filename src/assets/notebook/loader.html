@@ -17,6 +17,7 @@
     </script>
     <script src="http://assets.example/mathjax/tex-svg.js"></script>
     <script src="http://assets.example/notebook/notebook.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
   </head>
   <body>
     <div id="error" hidden></div>
@@ -41,6 +42,7 @@
             ? hljs.highlight(code, { language: language, ignoreIllegals: true }).value : null,
           sanitize: html => evSanitize(html)
         });
+        evRichCopy.init({ root: content });
         try {
           MathJax.startup.promise.then(() => MathJax.typesetPromise([content])).catch(e => console.log('MathJax:', e));
         } catch (e) {

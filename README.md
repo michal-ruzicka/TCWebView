@@ -17,9 +17,9 @@
 > so anyone can check that a published binary was built from the
 > published source — see [Reproducible Builds](#reproducible-builds).
 > It grew from there into a plugin of its own: a data viewer for JSON,
-> XML, YAML, INI and diffs, CSV tables, Jupyter notebooks and more,
-> Total Commander only (EdgeViewer also runs in Double Commander on
-> Linux).
+> XML, YAML, INI and diffs, CSV tables, Jupyter notebooks, formatted copy,
+> and more, Total Commander only (EdgeViewer also runs in Double
+> Commander on Linux).
 >
 > The **full list** of differences, with notes for EdgeViewer users, is
 > **in the [CHANGELOG.md](CHANGELOG.md)**.
@@ -67,6 +67,8 @@ fetched from the network.
 | Directories | thumbnail listing with the shell's thumbnails (`[Directory] GenDirThumbs`; static icons with `0`); off unless `[Extensions] Dirs=1` |
 | `.url` internet shortcuts | navigates to the target page; in offline mode, and for a target the viewer does not open, a page with the address (host, path, decoded query parameters) and the shortcut's details |
 | Everything else (incl. PDF) | loaded directly by the web engine (Chromium's built-in PDF viewer handles PDF) |
+
+**Copy** (the flat button at the top right of every rendered view: documents, notebooks, data, diffs, tables, MHT and e-mail) puts the selection, or the whole document when nothing is selected, on the clipboard formatted, with colours, fonts and tables written into the HTML itself, so they survive a paste into an e-mail or a Word document; plain text goes along for programs that take no formatting: for a whole Markdown, AsciiDoc or reStructuredText document that is its source, so a text editor gets the markup and Word the rendering. A selection in a Markdown document copies, as plain text, the Markdown of the blocks it covers (headings, tables, lists, code fences); a selection within one paragraph copies just the words selected. The data viewer copies the whole file highlighted, also the parts not scrolled to yet, and as plain text as shown (re-indented JSON and XML stay re-indented) with the file's own line breaks; a table copies the rows marked by their numbers, or else the rows shown, sorted and filtered, with the header row when there is one: as a table for Word or mail, and as the file's own lines (separator, quotes and all) for a text editor. Links to other files paste as paths relative to the document, as written in it; links to the web and e-mail addresses as they are. Maths goes as MathML (Word makes an equation of it); pictures the page cannot read back are left as their description. HTML pages, images and PDF have no button: there the page or the engine's own viewer decides what is copied.
 
 Markdown, AsciiDoc, reStructuredText, Jupyter notebooks, MHT and HTML e-mail bodies are rendered to HTML and passed through [DOMPurify](https://github.com/cure53/DOMPurify) before they are shown, so a viewed file cannot run script in the viewer. Pages viewed as HTML files run their own scripts as before.
 

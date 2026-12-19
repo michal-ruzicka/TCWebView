@@ -81,6 +81,23 @@ detect string, so the file types listed are the current ones.
   both). The ▾ beside a box lists the column's values with their counts
   to check the ones to keep. A box widens while it is typed in. All of
   them and the Filter box apply together.
+- **Copy formatted**: a flat Copy button at the top right of every
+  rendered view (Markdown, AsciiDoc, reStructuredText, notebooks, the
+  data viewer, diffs, CSV tables, MHT, e-mail) copies the selection, or
+  the whole document, with its colours, fonts and tables written into
+  the HTML, for pasting into mail or Word, plus plain text (for a whole
+  Markdown, AsciiDoc or reStructuredText document, its source; for a
+  selection across Markdown blocks, their Markdown). The data
+  viewer copies the whole file highlighted, and as plain text as shown
+  with the file's own line breaks; a table copies the rows
+  marked by a click on their number (Shift+click for the rows between,
+  a click on `#` for all rows shown or none, Esc clears), or else the
+  rows shown, sorted and filtered, with the header row when there is
+  one, as a table for Word and as the file's own CSV lines for a text
+  editor; maths goes as MathML. Links to files next
+  to the document paste as relative paths, not the viewer's internal
+  addresses. Very large files are copied as text only.
+
 - **Contents sidebar for Markdown, AsciiDoc and reStructuredText**: the
   document's headings (three levels) in a sidebar that marks the section
   being read and scrolls to one on a click, also after following a link

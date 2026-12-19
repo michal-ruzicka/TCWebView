@@ -111,6 +111,82 @@ const customRenderer = {
   }
 };
 
+// ---- Where each block came from, for Copy ---------------------------
+// Copy's plain text is Markdown: the whole source, or for a selection the
+// source of the blocks it covers. marked's hooks note each top-level
+// token's place in the text it lexed (line breaks made LF, front matter
+// already cut) and render the tokens one by one, each after an empty
+// hidden marker; _mdMarkSource() moves the markers' ranges onto the
+// elements that follow them and drops the markers. The footnotes list
+// (marked-footnote) is a synthetic token with no source of its own.
+const _mdSrc = { text: '', lineBreak: '\n' };
+const markdownSourceMap = {
+  hooks: {
+    processAllTokens(tokens) {
+      if (!this.block) return tokens;
+      let at = 0, text = '';
+      for (const t of tokens) {
+        if (t.type === 'footnotes' || typeof t.raw !== 'string') continue;
+        t.evSrc = at + ',' + (at + t.raw.length);
+        at += t.raw.length;
+        text += t.raw;
+      }
+      _mdSrc.text = text;
+      return tokens;
+    },
+    provideParser() {
+      if (!this.block) return marked.Parser.parseInline;
+      return (tokens, options) => {
+        const parser = new marked.Parser(options);
+        let html = '';
+        for (const t of tokens) {
+          const part = parser.parse([t]);
+          // A token with no source (the footnotes list) gets an empty
+          // marker, so it does not take the range of the block before.
+          html += part.trim() ? '<span hidden data-md-src="' + (t.evSrc || '') + '"></span>' + part : part;
+        }
+        return html;
+      };
+    }
+  }
+};
+
+// After the rendered HTML is in the page: each marker's range onto the
+// elements up to the next marker. `source` is the file's text, for its
+// line break.
+function _mdMarkSource(root, source) {
+  const lb = /\r\n|\n|\r/.exec(source || '');
+  _mdSrc.lineBreak = lb ? lb[0] : '\n';
+  let range = null;
+  for (let n = root.firstElementChild; n; ) {
+    const next = n.nextElementSibling;
+    if (n.matches('span[data-md-src]')) { range = n.dataset.mdSrc || null; n.remove(); }
+    else if (range) n.dataset.mdSrc = range;
+    n = next;
+  }
+  // Markers that HTML blocks (<details> ... </details>) took inside them.
+  for (const m of root.querySelectorAll('span[data-md-src]')) m.remove();
+}
+
+// Copy's plain text for a selection: the Markdown of the blocks it
+// touches. A selection inside one block that leaves part of its text
+// out copies the text selected (null: the default). The marked elements
+// may have been wrapped since (a code block's copy button), hence any
+// depth.
+function _mdSourceOf(root, range) {
+  let from = Infinity, to = -1;
+  const hit = [];
+  for (const el of root.querySelectorAll('[data-md-src]')) {
+    if (!range.intersectsNode(el)) continue;
+    const [a, b] = el.dataset.mdSrc.split(',').map(Number);
+    from = Math.min(from, a); to = Math.max(to, b);
+    hit.push(el);
+  }
+  if (!hit.length) return null;
+  if (hit.length === 1 && range.toString().trim() !== hit[0].textContent.trim()) return null;
+  return _mdSrc.text.slice(from, to).replace(/\s+$/, '\n').replace(/\n/g, _mdSrc.lineBreak);
+}
+
 const _mdNav = { stack: [], pos: -1 };
 
 // XHR-based fetch of http://local.example files, for in-viewer cross-file
@@ -180,8 +256,11 @@ function _mdNavigate(href, push) {
   const url = new URL(href, document.baseURI);
   _mdEvFetch(url.href).then(async t => {
     const decoder = new TextDecoder(detect_charset(t));
-    const html = marked.parse(decoder.decode(t).replace(/^---\r?\n[\s\S]*?\n---\r?\n?/, ''));
+    const source = decoder.decode(t);
+    const html = marked.parse(source.replace(/^---\r?\n[\s\S]*?\n---\r?\n?/, ''));
     document.getElementById('content').innerHTML = evSanitize(html);
+    _mdMarkSource(document.getElementById('content'), source);
+    if (window.evRichCopy) evRichCopy.setSource(source);
     window.scrollTo(0, 0);
 
     try { MathJax.typeset(); } catch(err) {}
@@ -241,6 +320,7 @@ document.addEventListener('DOMContentLoaded', function() {
     '<button id="md-nav-fwd" onclick="_mdGoForward()" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Forward">\u2192</button>' +
     '<span id="md-nav-info" style="line-height:28px;font-size:11px;color:#888;padding:0 4px"></span>';
   document.body.appendChild(bar);
+  if (window.evRichCopy) evRichCopy.adoptInto(bar);
 });
 
 document.addEventListener('click', (e) => {

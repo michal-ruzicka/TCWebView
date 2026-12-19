@@ -12,6 +12,7 @@
     <script src="http://assets.example/mathjax/tex-svg.js"></script>
     <script src="http://assets.example/highlight_js/highlight.js"></script>
     <script src="http://assets.example/toc.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
   </head>
   <body>
     <div id="content"></div>
@@ -160,6 +161,7 @@
           const out = rstCompile(text);
           content.innerHTML = evSanitize(out.body);
           evRstMath(content);
+          evRichCopy.setSource(text);
           applyLanguages(content, codeLanguages(text));
           try { hljs.highlightAll(); } catch (err) { console.log("highlight.js error:", err); }
           evToc.build(content);
@@ -215,6 +217,7 @@
           '<button id="rst-nav-fwd" onclick="_rstGoForward()" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Forward">\u2192</button>' +
           '<span id="rst-nav-info" style="line-height:28px;font-size:11px;color:#888;padding:0 4px"></span>';
         document.body.appendChild(bar);
+        if (window.evRichCopy) evRichCopy.adoptInto(bar);
       });
 
       // Always-on link handling: in-file "#" anchors scroll to their target,
@@ -266,6 +269,7 @@
         }
 
         evToc.build(content);
+        evRichCopy.init({ root: content, source: text });
         if (window.__RST_NAVIGATION__) _rstPushNav(document.baseURI + currentFileName);
       });
     </script>

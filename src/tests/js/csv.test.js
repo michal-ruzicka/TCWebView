@@ -15,6 +15,15 @@
     eq(p.rows, [['a', 'b', 'c'], ['1', 'x;y', '3'], ['4', '5', '6']]);
   });
 
+  test('Each row can be had as written, for Copy', function () {
+    var p = evCsv.parse('a;b\r\n1;"x;\r\ny"\r\n\r\n  \r\n 2;3\r\n"q""q";4');
+    eq(p.rows, [['a', 'b'], ['1', 'x;\r\ny'], [' 2', '3'], ['q"q', '4']]);
+    eq([0, 1, 2, 3].map(p.raw), ['a;b', '1;"x;\r\ny"', ' 2;3', '"q""q";4']);
+    eq(p.lineBreak, '\r\n');
+    eq(evCsv.parse('a,b\n1,2\n').lineBreak, '\n');
+    eq(evCsv.parse('a,b\n"1,2', ',').errors.map(function (e) { return e.code + '@' + e.row; }), ['MissingQuotes@1']);
+  });
+
   test('Column types: both decimal notations, Czech and ISO dates, text', function () {
     var rows = [['h1', 'h2', 'h3', 'h4', 'h5'],
                 ['1,234.5', '1 234,5 Kč', '1. 2. 2026', '2026-02-01', 'item 2'],

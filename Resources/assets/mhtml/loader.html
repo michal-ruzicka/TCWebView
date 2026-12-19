@@ -102,13 +102,13 @@
         src = src.replace(
           /(<meta[^>]+http-equiv\s*=\s*['"]?content-type[^>]*?charset\s*=\s*['"]?)[^"'\s>;]+/gi,
           '$1utf-8');
-        return mhtml2html.convert(src);
+        return convertArchive(src);
       };
 
       const render = (bytes, forcedTag) => {
         const h = forcedTag
           ? convertWithForcedCharset(bytes, forcedTag)
-          : mhtml2html.convert(toByteString(bytes));
+          : convertArchive(toByteString(bytes));
         const e = h.window.document.documentElement;
         // FORCE_BODY keeps the <style> elements of the archived <head>.
         document.getElementById('content').innerHTML = evSanitize(e.innerHTML, { FORCE_BODY: true });

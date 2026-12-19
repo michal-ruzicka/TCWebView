@@ -16,7 +16,6 @@ jobs:
     runs-on: [self-hosted, Windows]
     steps:
       - uses: actions/checkout@v4
-
       # Capture VCPKG_ROOT from the system env before msvc-dev-cmd
       # overwrites it with the VS-bundled vcpkg (which is stale and
       # can't download its MSYS2 tools).

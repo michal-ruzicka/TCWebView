@@ -1,25 +1,74 @@
 # EdgeViewer examples
 
-One or more files for every format the plugin shows. Open this folder in
-Total Commander and press F3 (or Ctrl+Q) on a file. The folder itself
-shows the folder view.
+One example for every format the plugin shows, all about the same thing:
+the **Meadow Hill weather station**, a fictional hobby station. Its
+handbook, configuration, readings, logs, code changes, web pages and mail
+each show one format, so the files can be compared and refer to each
+other (the notebook reads `sample.tsv`, the e-mail attaches `sample.pdf`,
+`sample.xslt` turns `sample.xml` into a table).
 
-| Format | Files | What to look for |
-|--------|-------|------------------|
-| Markdown | `tutorial #1.md`, `page-a.md` → `page-b.md` → `page-c.md`, this file | rendering, code highlighting, maths, diagrams; links between the pages open in the viewer |
-| AsciiDoc | `asciidoc.adoc` | rendering with the Asciidoctor stylesheet |
-| reStructuredText | `ReStructuredText.rst` → `RstNavTarget.rst` | rendering; the link opens the second file in the viewer |
-| HTML | `encoding-*.html`, `Ôàéë-hoedown.html` | encoding detection and the Encoding menu (right-click); a non-ASCII file name |
-| XHTML | `sample.xhtml` | rendered as HTML |
-| XML | `sample.xml` | re-indented, highlighted source with line numbers; with `XML` under `[Extensions] HTML` instead, the collapsible XML tree (as a page with `ForcedHtmlExt=xml\|xhtml`) |
-| JSON, YAML | `sample.json`, `sample.yaml` | indented, highlighted source with line numbers; large numbers and key order stay as written |
-| XSLT | `sample.xslt` | highlighted source as written, with line numbers (also `.xsl`, `.xsd`) |
-| Patch | `sample.patch` | a `git format-patch` file: mail headers, commit message, diffstat and hunks; the message's `- ` and `-- ` lines stay plain (also `.diff`) |
-| CSV, TSV | `sample.csv` (Windows-1250, semicolons, Czech numbers and dates), `sample.tsv` (UTF-8, tabs) | encoding, separator and header row detected and changeable in the bar; click a column header to sort by numbers, dates or text; Filter |
-| Jupyter notebook | `sample.ipynb` | Markdown with maths, highlighted code, saved outputs: text, a table, a chart, an error |
-| MHT / MHTML | `decoo.mhtml`, `fileformatinfo.mht`, `large-page.mht`, `encoding-wrong-charset.mht` | saved web pages with their images; a page larger than 1 MB; a wrong declared charset |
-| E-mail | `multipart-sample.eml`, `encoding-*.eml` | headers, HTML body, attachments (save with a click); Windows-1251 and wrong declared charsets |
-| Images | `images/` (PNG, GIF, JPG, JPEG, BMP, ICO, WebP), `Genaille_division_rods.svg` | zoom, pan, full screen |
-| PDF | `sample.pdf` | the engine's PDF viewer |
-| Internet shortcut | `google.url`, `sample-local.url` | a web page (blocked while `OfflineMode=1`); a local file (Windows' default wallpaper) |
-| Link | `symlink-to-tutorial.md` | a symbolic link opens its target (not in the release ZIP, which cannot hold links) |
+Open this folder in Total Commander and press F3 (or Ctrl+Q) on a file.
+The folder itself shows the folder view.
+
+## Names
+
+- `sample.<ext>`: the example of a format.
+- `<feature>…`: a file that shows one feature beyond the format:
+  `navigation.*` (links followed in the viewer), `encoding-*` (code page
+  detection), `large.*` (size), `local-file.url`, `link-to-sample.md`
+  and the file with a difficult name.
+- `images/sample.<ext>`: the same tile in every image format.
+
+The files with legacy code pages, MIME parts, a PDF or derived data are
+written by `tools/make_examples.py` (marked † below): change that script,
+not the files. The rest are edited by hand.
+
+## Documents
+
+| File | Format | What to look for |
+|------|--------|------------------|
+| `sample.md` → `navigation.md` | Markdown | contents sidebar, tables with alignment, task list, code highlighting, Mermaid, maths, alerts, footnotes, a relative image; links between the pages open in the viewer, also written with `.\` |
+| `sample.adoc` | AsciiDoc | contents sidebar, admonitions, a table, a highlighted listing with a callout |
+| `sample.rst` → `navigation.rst` | reStructuredText | contents sidebar, grid and simple tables, code, maths, a figure, admonitions, cross references; the link opens the second file in the viewer |
+| `sample.ipynb` † | Jupyter notebook | Markdown with maths, highlighted code, saved outputs: text, a table, a chart, an error without terminal colours |
+| `sample.pdf` † | PDF | the web engine's PDF viewer |
+| `README.md` | Markdown | this file |
+
+## Data
+
+| File | Format | What to look for |
+|------|--------|------------------|
+| `sample.json` | JSON | written on one line, shown re-indented; the large number, `1013.20`, escapes and key order stay as written; blocks fold |
+| `sample.yaml` | YAML | as written, with anchors, flow mappings and a block scalar; blocks fold |
+| `sample.xml`, `sample.xsd`, `sample.xslt` | XML, XML Schema, XSLT | the XML is written on one line and shown re-indented, with CDATA and a comment; the schema and stylesheet as written. With `XML` under `[Extensions] HTML` instead of `Data`, the engine's XML tree; as HTML (`ForcedHtmlExt=xml`) the stylesheet's table |
+| `sample.jsonl` | JSON Lines | one record a line; line 5 was cut short by a power cut, and the bar above names it |
+| `sample.toml`, `sample.ini` | TOML, INI | sections fold, and so does the multi-line array |
+| `sample.properties`, `sample.env` | Java properties, `.env` | escapes, continued lines, `export` |
+| `sample.patch` | patch | a `git format-patch` file: mail headers, commit message, diffstat, a new file, a missing final line break; the message's `- ` and `-- ` lines stay plain; Python code highlighted, changed words marked, files listed and collapsible |
+| `sample.diff` | diff | `diff -ru` of two folders: file list, file headers with dates |
+| `sample.csv` † | CSV | a table: Windows-1250, semicolons, Czech numbers and dates, a quoted line break and quotes; click a column header to sort; Filter |
+| `sample.tsv` † | TSV | UTF-8, tabs, 168 hourly readings: ISO times, decimal points, notes that sort naturally (`gust 9` before `gust 12`) and empty cells last |
+
+## Web pages and mail
+
+| File | Format | What to look for |
+|------|--------|------------------|
+| `sample.html` | HTML | the page's own styles, image and script |
+| `special name #1 & 'čeština' Файл.html` | HTML | a name with a space, `#`, `&`, `'`, Czech and Cyrillic letters; the page and its image load |
+| `sample.xhtml` | XHTML | shown as a page through `ForcedHtmlExt` |
+| `encoding-*.html` † | HTML | KOI8-R and Windows-1251 without a declared charset, and with a wrong one; right-click for the Encoding menu |
+| `sample.mhtml` † | MHTML | a page saved by a Chromium browser: its stylesheet, a chart, links within the page |
+| `sample.mht` † | MHT | a page saved by Internet Explorer: Windows-1252, a stylesheet and a logo |
+| `large.mht` † | MHT | a 4,400-row archive page over 1 MB, Windows-1251 declared as UTF-8 |
+| `encoding-wrong-charset.mht` † | MHT | Windows-1251 declared as UTF-8 |
+| `sample.eml` † | e-mail | text and HTML bodies, an inline chart, three attachments (save one with a click, or all) |
+| `encoding-*.eml` † | e-mail | Windows-1251 without a charset, and declared as UTF-8 |
+| `sample.url` | internet shortcut | a web page (blocked while `OfflineMode=1`: then a page with the address) |
+| `local-file.url` | internet shortcut | a local file outside this folder (Windows' default wallpaper) |
+
+## Images and the rest
+
+| File | Format | What to look for |
+|------|--------|------------------|
+| `images/` | PNG, GIF, JPG, JPEG, BMP, ICO, WebP, SVG | zoom, pan, full screen (F); the folder as thumbnails |
+| `link-to-sample.md` | symbolic link | opens its target (not in the release ZIP, which cannot hold links) |

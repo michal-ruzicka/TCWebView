@@ -35,7 +35,7 @@ bool IsScannableWebLink(const std::wstring& link)
 // is encoded as UTF-8 bytes so non-ASCII links survive the round trip.
 // The '#' fragment (if any) is stripped first: it is never sent to the
 // server, so VirusTotal scans the bare resource — without this every
-// same-page anchor (e.g. the TOC links in decoo.mhtml) produces a distinct
+// same-page anchor (e.g. the links within examples/sample.mhtml) produces a distinct
 // never-scanned ID ("item not found").
 std::wstring BuildVirusTotalUrl(const std::wstring& link)
 {

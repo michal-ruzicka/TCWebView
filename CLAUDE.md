@@ -181,6 +181,19 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   marked (`protectMath`, Private Use placeholders: marked turns NUL
   into U+FFFD).
 
+- `examples/` ships in the release ZIP (symlinks left out). One idea (the user's rule: no grab bag): every file is about the
+  fictional Meadow Hill weather station; `sample.<ext>` per format,
+  feature files named after the feature. No pages copied from real
+  sites. The non-Latin script is Japanese (Shift_JIS, EUC-JP), never
+  Cyrillic (the user's choice); a no-charset sample must be long enough
+  for jschardet's 0.90 confidence gate (check it with the bundled copy). `src/tools/check_examples.py` (CI) requires a valid sample for
+  every `[Extensions]` type; a new format needs one, and a line in
+  `examples/README.md`. Code pages, MIME, PDF and derived data come from
+  `src/tools/make_examples.py` (CI `--check`): edit it, not its output. It
+  must not depend on the Python build: PNGs use stored deflate blocks
+  (zlib-ng compresses differently), MIME is written by hand (the email
+  package folds headers differently across versions).
+
 ## Versions
 
 `X.Y.Z` (TCWebView's own numbering, from 1.0.0), with `-devel` on

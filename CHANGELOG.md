@@ -220,7 +220,13 @@ detect string, so the file types listed are the current ones.
   the engine's collapsible tree.
 
 - **The release ZIP includes `examples/`:** a valid sample of every
-  supported format, described in `examples/README.md`.
+  supported format, described in `examples/README.md`. They are all
+  about one fictional weather station and refer to each other (the
+  notebook reads the TSV, the e-mail attaches the PDF, the XSLT turns
+  the XML into a table); each format's example is `sample.<ext>`, and
+  files that show one feature are named after it (`navigation.*`,
+  `encoding-*`, `large.mht`). The pages saved from third-party web
+  sites that the examples used to include are gone.
 
 - **CSV and TSV files are shown as a sortable table** (`[Extensions] CSV`).
   The encoding (BOM, UTF-8, otherwise Windows' ANSI code page as in

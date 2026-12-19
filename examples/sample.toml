@@ -1,0 +1,28 @@
+# Meadow Hill logger configuration (TOML).
+# Sections fold at the marks next to their line numbers.
+title = "Meadow Hill"
+timezone = "Europe/Prague"
+
+[logger]
+interval = "1h"
+output = "sample.tsv"
+log = "sample.jsonl"
+ntp_servers = [
+  "0.pool.ntp.org",
+  "1.pool.ntp.org",
+]
+
+[[sensors]]
+name = "T1"
+input = "A1"
+offset = -0.10
+
+[[sensors]]
+name = "T2"
+input = "A2"
+offset = 0.05
+replaced = 2026-12-12
+
+[mail]
+to = ["observers@example.com"]
+weekly = { day = "monday", time = 07:00:00 }

@@ -88,7 +88,7 @@
       // Strip top-level directives that rst-compiler throws on and that carry
       // no visible body (sectnum auto-numbering, title). ``.. contents::``
       // renders fine and is left alone. This lets common real-world RST (like
-      // Examples/ReStructuredText.rst) render fully instead of falling back.
+      // examples/sample.rst) render fully instead of falling back.
       function stripDeny(source) {
         const deny = ["sectnum", "title"];
         const lines = source.split(/\r?\n/);

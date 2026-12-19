@@ -1,62 +1,69 @@
-From 48d19c7b25b8256eccd1670ffcfa62a1f84906cf Mon Sep 17 00:00:00 2001
-From: Jane Example <jane@example.com>
-Date: Wed, 2 Dec 2026 09:30:00 +0100
-Subject: [PATCH] feat: greet in Czech too
+From e2a8504744640c1359cc99b82d6a0235fe874ea9 Mon Sep 17 00:00:00 2001
+From: Jana Novak <jana@example.com>
+Date: Sat, 12 Dec 2026 09:55:00 +0100
+Subject: [PATCH] fix: skip a sensor that does not respond
 
-- greet() takes an optional language code; English stays the default.
-- -- a line that starts like a signature, and the one above starts
-  like a removed line: neither is part of the diff.
+On Saturday sensor T2 stopped answering and the logger stopped with it.
+- reading() now logs the failing sensor and averages the others.
+- -- a line that starts like a signature, and the one above like a
+  removed line: neither is part of the diff.
 
 The README ended without a line break; it has one now.
 ---
- README.txt    |  2 +-
- greet.py      | 10 ++++++----
- test_greet.py |  5 +++++
- 3 files changed, 12 insertions(+), 5 deletions(-)
- create mode 100644 test_greet.py
+ README.txt     |  2 +-
+ logger.py      | 14 +++++++++++---
+ test_logger.py |  6 ++++++
+ 3 files changed, 18 insertions(+), 4 deletions(-)
+ create mode 100644 test_logger.py
 
 diff --git a/README.txt b/README.txt
-index 16e612e..963e49b 100644
+index 374115c..fa9557c 100644
 --- a/README.txt
 +++ b/README.txt
 @@ -1,2 +1,2 @@
- greet.py prints a greeting.
--Run it with a name.
+ Meadow Hill logger: reads the sensors once an hour.
+-Run it with the path of its configuration.
 \ No newline at end of file
-+Run it with a name and, optionally, a language (en, cs).
-diff --git a/greet.py b/greet.py
-index db02d19..e48fa06 100644
---- a/greet.py
-+++ b/greet.py
-@@ -1,11 +1,13 @@
--"""Print a greeting."""
-+"""Print a greeting, in English or Czech."""
++Run it with the path of its configuration; a sensor that fails is skipped.
+diff --git a/logger.py b/logger.py
+index 587d9eb..cb2de52 100644
+--- a/logger.py
++++ b/logger.py
+@@ -1,11 +1,19 @@
++import logging
+ import time
  
- import sys
- 
-+GREETINGS = {"en": "Hello", "cs": "Ahoj"}
- 
--def greet(name):
--    print("Hello, " + name)
+-from sensors import read_pt1000
++from sensors import SensorError, read_pt1000
 +
-+def greet(name, language="en"):
-+    print(f"{GREETINGS[language]}, {name}!")
++log = logging.getLogger("meadow-hill")
  
  
- if __name__ == "__main__":
--    greet(sys.argv[1])
-+    greet(*sys.argv[1:3])
-diff --git a/test_greet.py b/test_greet.py
+ def reading(inputs):
+-    values = [read_pt1000(i) for i in inputs]
+-    return sum(values) / len(values)
++    values = []
++    for i in inputs:
++        try:
++            values.append(read_pt1000(i))
++        except SensorError as e:
++            log.warning("sensor %s not responding: %s", i, e)
++    return sum(values) / len(values) if values else None
+ 
+ 
+ def run(inputs, every=3600):
+diff --git a/test_logger.py b/test_logger.py
 new file mode 100644
-index 0000000..85b3ccf
+index 0000000..e9b9cb5
 --- /dev/null
-+++ b/test_greet.py
-@@ -0,0 +1,5 @@
-+from greet import GREETINGS
++++ b/test_logger.py
+@@ -0,0 +1,6 @@
++from logger import reading
 +
 +
-+def test_languages():
-+    assert set(GREETINGS) == {"en", "cs"}
++def test_a_failing_sensor_is_skipped(monkeypatch):
++    monkeypatch.setattr("logger.read_pt1000", lambda i: 5.0 if i == "A1" else 1 / 0)
++    assert reading(["A1"]) == 5.0
 -- 
-2.47.1
+2.56.1
 

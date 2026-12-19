@@ -1,1 +1,1 @@
-{"name":"EdgeViewer","version":"1.2.13","formats":["json","yaml","xml"],"big":12345678901234567890,"price":1.50,"nested":{"empty":{},"list":[],"ok":true,"none":null},"text":"čeština, \"quoted\""}
+{"station":"Meadow Hill","id":"MH-01","elevation_m":412.0,"pressure_hpa":1013.20,"counter":12345678901234567890,"location":{"lat":49.1951,"lon":16.6068},"sensors":[{"name":"T1","type":"PT1000","offset":-0.10},{"name":"T2","type":"PT1000","offset":0.05,"replaced":"2026-12-12"}],"alerts":{},"tags":[],"online":true,"last_error":null,"note":"Lučina, \"the meadow\" \u2013 tab:\there"}

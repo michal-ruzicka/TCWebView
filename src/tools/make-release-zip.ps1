@@ -76,7 +76,8 @@ $sha = [System.Security.Cryptography.SHA256]::Create()
 function Get-Hex([byte[]]$data) { ([System.BitConverter]::ToString($sha.ComputeHash($data))).Replace("-", "").ToLowerInvariant() }
 $sums = ($names | ForEach-Object { "$(Get-Hex $entries[$_])  $_`n" }) -join ""
 # UTF-8 without a byte-order mark, as sha256sum -c reads it: ASCII would
-# turn a non-ASCII file name (examples/Ôàéë-hoedown.html) into "?".
+# turn a non-ASCII file name (the example with Czech and Japanese letters
+# in its name) into "?".
 $entries["sha256sums.txt"] = (New-Object System.Text.UTF8Encoding($false)).GetBytes($sums)
 $names = [string[]]@($entries.Keys)
 [Array]::Sort($names, [StringComparer]::Ordinal)

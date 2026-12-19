@@ -1,5 +1,4 @@
 %PDF-1.4
-%‚„œ”
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -7,28 +6,43 @@ endobj
 << /Type /Pages /Kids [3 0 R] /Count 1 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 124 >>
+<< /Length 981 >>
 stream
-BT /F1 24 Tf 72 720 Td (EdgeViewer PDF test) Tj ET
-BT /F1 12 Tf 72 690 Td (Page 1 of 1 - generated for manual testing) Tj ET
+BT /F1 22 Tf 72 740 Td (Meadow Hill weather station) Tj ET
+BT /F1 14 Tf 72 714 Td (Weekly report, 7 - 13 December 2026) Tj ET
+BT /F1 11 Tf 72 688 Td () Tj ET
+BT /F1 11 Tf 72 662 Td (2026-12-07   mean 4.2 C   humidity 88 %   rain 0.0 mm) Tj ET
+BT /F1 11 Tf 72 636 Td (2026-12-08   mean 6.8 C   humidity 81 %   rain 1.2 mm) Tj ET
+BT /F1 11 Tf 72 610 Td (2026-12-09   mean 9.1 C   humidity 74 %   rain 3.4 mm) Tj ET
+BT /F1 11 Tf 72 584 Td (2026-12-10   mean 7.5 C   humidity 79 %   rain 0.0 mm) Tj ET
+BT /F1 11 Tf 72 558 Td (2026-12-11   mean 3.9 C   humidity 90 %   rain 0.0 mm) Tj ET
+BT /F1 11 Tf 72 532 Td (2026-12-12   mean 5.6 C   humidity 85 %   rain 0.6 mm) Tj ET
+BT /F1 11 Tf 72 506 Td (2026-12-13   mean 8.3 C   humidity 77 %   rain 0.0 mm) Tj ET
+BT /F1 11 Tf 72 480 Td () Tj ET
+BT /F1 11 Tf 72 454 Td (Warmest day: Wednesday \(9.1 C\). A gust of 31 m/s on Wednesday at 11:00.) Tj ET
+BT /F1 9 Tf 72 428 Td (TCWebView example: shown by the web engine's own PDF viewer.) Tj ET
 endstream
 endobj
 5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Title (Meadow Hill weekly report) /Producer (src/tools/make_examples.py) >>
 endobj
 xref
-0 6
+0 7
 0000000000 65535 f 
-0000000015 00000 n 
-0000000064 00000 n 
-0000000121 00000 n 
-0000000247 00000 n 
-0000000422 00000 n 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001272 00000 n 
+0000001369 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 7 /Root 1 0 R /Info 6 0 R >>
 startxref
-492
+1464
 %%EOF

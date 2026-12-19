@@ -1,23 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>EdgeViewer XML sample</title>
-  <style>body{font-family:sans-serif;max-width:60ch;margin:2em auto;color:#222}h1{color:#c33}</style>
-</head>
-<body>
-  <h1>XML sample</h1>
-  <img src="images/blue.png" alt="blue square" />
-  <p>This file is well-formed XML written as XHTML, so it shows each way
-  an <code>.xml</code> file can be viewed:</p>
-  <ul>
-    <li>As a <strong>collapsible XML tree</strong>: the default, with
-    <code>xml</code> left out of <code>[Extensions] ForcedHtmlExt</code>.</li>
-    <li>As a <em>styled HTML page</em>: with <code>ForcedHtmlExt=xml|xhtml</code>
-    (upstream's default).</li>
-    <li>As <strong>re-indented, highlighted source</strong>: with
-    <code>XML</code> added to <code>[Extensions] Data</code>.</li>
-  </ul>
-</body>
-</html>
+<?xml-stylesheet type="text/xsl" href="sample.xslt"?>
+<!-- Meadow Hill: daily summaries as XML. Valid against sample.xsd;
+     sample.xslt turns them into an HTML table. -->
+<week xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="sample.xsd" station="Meadow Hill" from="2026-12-07"><day date="2026-12-07" name="Monday"><temperature unit="C">4.2</temperature><humidity>88</humidity><rain unit="mm">0.0</rain></day><day date="2026-12-08" name="Tuesday"><temperature unit="C">6.8</temperature><humidity>81</humidity><rain unit="mm">1.2</rain></day><day date="2026-12-09" name="Wednesday"><temperature unit="C">9.1</temperature><humidity>74</humidity><rain unit="mm">3.4</rain><note>Gust of 31 m/s at 11:00 &amp; a short shower.</note></day><day date="2026-12-10" name="Thursday"><temperature unit="C">7.5</temperature><humidity>79</humidity><rain unit="mm">0.0</rain></day><day date="2026-12-11" name="Friday"><temperature unit="C">3.9</temperature><humidity>90</humidity><rain unit="mm">0.0</rain><note><![CDATA[Rime on the mast; cleared at 9:40 <before the reading>.]]></note></day><day date="2026-12-12" name="Saturday"><temperature unit="C">5.6</temperature><humidity>85</humidity><rain unit="mm">0.6</rain></day><day date="2026-12-13" name="Sunday"><temperature unit="C">8.3</temperature><humidity>77</humidity><rain unit="mm">0.0</rain></day></week>

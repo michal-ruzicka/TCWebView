@@ -33,11 +33,11 @@ exactly as its release ships it and pinned by hash (see
 | `build\` | CMake out-of-source build trees, one per bitness, and the build's fingerprints (gitignored) |
 | `dist\` | Released ZIP bundles (gitignored) |
 | `docs\` | The manual testing checklist |
-| `examples\` | A sample file of every supported format; also test input (see [`examples/README.md`](examples/README.md)); shipped in the ZIP |
+| `examples\` | A sample file of every supported format and feature, all about one fictional weather station; also test input (see [`examples/README.md`](examples/README.md)); shipped in the ZIP |
 | `src\plugin\` | The Lister plugin: the exports (`DllMain.cpp`), the Lister window, the WebView2 host (`WebView\`), one processor per format (`Processors\`), settings, detect string and the navigation and security policy (`WebPolicy.cpp`) |
 | `src\assets\` | The loader page of every format, which renders the file in the browser, and the third-party libraries they use; shipped in the ZIP as `assets\` |
 | `src\tests\` | C++ unit tests (Catch2) of everything but the WebView2 host, and the loaders' JavaScript tests (`js\`); see [`src/tests/readme.md`](src/tests/readme.md) |
-| `src\tools\` | The scripts `build.cmd` runs (sources check, JavaScript tests, packaging) and the maintenance tools that fetch third-party code |
+| `src\tools\` | The scripts `build.cmd` runs (sources check, JavaScript tests, packaging) and the maintenance tools that fetch third-party code and write the generated examples |
 | `src\third_party\` | The committed C++ libraries and their manifest |
 | `src\CMakeLists.txt` | The build of the plugin and the tests |
 | `src\pluginst.inf`, `src\TCWebView.sample.ini` | Total Commander's install metadata and the sample settings, both shipped in the ZIP |
@@ -346,6 +346,9 @@ would change its bytes; the tools check that.
 release ZIP. `src/tools/check_examples.py` (run by CI) requires a valid
 sample for every type in the sample settings' `[Extensions]`, so a new
 format needs one, and a line in [`examples/README.md`](examples/README.md).
+Code-page samples, MIME, PDF and derived data are written by
+`src/tools/make_examples.py` (CI checks them with `--check`): edit the
+script, not its output.
 
 ## Release Process
 

@@ -1,12 +1,20 @@
-# Sample for the data viewer: shown as written, highlighted.
-name: EdgeViewer
-formats: [json, yaml, xml]
-viewer:
-  indent: 2          # spaces
-  dark: auto
-notes: |
-  A block scalar
-  over two lines.
-anchors:
-  base: &base {a: 1}
-  copy: *base
+# Meadow Hill: what the logger publishes, and where.
+# Shown as written and highlighted; blocks fold at the marks by the line numbers.
+station: Meadow Hill
+publish:
+  every: 1h
+  targets:
+    - kind: file
+      path: sample.tsv
+    - kind: mail
+      to: [observers@example.com]
+      weekly: monday 07:00
+defaults: &defaults
+  units: metric
+  timezone: Europe/Prague
+sensors:
+  T1: { <<: *defaults, height_m: 2 }
+  T2: { <<: *defaults, height_m: 2, replaced: 2026-12-12 }
+greeting: |
+  Good morning from Meadow Hill.
+  The week's report is attached.

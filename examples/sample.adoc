@@ -1,0 +1,46 @@
+= Meadow Hill station: logger manual
+:source-highlighter: highlight.js
+
+The logger is a single-board computer in a box at the foot of the mast.
+This manual shows what the AsciiDoc viewer renders; the sidebar on the
+left lists its sections.
+
+== Installing
+
+. Mount the box at least 1 m above the ground.
+. Connect sensors T1 and T2 to the first two inputs.
+. Copy `sample.toml` to `/etc/meadow-hill/station.toml`.
+
+NOTE: The logger keeps its clock by NTP; without a network it drifts
+by about a second a day.
+
+=== Wiring
+
+[cols="1,2,1",options="header"]
+|===
+|Input |Sensor |Cable
+|A1 |T1, PT1000 |4-wire
+|A2 |T2, PT1000 |4-wire
+|D1 |Rain gauge |2-wire
+|===
+
+== Running
+
+[source,python]
+----
+from meadow_hill import Logger
+
+logger = Logger.from_file("/etc/meadow-hill/station.toml")
+logger.run(every="1h")  # <1>
+----
+<1> One reading an hour, on the hour.
+
+TIP: `journalctl -u meadow-hill` shows what the logger did.
+
+== Troubleshooting
+
+[horizontal]
+No readings:: Check the cable of the sensor named in the log (`sample.jsonl`).
+Wrong values:: Compare T1 and T2; they should agree within [blue]#0.3 °C#.
+
+WARNING: Disconnect the power before opening the box.

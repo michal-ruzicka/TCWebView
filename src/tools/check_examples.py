@@ -15,6 +15,7 @@ import os
 import re
 import struct
 import sys
+import tomllib
 import xml.dom.minidom
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -49,6 +50,10 @@ def check(path, ext):
         defects = [d for part in msg.walk() for d in part.defects]
         if defects:
             raise ValueError(f"MIME defects: {defects}")
+    elif ext == "toml":
+        tomllib.loads(data.decode("utf-8"))
+    elif ext == "ini":
+        configparser.ConfigParser(interpolation=None, strict=True).read_string(data.decode("utf-8-sig"))
     elif ext == "url":
         ini = configparser.ConfigParser(interpolation=None)
         ini.read_string(data.decode("utf-8"))

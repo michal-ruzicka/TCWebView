@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Meadow Hill: now</title>
+  <style>
+    body { font-family: Georgia, serif; max-width: 40em; margin: 2em auto; color: #223; }
+    h1 { color: #1f6feb; }
+    .big { font-size: 3em; margin: 0.2em 0; }
+    figure { float: right; margin: 0 0 1em 1em; }
+  </style>
+</head>
+<body>
+  <figure><img src="images/sample.svg" width="96" alt="the station's tile"></figure>
+  <h1>Meadow Hill, now</h1>
+  <p class="big">8.3 °C</p>
+  <p>Sunday 13 December 2026, 12:00. Humidity 77 %, wind 2.4 m/s.</p>
+  <p>An HTML page is shown by the web engine as it is, with its own styles,
+  images from its folder and its own scripts:
+  <strong id="script">scripts do not run here</strong>.</p>
+  <p>Right-click for the Encoding menu; the <code>encoding-*.html</code>
+  files show it at work.</p>
+  <script>
+    document.getElementById('script').textContent = 'this sentence was written by the page\'s script';
+  </script>
+</body>
+</html>

@@ -114,3 +114,7 @@ jobs:
       # The ZIP ships examples/: one valid sample per supported format.
       - name: Check the examples
         run: python3 src/tools/check_examples.py
+
+      # The generated examples are what tools/make_examples.py writes.
+      - name: Regenerate the generated examples and compare
+        run: python3 src/tools/make_examples.py --check

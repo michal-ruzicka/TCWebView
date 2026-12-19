@@ -25,12 +25,9 @@
         Array.from(bytes, b => String.fromCharCode(b)).join('');
 
       // Re-encode the text/html part's payload to genuine UTF-8 (8-bit body,
-      // charset=utf-8). Qt Web Engine cannot render an mhtml2html decode-success
-      // body for legacy single-byte charsets — the decoded HTML turns into an
-      // empty <body> — so instead of letting mhtml2html decode with the legacy
-      // code page (its TextDecoder), we decode page-side and re-emit the part
-      // as raw UTF-8 bytes. mhtml2html then takes its native UTF-8 path, which
-      // renders correctly on both Qt Web Engine and WebView2.
+      // charset=utf-8): the part is decoded page-side (the encoding override
+      // and auto-detection choose the code page) and re-emitted as raw UTF-8
+      // bytes, so mhtml2html takes its native UTF-8 path.
       const reencodePartToUtf8 = (src, tag) => {
         const rebuild = (head, body) => {
           const te = head.match(/content-transfer-encoding\s*:\s*([^\s;,\r\n]+)/i);

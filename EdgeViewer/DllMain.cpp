@@ -14,20 +14,17 @@
 #include <memory>
 #include <filesystem>
 
-#ifdef _WIN32
 #include "WebView/WebViewFactory.h"
 
 #include <windows.h>
 #include <tchar.h>
 #include <fstream>
 #include <regex>
-#endif
 
 //------------------------------------------------------------------------
 ListDefaultParamStruct gs_Config;
 //------------------------------------------------------------------------
 
-#ifdef _WIN32
 BOOL APIENTRY DllMain(HINSTANCE hinst, unsigned long reason, void* lpReserved)
 {
 	if (reason == DLL_PROCESS_ATTACH)
@@ -50,7 +47,6 @@ BOOL APIENTRY DllMain(HINSTANCE hinst, unsigned long reason, void* lpReserved)
 
 	return TRUE;
 }
-#endif
 //------------------------------------------------------------------------
 // Returns the IWebView* registered for a lister handle, or nullptr if
 // the lister has been closed (its entry already erased from gs_Views).
@@ -63,7 +59,6 @@ static IWebView* FindBackend(void* ListWin)
 	return it != gs_Views.end() ? it->second.get() : nullptr;
 }
 //------------------------------------------------------------------------
-#ifdef _WIN32
 //------------------------------------------------------------------------
 // TOTAL COMMANDER FUNCTIONS
 //------------------------------------------------------------------------
@@ -239,219 +234,3 @@ int __stdcall ListSendCommand(HWND ListWin, int Command, int Parameter)
 }
 //------------------------------------------------------------------------
 
-#else // _WIN32
-
-//------------------------------------------------------------------------
-// TOTAL COMMANDER FUNCTIONS (Linux)
-// Double Commander loads the plugin via dlsym, so every export must be
-// extern "C". The lister handles are the GtkWidget* DC passes in — kept
-// as void* here to avoid dragging GTK types into this shared file.
-//------------------------------------------------------------------------
-#include <QGuiApplication>
-#include <QLayout>
-#include <QPalette>
-#include <QStyleHints>
-#include <QWidget>
-
-// ComputeDarkMode: DC's Qt6 WLX caller does not propagate the
-// `lcp_darkmode` (0x80) bit in ShowFlags on Linux (see
-// `openspec/changes/fix-linux-dark-mode-fallback/` for the diagnostic
-// that confirmed this). As a fallback we ask Qt for the system color
-// scheme via QGuiApplication::styleHints()->colorScheme() (Qt 6.5+,
-// gated below; on Qt < 6.5 we approximate from the platform-theme
-// palette, keeping the Qt 6.4 build floor). This reflects the active
-// KDE/GNOME/XFCE palette via the platform theme plugin. The Windows
-// side stays unchanged: TC does propagate the bit and we sample it
-// once per ListLoad. On both platforms the mode is sampled at load
-// time only — no real-time palette swap (existing listers keep their
-// current CSS until the next load).
-static bool ComputeDarkMode(int showFlags)
-{
-    if (showFlags & lcp_darkmode)
-        return true;
-    // Explicit cast: QGuiApplication::instance() shadows
-    // QCoreApplication::instance() at the QGuiApplication scope, but the
-    // deduction can pick up the base class in some include orders, which
-    // would make styleHints() unavailable.
-    auto* gui = static_cast<QGuiApplication*>(QGuiApplication::instance());
-    if (gui)
-    {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-        auto* hints = gui->styleHints();
-        if (hints && hints->colorScheme() == Qt::ColorScheme::Dark)
-            return true;
-#else
-        // Qt < 6.5 has no QStyleHints::colorScheme(); approximate from the
-        // platform-theme palette (dark = window lightness below 128). Same
-        // graceful degradation as before — dark mode simply stays undetected
-        // when the platform theme reports nothing usable.
-        const QColor window = gui->palette().color(QPalette::Window);
-        if (window.isValid() && window.lightness() < 128)
-            return true;
-#endif
-    }
-    return false;
-}
-// DC's WLX interface passes filenames as PWideChar, which on Linux is a
-// UTF-16 string (2-byte code units, like Windows), while GCC's wchar_t
-// is 32-bit. Reading the buffer as wchar_t merges two code units into
-// one invalid codepoint (std::wstring_convert would throw range_error).
-// Decode the 16-bit units into a real wstring of Unicode codepoints.
-static std::wstring FromDcWide(const wchar_t* s)
-{
-	std::wstring out;
-	if (!s)
-		return out;
-	const char16_t* u = reinterpret_cast<const char16_t*>(s);
-	while (uint32_t c = *u++)
-	{
-		if (c >= 0xD800 && c <= 0xDBFF)
-		{
-			const uint32_t lo = *u++;
-			if (lo >= 0xDC00 && lo <= 0xDFFF)
-				c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
-		}
-		out += static_cast<wchar_t>(c);
-	}
-	return out;
-}
-
-//------------------------------------------------------------------------
-// Shared body of ListLoadW / ListLoad (narrow variant decodes first).
-static void* DoListLoad(void* ParentWin, const std::wstring& wfile, int ShowFlags)
-{
-	if (wfile.empty())
-		return nullptr;
-
-	const auto fsp = fs::path(to_utf8(wfile));
-	std::error_code ec;
-	if (!fs::exists(fsp, ec) || ec)
-		return nullptr;
-
-	auto processor = gsProcRegistry().FindProcessor(fsp);
-
-	if (!processor)
-		return nullptr;
-
-	gs_IsDarkMode = ComputeDarkMode(ShowFlags);
-
-	void* pluginWin = EdgeLister::Create(ParentWin, wfile, processor);
-	if (!pluginWin)
-		return nullptr;
-
-	return pluginWin;
-}
-//------------------------------------------------------------------------
-extern "C" void* ListLoadW(void* ParentWin, const wchar_t* FileToLoad, int ShowFlags)
-{
-	return DoListLoad(ParentWin, FromDcWide(FileToLoad), ShowFlags);
-}
-//------------------------------------------------------------------------
-extern "C" void* ListLoad(void* ParentWin, const char* FileToLoad, int ShowFlags)
-{
-	if (!FileToLoad || !FileToLoad[0])
-		return nullptr;
-	return DoListLoad(ParentWin, to_utf16(FileToLoad), ShowFlags);
-}
-//------------------------------------------------------------------------
-extern "C" int ListLoadNextW(void* ParentWin, void* ListWin, const wchar_t* FileToLoad, int ShowFlags)
-{
-	if (!FileToLoad)
-		return LISTPLUGIN_ERROR;
-	const auto wfile = FromDcWide(FileToLoad);
-	if (wfile.empty())
-		return LISTPLUGIN_ERROR;
-
-	const auto fsp = fs::path(to_utf8(wfile));
-	std::error_code ec;
-	if (!fs::exists(fsp, ec) || ec)
-		return LISTPLUGIN_ERROR;
-
-	if (!gsProcRegistry().FindProcessor(fsp))
-		return LISTPLUGIN_ERROR;
-
-	gs_IsDarkMode = ComputeDarkMode(ShowFlags);
-	if (!EdgeLister::OpenIn(ListWin, wfile))
-		return LISTPLUGIN_ERROR;
-	return LISTPLUGIN_OK;
-}
-//------------------------------------------------------------------------
-extern "C" int ListLoadNext(void* ParentWin, void* ListWin, const char* FileToLoad, int ShowFlags)
-{
-	if (!FileToLoad)
-		return LISTPLUGIN_ERROR;
-	const auto wfile = to_utf16(FileToLoad);
-	if (wfile.empty())
-		return LISTPLUGIN_ERROR;
-
-	const auto fsp = fs::path(to_utf8(wfile));
-	std::error_code ec;
-	if (!fs::exists(fsp, ec) || ec)
-		return LISTPLUGIN_ERROR;
-
-	if (!gsProcRegistry().FindProcessor(fsp))
-		return LISTPLUGIN_ERROR;
-
-	gs_IsDarkMode = ComputeDarkMode(ShowFlags);
-	if (!EdgeLister::OpenIn(ListWin, wfile))
-		return LISTPLUGIN_ERROR;
-	return LISTPLUGIN_OK;
-}
-//------------------------------------------------------------------------
-extern "C" void ListCloseWindow(void* ListWin)
-{
-	if (gs_Views.find(ListWin) != gs_Views.end())
-	{
-		gs_Views[ListWin]->Close();
-		gs_Views.erase(ListWin);
-	}
-}
-//------------------------------------------------------------------------
-extern "C" void ListGetDetectString(char* DetectString, int maxlen)
-{
-	// called after ListSetDefaultParams(), so the ini file should be OK
-	// Boundary-aware copy: keep whole extension tokens, never cut mid-extension.
-	CopyDetectStringBounded(BuildDetectString(GlobalSettings()), DetectString, maxlen);
-}
-//------------------------------------------------------------------------
-extern "C" int ListSearchTextW(void* ListWin, const wchar_t* SearchString, int SearchParameter)
-{
-	auto pattern = FromDcWide(SearchString);
-	if (IWebView* webView = FindBackend(ListWin))
-		Navigator(*webView).Search(pattern, SearchParameter);
-	return LISTPLUGIN_OK;
-}
-//------------------------------------------------------------------------
-extern "C" int ListSearchText(void* ListWin, const char* SearchString, int SearchParameter)
-{
-	if (!SearchString || !SearchString[0])
-		return LISTPLUGIN_OK;
-	auto pattern = to_utf16(SearchString);
-	if (IWebView* webView = FindBackend(ListWin))
-		Navigator(*webView).Search(pattern, SearchParameter);
-	return LISTPLUGIN_OK;
-}
-//------------------------------------------------------------------------
-extern "C" int ListPrintW(void* ListWin, const wchar_t* FileToPrint, const wchar_t* DefPrinter, int PrintFlags, void* Margins)
-{
-	if (IWebView* webView = FindBackend(ListWin))
-		Navigator(*webView).Print();
-	return LISTPLUGIN_OK;
-}
-//------------------------------------------------------------------------
-extern "C" int ListPrint(void* ListWin, const char* FileToPrint, const char* DefPrinter, int PrintFlags, void* Margins)
-{
-	return ListPrintW(ListWin, nullptr, nullptr, PrintFlags, Margins);
-}
-//------------------------------------------------------------------------
-extern "C" void ListSetDefaultParams(ListDefaultParamStruct* dps)
-{
-}
-//------------------------------------------------------------------------
-extern "C" int ListSendCommand(void* ListWin, int Command, int Parameter)
-{
-	return 0;
-}
-//------------------------------------------------------------------------
-
-#endif // _WIN32

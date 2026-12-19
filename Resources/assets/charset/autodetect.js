@@ -20,14 +20,14 @@
  *   disagreement path ever re-renders.
  *
  * __EV_ASSET_BASE__ is replaced by the backend with the asset host prefix
- * (http://assets.example on Windows, ev://assets.example on Linux).
+ * (http://assets.example).
  */
 (function () {
 	'use strict';
 
 	// The backend injects a tiny bootstrap that sets window.__evAssetBase to
-	// the asset host prefix (http://assets.example on Windows, ev://assets.example
-	// on Linux) and then loads this file via a <script> tag.
+	// the asset host prefix (http://assets.example) and then loads this file
+	// via a <script> tag.
 	var ASSET_BASE = window.__evAssetBase || '';
 
 	// jschardet's returned names -> EncodingList tag (lowercase). Anything not

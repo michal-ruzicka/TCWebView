@@ -36,8 +36,8 @@ void touch(const std::filesystem::path& p)
 // Tier 5: processor bodies are now driven exclusively through IWebView&.
 // These tests are the regression net: any processor that drops a
 // RegisterHost call, swaps NavigateToString for Navigate, or produces
-// a different loader HTML must be caught here BEFORE the Linux backend
-// exists. Tag [t5]. Marked [smoke] once t1 and t4 pass.
+// a different loader HTML must be caught here. Tag [t5]. Marked [smoke]
+// once t1 and t4 pass.
 
 TEST_CASE("MdProcessor init+dry-run", "[t5][smoke]")
 {

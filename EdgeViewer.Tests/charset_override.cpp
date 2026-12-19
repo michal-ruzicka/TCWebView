@@ -5,13 +5,12 @@
 
 //------------------------------------------------------------------------
 // Tier-1 tests for the shared byte-decode helper CharsetOverride. Pure
-// byte helper, so these run without WebView2 or Qt Web Engine. Only
+// byte helper, so these run without WebView2. Only
 // TranscodeBytes survives: the byte-mapping helpers (BytesToLatin1 /
 // SpliceCharsetAndBase) were removed for corrupting non-ASCII streams.
 //
 // NOTE: these tests compile only on Windows, where the helper is defined.
 
-#ifdef _WIN32
 TEST_CASE("TranscodeBytes: windows-1251 Cyrillic decodes correctly", "[t1][charset][win32]")
 {
 	// "Привет" in windows-1251.
@@ -41,4 +40,3 @@ TEST_CASE("TranscodeBytes: empty bytes returns false", "[t1][charset][win32]")
 	std::wstring out;
 	REQUIRE_FALSE(CharsetOverride::TranscodeBytes(L"windows-1251", {}, out));
 }
-#endif

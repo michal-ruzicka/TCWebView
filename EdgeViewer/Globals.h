@@ -1,9 +1,7 @@
 #pragma once
 
 #include <mini/ini.h>
-#ifdef _WIN32
 #include <windows.h>
-#endif
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -43,14 +41,12 @@
 #define INI_NAME L"edgeviewer.ini"
 #define INI_SAMPLE_NAME L"edgeviewer.ini.sample"
 #define EDGE_LISTER_CLASS "mdLister"
-#ifdef _WIN32
 // Per-build ini key pinning a specific browser executable folder
 // ([WebView] section); absent key = auto-detect Edge (see WebViewFactory).
 #ifdef _WIN64
 #define BROWSER_FOLDER_KEY "BrowserExecutableX64Folder"
 #else
 #define BROWSER_FOLDER_KEY "BrowserExecutableX86Folder"
-#endif
 #endif
 
 namespace fs = std::filesystem;
@@ -62,13 +58,9 @@ class ProcessorInterface;
 // and ListCloseWindow read gs_Views[hwnd] after the WebView2 factory's
 // async callback has fired.
 //
-// The key is the opaque lister handle: HWND on Windows, GtkWidget* on
-// Linux (Double Commander passes the parent widget pointer). void* keeps
-// the shared header free of platform types.
+// The key is the lister window's HWND.
 extern std::map<void*, std::shared_ptr<IWebView>> gs_Views;
-#ifdef _WIN32
 extern HINSTANCE gs_PluginInstance;
-#endif
 extern bool gs_IsDarkMode;
 extern std::map<const ProcessorInterface*, double> gs_ZoomFactor;
 extern std::vector<std::wstring> gs_tempFiles;
@@ -105,9 +97,8 @@ fs::path ResolveConfigSource(const fs::path& pluginDir);
 bool BootstrapUserIni(const fs::path& pluginDir);
 std::string ReadFile(const fs::path& path);
 //------------------------------------------------------------------------
-// Attachment save support (JS->host CMD_SAVE). Decode + filename
-// sanitize + disk write are portable C++ shared by both backends; only
-// the folder picker is per-OS (see Platform.h::PickFolder).
+// Attachment save support (JS->host CMD_SAVE): decode, file name
+// sanitizing and the disk write (the folder picker: Platform.h::PickFolder).
 std::vector<uint8_t> DecodeBase64UrlSafe(const std::string& in);
 std::wstring SanitizeAttachmentName(const std::wstring& name);
 // Writes the attachment under its sanitized name, or "name (2).ext" etc.

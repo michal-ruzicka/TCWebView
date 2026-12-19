@@ -93,24 +93,18 @@ void HtmlProcessor::OpenIn(IWebView& webView) const
 
 	// A ForcedHtmlExt file (e.g. .xml) must still render as HTML. It is no
 	// longer relocated; it is served in place with Content-Type: text/html.
-	// Windows: the local.example virtual host would serve .xml as
-	// application/xml and never raises WebResourceRequested, so forced files
-	// navigate through the custom "evh://" scheme whose handler emits
-	// text/html. Linux: http://local.example is rewritten to ev:// whose
-	// handler already serves unknown extensions as text/html, so it needs no
-	// special scheme. Genuine .html/.htm keep the plain local.example URL.
+	// The local.example virtual host would serve .xml as application/xml
+	// and never raises WebResourceRequested, so forced files navigate
+	// through the custom "evh://" scheme whose handler emits text/html.
+	// Genuine .html/.htm keep the plain local.example URL.
 	const bool forced = IsForcedHtmlExt(mPath.extension());
 	// Files on a network share cannot use the local.example virtual host
 	// (it cannot map UNC folders); route them through the host-side evh://
 	// scheme whose handler reads the share in the plugin process, exactly
 	// like a forced .xml/.xhtml file. Relative subresources then resolve
 	// against the real share directory (issue #77).
-#ifdef _WIN32
 	const bool network = NeedsHostSideServing(mPath);
 	const std::wstring scheme = (forced || network) ? L"evh://local.example/" : L"http://local.example/";
-#else
-	const std::wstring scheme = L"http://local.example/";
-#endif
 
 	// Retain the HTML file's base so the encoding-override / auto-detect
 	// re-decode (embedded re-render) can resolve relative subresources

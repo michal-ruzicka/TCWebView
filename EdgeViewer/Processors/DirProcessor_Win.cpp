@@ -1,10 +1,7 @@
-// Windows-only: GDI+/shell-based directory thumbnail generation.
-// Listed explicitly in EdgeViewer.vcxproj; excluded from the Linux
-// CMake build. The #ifdef guard is defensive only. DirProcessor.cpp
-// keeps the shared HTML generation.
+// GDI+/shell-based directory thumbnail generation; DirProcessor.cpp
+// generates the page.
 #include "DirProcessor.h"
 
-#ifdef _WIN32
 #include <windows.h>
 #include <shobjidl.h>   // For IShellItem
 #include <gdiplus.h>   // For image manipulation
@@ -133,4 +130,3 @@ std::wstring DirProcessor::genDirThumbnail(const std::filesystem::path& folderPa
     return result;
 }
 //------------------------------------------------------------------------
-#endif // _WIN32

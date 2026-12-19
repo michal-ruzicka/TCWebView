@@ -6,9 +6,8 @@
 #include <vector>
 
 //------------------------------------------------------------------------
-// Shared, platform-agnostic web view interface. The concrete backend
-// (WebView2 on Windows, Qt Web Engine on Linux) lives in a platform-only
-// translation unit; processors and Navigator call only these methods.
+// The web view as processors and Navigator see it: WebView2Backend in the
+// plugin, MockWebView in the tests.
 class IWebView
 {
 public:
@@ -23,11 +22,10 @@ public:
 	virtual void Print() { ExecuteScript(L"window.print();"); }
 	virtual void Close() = 0;
 
-	// Pre-fetch: inject raw file bytes (base64-encoded) into the page
-	// as window.__evRawFileBytesB64 so the encoding override JS can
-	// re-decode without fetch() — custom ev:// schemes don't support
-	// fetch() from the page context in Qt Web Engine.  Must be called
-	// before Navigate(); default no-op (Windows WebView2 doesn't need it).
+	// The HTML file's raw bytes: kept for the host-side re-decode
+	// (ApplyCharsetOverride) and injected into the page as
+	// window.__evRawFileBytesB64 for charset auto-detection. Must be called
+	// before Navigate(). Default no-op.
 	virtual void SetRawFileBytes(const std::vector<uint8_t>&) {}
 
 	// The HTML file's <base href> (e.g. "http://local.example/<urlDir>/"),
@@ -51,17 +49,14 @@ public:
 	// The page posts CMD_READFILE|<id>|<url>; the backend reads the file
 	// with the same mapping + containment as its scheme handler and
 	// replies via window.__evHostReadDone(<id>, '<base64>' | null).
-	// Default no-op (Linux serves ev:// host-side already, so its XHR
-	// path needs no bridge).
+	// Default no-op.
 	virtual void ServeHostFileRead(const std::wstring&, const std::wstring&) {}
 
 	// Manual encoding selection (issue #66): the host-side native
 	// "Encoding" submenu is only meaningful on views whose processor can
 	// re-decode its source bytes (HTML, MHT). The processor reports this
 	// through supportsEncodingOverride() during OpenIn so the backend can
-	// gate the menu without guessing from the page URL. Default no-op:
-	// WebView2 gates via the processor pointer directly, Qt Web Engine
-	// stores the flag here.
+	// gate the menu without guessing from the page URL. Default no-op.
 	virtual void SetEncodingOverrideSupported(bool) {}
 
 	// Whether the current view can re-decode its source bytes (HTML/MHT).
@@ -89,14 +84,13 @@ public:
 	// engine's own HTML parser does the decoding. Empty `tag` = "Auto-detect"
 	// (re-render pristine bytes with engine sniffing). On MHT views
 	// (SetEncodingOverrideHtml(false)) the tag is instead dispatched to the
-	// loader's window.__evEncodingApply. Both backends implement it.
+	// loader's window.__evEncodingApply.
 	virtual void ApplyCharsetOverride(const std::wstring& tag) = 0;
 
 	// Active encoding override for the current view, used to check the
 	// right entry in the Encoding submenu. Empty string = "Auto-detect"
 	// (engine sniffing is active). Transient: resets to empty on every
-	// Navigate/NavigateToString. Default returns empty (both backends
-	// override it).
+	// Navigate/NavigateToString. Default returns empty.
 	virtual std::wstring GetActiveEncodingTag() const { return L""; }
 
 	// Provisional auto-detected encoding (charset-autodetect change): called
@@ -127,7 +121,7 @@ public:
 	// latches are re-armed so the loader's fresh detection report can restore
 	// the "Auto: <tag>" hint. Virtual, no-op default: only HTML views
 	// re-decode host-side (no page can post this) and MHT re-decode failure
-	// is inherently page-side, so only the page-driven backends need it.
+	// is inherently page-side.
 	virtual void OnEncodingApplyFailed() {}
 	// Privileged JS->host commands the current view may use (a mask of
 	// HostCommand bits, WebPolicy.h). ProcessorRegistry sets it from the

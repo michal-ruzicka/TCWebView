@@ -2,12 +2,9 @@
 
 #include <cwchar>
 
-#ifdef _WIN32
 #include <windows.h>
-#endif
 
 //------------------------------------------------------------------------
-#ifdef _WIN32
 // EncodingList label -> Windows code-page id. Every entry EncodingList
 // offers maps here; unknown labels return 0 so the caller falls back.
 namespace
@@ -77,5 +74,4 @@ bool CharsetOverride::TranscodeBytes(const std::wstring& tag,
 		outUnicode.data(), wlen);
 	return true;
 }
-#endif
 //------------------------------------------------------------------------

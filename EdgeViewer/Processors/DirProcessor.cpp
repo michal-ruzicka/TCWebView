@@ -53,11 +53,9 @@ void DirProcessor::OpenIn(IWebView& webView) const
 	// Rewrite the loader's local.example references to the host-side evh://
 	// scheme, whose WebResourceRequested handler reads every file in the
 	// plugin process — the same rewrite BaseFileProcessor applies to text
-	// loaders. Linux needs no rewrite (ev:// serves all files host-side).
-#ifdef _WIN32
+	// loaders.
 	if (NeedsHostSideServing(mPath))
 		wloader = ReplaceAll(wloader, L"http://local.example", L"evh://local.example");
-#endif
 
 	webView.NavigateToString(wloader.c_str());
 
@@ -102,9 +100,7 @@ std::wstring DirProcessor::genBody(const std::filesystem::path& path) const
 			return a.path().filename().wstring() < b.path().filename().wstring();
 		});
 	
-#ifdef _WIN32
 	initGenDirThumbnails();
-#endif
 	
 	for (auto const& dir_entry : entries)
 	{
@@ -118,11 +114,7 @@ std::wstring DirProcessor::genBody(const std::filesystem::path& path) const
 			;
 		else if (dir_entry.is_directory())
 		{
-#ifdef _WIN32
 			std::wstring curThumb = shouldGenDirThumbs ? genDirThumbnail(dir_entry, dirThumbSize) : folderThumb;
-#else
-			std::wstring curThumb = folderThumb;
-#endif
 			ss << std::format(L"<div class=\"directory-viewer\" data-name=\"{0}\">" 
 							  L"<img class=\"thumbnail\" src=\"{1}\" alt=\"{0}\"></div>", nameAttr, HtmlEscape(curThumb)).c_str();
 		}
@@ -138,9 +130,7 @@ std::wstring DirProcessor::genBody(const std::filesystem::path& path) const
 		}
 	}
 	
-#ifdef _WIN32
 	shutdownGenDirThumbnails();
-#endif
 	
 	return ss.str();
 }

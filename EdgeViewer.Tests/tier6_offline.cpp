@@ -5,10 +5,9 @@
 #include <fstream>
 
 //------------------------------------------------------------------------
-// Tier 6: the [WebView] OfflineMode URI-classification policy shared by
-// both backends (WebViewFactory's WebResourceRequested handler on
-// Windows, QtWebEngineBackend's QWebEngineUrlRequestInterceptor on
-// Linux). Pure function - no COM/Qt objects involved.
+// Tier 6: the [WebView] OfflineMode URI-classification policy
+// (WebViewFactory's WebResourceRequested handler). Pure function - no
+// COM objects involved.
 
 TEST_CASE("IsLocalUri allows engine-internal schemes", "[t6]")
 {
@@ -21,11 +20,10 @@ TEST_CASE("IsLocalUri allows engine-internal schemes", "[t6]")
 	SECTION("blob:") {
 		REQUIRE(IsLocalUri(L"blob:https://example.org/9c3d"));
 	}
-	SECTION("ev: incl. the JS->host bridges") {
-		REQUIRE(IsLocalUri(L"ev://assets.example/markdown/loader.html"));
-		REQUIRE(IsLocalUri(L"ev://local.example/doc.md"));
-		REQUIRE(IsLocalUri(L"ev://_close/42"));
-		REQUIRE(IsLocalUri(L"ev://_cmd/7/CMD_ZOOM|1.5"));
+	SECTION("evh:, the host-side file serving") {
+		REQUIRE(IsLocalUri(L"evh://local.example/doc.md"));
+		REQUIRE(IsLocalUri(L"EVH://local.example/doc.md"));
+		REQUIRE_FALSE(IsLocalUri(L"ev://local.example/doc.md"));
 	}
 }
 
@@ -80,7 +78,7 @@ TEST_CASE("IsLocalUri narrow and wide overloads agree", "[t6]")
 	const std::string samples[] = {
 		"http://assets.example/html/github.css",
 		"https://example.net/pic.png",
-		"ev://_close/42",
+		"evh://local.example/a.md",
 		"data:text/plain,x",
 		"file:///etc/passwd",
 		"",
@@ -181,7 +179,6 @@ TEST_CASE("Charset labels are plain tokens", "[t6][bridge]")
 
 TEST_CASE("Shell menu paths must be direct children of the viewed folder", "[t6][bridge]")
 {
-#ifdef _WIN32
 	REQUIRE(IsDirectChildOf(L"C:\\Photos", L"C:\\Photos\\a.jpg"));
 	REQUIRE(IsDirectChildOf(L"C:\\Photos\\", L"c:\\photos\\A.jpg"));
 	REQUIRE(IsDirectChildOf(L"\\\\nas\\share\\x", L"\\\\nas\\share\\x\\b.png"));
@@ -190,19 +187,11 @@ TEST_CASE("Shell menu paths must be direct children of the viewed folder", "[t6]
 	REQUIRE_FALSE(IsDirectChildOf(L"C:\\Photos", L"\\\\attacker.example\\share\\x.exe"));
 	REQUIRE_FALSE(IsDirectChildOf(L"C:\\Photos", L"C:\\Photos"));
 	REQUIRE_FALSE(IsDirectChildOf(L"", L"C:\\Photos\\a.jpg"));
-#else
-	REQUIRE(IsDirectChildOf("/home/u/Photos", "/home/u/Photos/a.jpg"));
-	REQUIRE(IsDirectChildOf("/home/u/Photos/", "/home/u/Photos/a.jpg"));
-	REQUIRE_FALSE(IsDirectChildOf("/home/u/Photos", "/home/u/Photos/sub/a.jpg"));
-	REQUIRE_FALSE(IsDirectChildOf("/home/u/Photos", "/home/u/Photos/../.ssh"));
-	REQUIRE_FALSE(IsDirectChildOf("/home/u/Photos", "/home/u/Photos"));
-	REQUIRE_FALSE(IsDirectChildOf("", "/home/u/Photos/a.jpg"));
-#endif
 }
 
 //------------------------------------------------------------------------
-// ResolveBelowFolder: the containment check behind the evh:// (Windows)
-// and ev:// (Linux) file serving and the host-side CMD_READFILE read.
+// ResolveBelowFolder: the containment check behind the evh:// file
+// serving and the host-side CMD_READFILE read.
 
 TEST_CASE("ResolveBelowFolder keeps requests inside the served folder", "[t6][containment]")
 {
@@ -222,10 +211,8 @@ TEST_CASE("ResolveBelowFolder keeps requests inside the served folder", "[t6][co
 	SECTION("absolute, drive, stream and UNC forms stay below the folder or fail") {
 		REQUIRE(ResolveBelowFolder(folder, L"/etc/passwd") == folder / L"etc" / L"passwd");
 		REQUIRE(ResolveBelowFolder(folder, L"//host/share/x") == folder / L"host" / L"share" / L"x");
-#ifdef _WIN32
 		REQUIRE_FALSE(ResolveBelowFolder(folder, L"C:/Windows/win.ini"));
 		REQUIRE_FALSE(ResolveBelowFolder(folder, L"a.md:Zone.Identifier"));
-#endif
 	}
 	SECTION("no folder, no file") {
 		REQUIRE_FALSE(ResolveBelowFolder(std::filesystem::path(), L"a.md"));
@@ -233,9 +220,7 @@ TEST_CASE("ResolveBelowFolder keeps requests inside the served folder", "[t6][co
 	SECTION("narrow (UTF-8) paths follow the same rules") {
 		REQUIRE(ResolveBelowFolder(folder, std::string("img/x.png")) == folder / L"img" / L"x.png");
 		REQUIRE_FALSE(ResolveBelowFolder(folder, std::string("img/../../x")));
-#ifdef _WIN32
 		REQUIRE_FALSE(ResolveBelowFolder(folder, std::string("C:x")));
-#endif
 	}
 }
 
@@ -353,12 +338,7 @@ TEST_CASE("Shortcut targets: file URLs must name a local path", "[t6][url]")
 	REQUIRE(ClassifyShortcutUrl("file://///host/share/x.html", path) == ShortcutTarget::Refused);
 	REQUIRE(ClassifyShortcutUrl("file:///%2F%2Fhost/share", path) == ShortcutTarget::Refused);
 	REQUIRE(ClassifyShortcutUrl("file:///x%2", path) == ShortcutTarget::Refused);
-#ifdef _WIN32
 	REQUIRE(ClassifyShortcutUrl("file:///C:/Docs/a%20b.html", path) == ShortcutTarget::LocalFile);
 	REQUIRE(path == "C:\\Docs\\a b.html");
 	REQUIRE(ClassifyShortcutUrl("file:///home/x", path) == ShortcutTarget::Refused);
-#else
-	REQUIRE(ClassifyShortcutUrl("file:///home/u/a%20b.html#top", path) == ShortcutTarget::LocalFile);
-	REQUIRE(path == "/home/u/a b.html");
-#endif
 }

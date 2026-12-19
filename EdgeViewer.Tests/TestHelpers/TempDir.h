@@ -34,14 +34,10 @@ public:
     const std::filesystem::path& path() const { return mPath; }
 private:
     static std::filesystem::path longPath(const std::filesystem::path& p) {
-#ifdef _WIN32
         const std::wstring s = p.wstring();
         if (s.rfind(L"\\\\", 0) == 0)
             return s.rfind(L"\\\\?\\", 0) == 0 ? p : std::filesystem::path(L"\\\\?\\UNC\\" + s.substr(2));
         return std::filesystem::path(L"\\\\?\\" + s);
-#else
-        return p;
-#endif
     }
     std::filesystem::path mPath;
 };

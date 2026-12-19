@@ -8,10 +8,9 @@
 //   - about:/data:/blob:  engine-internal pages and inline payloads
 //     (NavigateToString documents, base64-embedded EML/MHT resources,
 //     script-created blob workers);
-//   - ev:/evh:            the Linux backend's custom scheme and the
-//     Windows WebView2 custom scheme, including the ev://_close and
-//     ev://_cmd JS->host bridges and the evh://local.example host-side
-//     file serving (UNC shares, ForcedHtmlExt);
+//   - evh:                the plugin's WebView2 custom scheme, the
+//     evh://local.example host-side file serving (UNC shares, long paths,
+//     ForcedHtmlExt);
 //   - http(s)://assets.example and http(s)://local.example — the fixed
 //     virtual hosts registered by ProcessorInterface::mapDomains;
 //   - http(s)://lister.example — WebView2Backend's virtual host for
@@ -52,8 +51,7 @@ bool IsLocalUri(const std::string& uri)
 	}
 
 	const auto scheme = asciiLower(uri.substr(0, colon));
-	if (scheme == "about" || scheme == "data" || scheme == "blob" ||
-	    scheme == "ev" || scheme == "evh")
+	if (scheme == "about" || scheme == "data" || scheme == "blob" || scheme == "evh")
 		return true;
 	if (scheme != "http" && scheme != "https")
 		return false;
@@ -204,12 +202,10 @@ bool IsDirectChildOf(const std::filesystem::path& dir, const std::filesystem::pa
 		std::wstring s = p.wstring();
 		for (auto& c : s)
 		{
-#ifdef _WIN32
 			if (c == L'/')
 				c = L'\\';
 			if (c >= L'A' && c <= L'Z')
 				c = static_cast<wchar_t>(c - L'A' + L'a');
-#endif
 		}
 		while (s.size() > 1 && (s.back() == L'\\' || s.back() == L'/'))
 			s.pop_back();
@@ -241,11 +237,9 @@ std::optional<std::filesystem::path> ResolveBelow(const std::filesystem::path& f
 	{
 		if (c == Char(0))
 			return std::nullopt;
-#ifdef _WIN32
 		// drive letters and NTFS streams; a legal file name character elsewhere
 		if (c == Char(':'))
 			return std::nullopt;
-#endif
 		if (c == Char('/') || c == Char('\\'))
 		{
 			if (!flush())
@@ -371,7 +365,6 @@ ShortcutTarget ClassifyShortcutUrl(const std::string& url, std::string& localPat
 	if (decoded.find('?') != std::string::npos || decoded.find('#') != std::string::npos)
 		decoded = decoded.substr(0, decoded.find_first_of("?#"));
 
-#ifdef _WIN32
 	// "/C:/x" -> "C:\x"; nothing else is a local absolute path.
 	if (decoded.size() >= 4 && decoded[0] == '/' && std::isalpha(static_cast<unsigned char>(decoded[1])) &&
 	    decoded[2] == ':' && (decoded[3] == '/' || decoded[3] == '\\'))
@@ -381,10 +374,6 @@ ShortcutTarget ClassifyShortcutUrl(const std::string& url, std::string& localPat
 	for (auto& c : decoded)
 		if (c == '/')
 			c = '\\';
-#else
-	if (decoded.empty() || decoded[0] != '/' || decoded.starts_with("//"))
-		return ShortcutTarget::Refused;
-#endif
 	localPath = decoded;
 	return ShortcutTarget::LocalFile;
 }

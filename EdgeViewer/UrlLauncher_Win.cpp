@@ -26,7 +26,7 @@ bool IsScannableWebLink(const std::wstring& link)
 		low.starts_with(L"http://") || low.starts_with(L"https://");
 
 	// The plugin's own local surface (virtual hosts serving local files,
-	// the ev:// and evh:// bridges) is never scannable: IsLocalUri is the
+	// the evh:// scheme) is never scannable: IsLocalUri is the
 	// shared OfflineMode classification of exactly those refs.
 	return webScheme && !IsLocalUri(link);
 }

@@ -3,15 +3,12 @@
 #include <string>
 
 //------------------------------------------------------------------------
-// Platform-agnostic "open a URL in the user's default web browser"
-// surface for the link context-menu actions (VirusTotal URL scan).
-// The platform-specific backing lives in UrlLauncher_Win.cpp / 
-// UrlLauncher_Linux.cpp, mirroring how Platform.{h,_Win,_Linux}.cpp
-// split the filesystem helpers.
+// "Open a URL in the user's default web browser" for the link
+// context-menu actions (VirusTotal URL scan), in UrlLauncher_Win.cpp.
 //
 // Only web links (http/https) are ever handed to an external service;
 // the plugin's virtual-host references (local.example, assets.example,
-// lister.example, ev://, evh://) and file: refs are local and never
+// lister.example, evh://) and file: refs are local and never
 // scannable. The local-vs-web classification is shared with WebPolicy.
 bool IsScannableWebLink(const std::wstring& link);
 

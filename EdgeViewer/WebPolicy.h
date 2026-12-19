@@ -3,11 +3,9 @@
 #include <string>
 
 //------------------------------------------------------------------------
-// Shared URI-classification policy for [WebView] OfflineMode. Both
-// backends (WebView2 on Windows, Qt Web Engine on Linux) call IsLocalUri
-// to decide whether a request may proceed while offline mode is active,
-// so the two platforms block identically by construction. Malformed URIs
-// fail closed (classified non-local).
+// URI classification for [WebView] OfflineMode: whether a request may
+// proceed while offline mode is active. Malformed URIs fail closed
+// (classified non-local).
 bool IsLocalUri(const std::wstring& uri);
 bool IsLocalUri(const std::string& uri);
 //------------------------------------------------------------------------
@@ -17,7 +15,7 @@ bool IsLocalUri(const std::string& uri);
 #include <string_view>
 
 //------------------------------------------------------------------------
-// JS->host bridge policy, shared by both backends.
+// JS->host bridge policy.
 //
 // Every document can post messages to the host: the plugin's own loader
 // pages, but also the HTML file being viewed and anything a document
@@ -47,8 +45,7 @@ std::optional<unsigned> RequiredHostGrant(std::wstring_view command);
 // (about:blank, data:) or an oversized loader on lister.example.
 bool IsLoaderDocumentUri(std::wstring_view sourceUri);
 
-// The grant half of the check, for a backend that cannot tell which
-// document sent a message (the Qt Web Engine ev://_cmd bridge).
+// The grant half of IsHostCommandAllowed.
 bool IsHostCommandGranted(std::wstring_view command, unsigned granted);
 // Grant and sender: what the WebView2 bridge checks.
 bool IsHostCommandAllowed(std::wstring_view command, std::wstring_view sourceUri, unsigned granted);
@@ -80,7 +77,7 @@ bool IsDirectChildOf(const std::filesystem::path& dir, const std::filesystem::pa
 // never contain "..".
 std::optional<std::filesystem::path> ResolveBelowFolder(const std::filesystem::path& folder,
                                                         const std::wstring& relative);
-// The same for a narrow (on Linux: UTF-8, used byte for byte) path.
+// The same for a narrow path.
 std::optional<std::filesystem::path> ResolveBelowFolder(const std::filesystem::path& folder,
                                                         const std::string& relative);
 //------------------------------------------------------------------------
@@ -91,7 +88,7 @@ std::optional<std::filesystem::path> ResolveBelowFolder(const std::filesystem::p
 //------------------------------------------------------------------------
 // Escaping for text the host splices into loader templates. File and
 // folder names come from the disk and can contain any of & < > " ' `
-// (all legal on Linux, most of them on Windows and on SMB shares).
+// (most of them legal on Windows, all of them on SMB shares).
 
 // For HTML text and double- or single-quoted attribute values.
 std::wstring HtmlEscape(std::wstring_view text);

@@ -47,7 +47,6 @@ void DisableBrowserHotkeys(const wil::com_ptr<ICoreWebView2>& webview)
 // (SetVirtualHostNameToFolderMapping bypasses it), so local documents and
 // assets keep loading; the IsLocalUri host checks are kept anyway so the
 // classification stays correct if a runtime ever starts reporting them.
-// Classification itself is shared with the Linux backend via WebPolicy.
 void InstallOfflineMode(const wil::com_ptr<ICoreWebView2>& webview)
 {
 	if (!to_int(GlobalSettings()["WebView"]["OfflineMode"]))
@@ -655,8 +654,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 	// Register the private "evh://" custom scheme used to serve ForcedHtmlExt
 	// files (.xml/.xhtml) in place as text/html via WebResourceRequested (the
 	// local.example virtual host would serve them with their raw MIME and,
-	// unlike a custom scheme, never fires WebResourceRequested). Windows-only
-	// route; Linux reaches the same goal through the ev:// handler.
+	// unlike a custom scheme, never fires WebResourceRequested).
 	auto schemeReg = Make<CoreWebView2CustomSchemeRegistration>(L"evh");
 	schemeReg->put_HasAuthorityComponent(TRUE);
 	schemeReg->put_TreatAsSecure(TRUE);
@@ -808,7 +806,6 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 } // namespace
 
 //------------------------------------------------------------------------
-#ifdef _WIN32
 HRESULT CreateWebView(void* parentWindow,
                        const std::wstring& fileToLoad,
                        const ProcessorInterface* processor)
@@ -820,5 +817,4 @@ HRESULT CreateWebView(void* parentWindow,
 	std::scoped_lock lock(g_viewCreateLock);
 	return QueueConfigureWebView2(hWnd, fileToLoad, processor);
 }
-#endif
 //------------------------------------------------------------------------

@@ -5,18 +5,15 @@
 #include <vector>
 
 //------------------------------------------------------------------------
-// CharsetOverride - shared, platform-agnostic byte-decode helper for the
-// host-side HTML charset override. A pure function over a raw byte stream,
-// so it builds and unit-tests without WebView2 or Qt Web Engine. Only the
-// Windows backend's override path calls in (the Qt backend decodes with
-// Qt-internal converters); dragging an encoding from the shared
-// EncodingList is done by the caller, never here. The old byte-mapping
+// CharsetOverride - byte-decode helper for the host-side HTML charset
+// override. A pure function over a raw byte stream, so it builds and
+// unit-tests without WebView2. Picking an encoding from EncodingList is
+// done by the caller, never here. The old byte-mapping
 // helpers (BytesToLatin1 / SpliceCharsetAndBase) were removed: they
 // corrupted non-ASCII byte streams and are superseded by a real
 // Navigate()-based render for the default/auto-detect paths.
 namespace CharsetOverride
 {
-#ifdef _WIN32
 // Decode `raw` bytes using the legacy code page named by `tag` (an
 // EncodingList label such as "windows-1251", "koi8-r") into a real
 // Unicode std::wstring via MultiByteToWideChar. Returns false when the
@@ -30,6 +27,5 @@ namespace CharsetOverride
 bool TranscodeBytes(const std::wstring& tag,
                     const std::vector<uint8_t>& raw,
                     std::wstring& outUnicode);
-#endif
 }
 //------------------------------------------------------------------------

@@ -104,10 +104,8 @@ WebView2Backend::WebView2Backend(wil::com_ptr<ICoreWebView2Controller> controlle
 // WebView2's ICoreWebView2::NavigateToString caps the htmlContent string
 // at 2 MB (landing on about:blank beyond it). The pre-fetch processors
 // inline the file as base64 (~4/3 the raw size), so documents past
-// ~1.5 MB exceed the cap. Qt Web Engine's setHtml has no such 2 MB
-// string limit, so this workaround is Windows-only: for oversized HTML,
-// write it to a temp file, map a virtual host to that folder, and Navigate
-// to it. The per-view mapping is independent of any other lister window.
+// ~1.5 MB exceed the cap. For oversized HTML, write it to a temp file,
+// map a virtual host to that folder, and Navigate to it. The per-view mapping is independent of any other lister window.
 void WebView2Backend::NavigateToString(const std::wstring& html,
                                        const std::string& baseUri)
 {
@@ -416,8 +414,8 @@ void WebView2Backend::SetRawFileBytes(const std::vector<uint8_t>& bytes)
 	m_autoAlreadyApplied = false;
 
 	// Expose the pristine bytes to the page (charset-autodetect glue reads
-	// window.__evRawFileBytesB64 to run the statistical detector). Mirror the
-	// Linux mechanism. Inlined as a base64 string literal (safe charset).
+	// window.__evRawFileBytesB64 to run the statistical detector), inlined
+	// as a base64 string literal (safe charset).
 	if (!bytes.empty())
 	{
 		static constexpr char kAlphabet[] =
@@ -489,8 +487,7 @@ void WebView2Backend::ApplyCharsetOverride(const std::wstring& tag)
 	// A pick via the Encoding menu is a USER choice: auto-detection must
 	// not re-fire for this view, and the "Auto-detect (X)" hint clears.
 	// EXCEPTION: empty tag = the user explicitly chose "Auto-detect" to
-	// re-enable auto-detection, so reset the latches and let it re-fire
-	// (mirrors the Linux QtWebEngineBackend::ApplyCharsetOverride).
+	// re-enable auto-detection, so reset the latches and let it re-fire.
 	if (tag.empty())
 	{
 		m_userPicked = false;

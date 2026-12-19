@@ -113,17 +113,15 @@ const customRenderer = {
 
 const _mdNav = { stack: [], pos: -1 };
 
-// XHR-based fetch: Qt Web Engine's fetch() cannot reach custom schemes (the
-// fetch allowlist ignores registerScheme) but XMLHttpRequest works for ev://
-// on Linux and http://local.example on Windows (WebView2). Used for
-// in-viewer cross-file navigation.
+// XHR-based fetch of http://local.example files, for in-viewer cross-file
+// navigation.
 //
 // Page-requested host file read (issue #86, Option B): on Windows network
 // shares the loader is served through evh://, which XHR cannot reach from
 // the opaque NavigateToString origin. For evh: URLs the host reads the file
 // (postMessage CMD_READFILE, same mapping + containment as the scheme
-// handler) and replies via window.__evHostReadDone. Linux (ev://) and local
-// files (http://local.example) keep the XHR path above.
+// handler) and replies via window.__evHostReadDone. Local files
+// (http://local.example) keep the XHR path.
 let _mdReadSeq = 0;
 const _mdReadPending = new Map();
 

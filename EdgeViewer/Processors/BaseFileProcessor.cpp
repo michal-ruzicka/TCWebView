@@ -93,12 +93,9 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	// Rewrite the loader's local.example references to the host-side evh:// scheme,
 	// whose WebResourceRequested handler reads every file in the plugin process, so
 	// relative images/CSS and in-viewer cross-file navigation resolve against the
-	// REAL share directory (issue #77). Linux needs no rewrite (ev:// serves all
-	// files host-side and WebEngine gets http:// rewritten in NavigateToString).
-#ifdef _WIN32
+	// REAL share directory (issue #77).
 	if (NeedsHostSideServing(mPath))
 		loader = ReplaceAll(loader, L"http://local.example", L"evh://local.example");
-#endif
 
 	webView.NavigateToString(loader);
 

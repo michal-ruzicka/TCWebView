@@ -5,8 +5,7 @@
 
 //------------------------------------------------------------------------
 // EncodingList - single source of truth for the manual-encoding context
-// menu (issue #66), shared by both backends so Windows and Linux always
-// offer identical entries (spec D5 parity).
+// menu (issue #66).
 //
 // Each entry pairs a display label with a TextDecoder tag. An empty tag
 // marks the "Auto-detect" entry, which resets to engine sniffing

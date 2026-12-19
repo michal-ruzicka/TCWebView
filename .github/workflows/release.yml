@@ -77,90 +77,23 @@ jobs:
           name: windows-binaries
           path: dist/release/
 
-  # ── Linux (GitHub-hosted ubuntu) ─────────────────────────────────
-  # The source deliberately keeps a Qt 6.4 API floor (see AGENTS.md),
-  # so the Linux artifact is built twice:
-  #  * build-linux-qt64 — against ubuntu-24.04's apt Qt 6.4.2. This is
-  #    the shipped drop-in binary: it loads inside Double Commander on
-  #    any Qt >= 6.4 at runtime (Debian 12 / Ubuntu 24.04 and newer).
-  #    It is also the only place the `#if QT_VERSION < 6.x` code paths
-  #    get compiled, so it must not be dropped.
-  #  * build-linux-qt68 — against the official Qt 6.8 LTS via aqtinstall.
-  #    Keeps compiling the `#if QT_VERSION >= 6.8` branches (e.g.
   #    QWebEnginePage::zoomFactorChanged) that newer dev machines (Qt 6.11)
   #    exercise; useful for users whose DC runs on Qt >= 6.8.
   # The configure-time mINI HTTPS fetch (`CMakeLists.txt`
   # `file(DOWNLOAD)`, TLS_VERIFY ON) needs a CA bundle; the runner has
   # ca-certificates preinstalled.
-  build-linux-qt64:
-    runs-on: ubuntu-24.04
-    steps:
       - uses: actions/checkout@v4
-
-      - name: Install build dependencies (Qt 6.4.2 from apt)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential ninja-build cmake pkg-config \
-            libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 \
-            qt6-base-dev qt6-5compat-dev qt6-webengine-dev
-
-      - name: Build release
-        run: |
-          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
-          cmake --build build -j
-
-      - name: Package
-        run: |
-          mkdir -p dist/linux-release
           cp build/EdgeViewer.wlx64 dist/linux-release/
           cp -r Resources/assets dist/linux-release/
-          cp Resources/edgeviewer.ini dist/linux-release/edgeviewer.ini.sample
-
       - uses: actions/upload-artifact@v4
-        with:
-          name: linux-binaries-qt64
-          path: dist/linux-release/
-
-  build-linux-qt68:
-    runs-on: ubuntu-24.04
-    steps:
       - uses: actions/checkout@v4
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential ninja-build cmake pkg-config \
-            libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0
-
-      - name: Install Qt 6.8.3 (linux desktop)
-        run: |
           pip install aqtinstall
-          python -m aqt install-qt linux desktop 6.8.3 linux_gcc_64 \
-            -m qtwebengine qtwebchannel qtpositioning qt5compat -O "$HOME/Qt"
-
-      - name: Build release
-        run: |
-          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/gcc_64"
-          cmake --build build -j
-
-      - name: Package
-        run: |
-          mkdir -p dist/linux-release
           cp build/EdgeViewer.wlx64 dist/linux-release/
           cp -r Resources/assets dist/linux-release/
-          cp Resources/edgeviewer.ini dist/linux-release/edgeviewer.ini.sample
-
       - uses: actions/upload-artifact@v4
-        with:
-          name: linux-binaries-qt68
-          path: dist/linux-release/
-
   # ── Create GitHub Release ────────────────────────────────────────
   release:
-    needs: [build-windows, build-linux-qt64, build-linux-qt68]
+    needs: [build-windows]
     runs-on: ubuntu-latest
     steps:
       # Need full history + tags to diff commits between the previous and

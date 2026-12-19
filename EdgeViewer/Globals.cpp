@@ -6,21 +6,14 @@
 #include <sstream>
 #include <format>
 #include <algorithm>
-#ifndef _WIN32
-#include <codecvt>
-#include <locale>
-#endif
 
 std::map<void*, std::shared_ptr<IWebView>> gs_Views;
-#ifdef _WIN32
 HINSTANCE gs_PluginInstance;
-#endif
 bool gs_IsDarkMode;
 std::map<const ProcessorInterface*, double> gs_ZoomFactor;
 std::vector<std::wstring> gs_tempFiles;
 std::map<void*, bool> gs_QuickView;
 //------------------------------------------------------------------------
-#ifdef _WIN32
 // wchar_t is a UTF-16 code unit here. std::codecvt_utf8<wchar_t> treats it
 // as UCS-2: a character outside the BMP (an emoji in a file name or an
 // ini value) became two invalid 3-byte sequences one way and a
@@ -48,22 +41,6 @@ std::wstring to_utf16(const std::string& in)
 		MultiByteToWideChar(CP_UTF8, 0, in.data(), static_cast<int>(in.size()), out.data(), n);
 	return out;
 }
-#else
-// wchar_t holds whole code points (UTF-32) here, which codecvt_utf8
-// converts correctly. <codecvt> is deprecated but has no standard
-// replacement yet.
-std::string to_utf8(const std::wstring& in)
-{
-	std::wstring_convert<std::codecvt_utf8<wchar_t>> conv;
-	return conv.to_bytes(in);
-}
-//------------------------------------------------------------------------
-std::wstring to_utf16(const std::string& in)
-{
-	std::wstring_convert<std::codecvt_utf8<wchar_t>> conv;
-	return conv.from_bytes(in);
-}
-#endif
 //------------------------------------------------------------------------
 int to_int(const std::string& in)
 {
@@ -304,7 +281,6 @@ std::string ZoneIdentifierInternet()
 //------------------------------------------------------------------------
 bool MarkAsFromInternet(const fs::path& path)
 {
-#ifdef _WIN32
 	fs::path stream = ForFileApi(path);
 	stream += L":Zone.Identifier";
 	std::ofstream zone(stream, std::ios::binary | std::ios::trunc);
@@ -312,10 +288,6 @@ bool MarkAsFromInternet(const fs::path& path)
 		return false;
 	zone << ZoneIdentifierInternet();
 	return zone.good();
-#else
-	(void)path;
-	return true;
-#endif
 }
 //------------------------------------------------------------------------
 // Write `bytes` to `<folder>/<filename>`, sanitizing the name first.

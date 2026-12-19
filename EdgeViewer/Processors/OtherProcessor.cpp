@@ -25,15 +25,11 @@ void OtherProcessor::OpenIn(IWebView& webView) const
 	// Network shares cannot be served through the local.example virtual host
 	// (local folders only); route them through the host-side evh:// scheme
 	// whose WebResourceRequested handler reads the share in the plugin process
-	// (issue #77). Linux needs no special case -- ev:// always reads host-side.
+	// (issue #77).
 	auto urlNoHost = rootUrlPath(mPath, root);
 
-#ifdef _WIN32
 	const std::wstring scheme = NeedsHostSideServing(mPath)
 		? L"evh://local.example/" : L"http://local.example/";
-#else
-	const std::wstring scheme = L"http://local.example/";
-#endif
 	auto urlFull = std::format(L"{}{}", scheme, to_utf16(urlNoHost));
 	webView.Navigate(urlFull.c_str());
 }

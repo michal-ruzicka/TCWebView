@@ -6,10 +6,8 @@
 #include <string>
 #include <regex>
 
-#ifdef _WIN32
 #include <windows.h>
 #include <gdiplus.h>
-#endif
 
 // Directory:
 // Preview thumbnails (generate HTML with thumbnails, then navigate to it)
@@ -31,7 +29,6 @@ private:
 
 	std::wstring genBody(const std::filesystem::path& path) const;
 
-#ifdef _WIN32
 	// GDI+/shell thumbnail generation lives in DirProcessor_Win.cpp.
 	mutable ULONG_PTR mGdiplusToken;
 	mutable CLSID mPngClsid;
@@ -40,6 +37,5 @@ private:
 	std::wstring genDirThumbnail(const std::filesystem::path& folderPath, int thumbSize) const;
 	static int getEncoderClsid(const WCHAR* format, CLSID* pClsid);
 	static std::wstring toBase64(const BYTE* data, DWORD dataSize);
-#endif
 };
 //------------------------------------------------------------------------

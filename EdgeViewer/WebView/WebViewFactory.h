@@ -1,21 +1,11 @@
 #pragma once
 
-// The factory is Windows-only (Decision 4): on Windows DllMain.cpp uses
-// CreateWebView() to queue WebView2 init; on Linux EdgeLister_Linux.cpp
-// constructs the WebKitBackend directly and there is no factory step, so
-// this header compiles to nothing there.
-#ifdef _WIN32
-
-#include <windows.h>  // for HRESULT on Windows
+#include <windows.h>  // HRESULT
 #include <string>
 
 class ProcessorInterface;
 
 //------------------------------------------------------------------------
-// Platform abstraction. On Windows returns a WebView2Backend; on Linux
-// returns a WebKitBackend. The factory is the only source-tree place
-// where the choice is made (Decision 4).
-//
 // The factory queues creation; it does NOT return a fully-populated
 // IWebView*. WebView2's CreateCoreWebView2EnvironmentWithOptions is
 // asynchronous: the synchronous return value only indicates whether
@@ -36,4 +26,3 @@ HRESULT CreateWebView(void* parentWindow,
                       const ProcessorInterface* processor);
 //------------------------------------------------------------------------
 
-#endif // _WIN32

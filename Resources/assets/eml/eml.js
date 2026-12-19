@@ -29,8 +29,8 @@
     return btoa(bin);
   }
 
-  // URL-safe base64 for the save message so it survives the Linux
-  // ev://_cmd URL transport without percent-encoded inflation.
+  // URL-safe base64 for the save messages: the host's decoder takes this
+  // alphabet.
   function bytesToUrlSafeBase64(bytes) {
     return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_');
   }

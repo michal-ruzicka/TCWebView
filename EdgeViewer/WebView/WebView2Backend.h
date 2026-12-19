@@ -47,10 +47,8 @@ public:
 	// window.__evHostReadDone(<id>, '<base64>' | null).
 	void ServeHostFileRead(const std::wstring& reqId, const std::wstring& url) override;
 
-	// Windows-only accessors used by the EdgeLister WndProc for resize/focus.
-	// Not part of the IWebView contract.
+	// For the EdgeLister WndProc (resize, focus); not part of IWebView.
 	wil::com_ptr<ICoreWebView2Controller> GetController() const { return mController; }
-	wil::com_ptr<ICoreWebView2> GetWebView() const { return mWebView; }
 
 private:
 	// Installs the evh:// WebResourceRequested handler that serves a

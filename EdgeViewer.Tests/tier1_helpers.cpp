@@ -119,7 +119,6 @@ TEST_CASE("SaveAttachmentToFolder never replaces a file and marks the copy", "[t
     std::getline(keep, text);
     REQUIRE(text == "existing");
 
-#ifdef _WIN32
     std::filesystem::path stream = *saved;
     stream += L":Zone.Identifier";
     std::ifstream zone(stream, std::ios::binary);
@@ -128,7 +127,6 @@ TEST_CASE("SaveAttachmentToFolder never replaces a file and marks the copy", "[t
         std::string content((std::istreambuf_iterator<char>(zone)), std::istreambuf_iterator<char>());
         REQUIRE(content == ZoneIdentifierInternet());
     }
-#endif
 }
 
 TEST_CASE("SanitizeAttachmentName never names a device or a stream", "[t1]") {

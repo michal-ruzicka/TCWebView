@@ -25,11 +25,8 @@
         ? Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)))
         : evFetch("http://local.example/__RST_FILENAME__");
 
-      // evFetch: XHR-based fetch. Qt Web Engine's fetch() API cannot reach
-      // custom schemes (Chromium's fetch allowlist ignores registerScheme, so
-      // the scheme handler is never invoked), while XMLHttpRequest works for
-      // ev:// on Linux and http://local.example on Windows (WebView2
-      // WebResourceRequested). Used for in-viewer cross-file navigation.
+      // evFetch: XHR-based fetch of http://local.example files (WebView2
+      // WebResourceRequested), for in-viewer cross-file navigation.
       //
       // Page-requested host file read (issue #86, Option B): on Windows
       // network shares the loader is served through evh://, which XHR

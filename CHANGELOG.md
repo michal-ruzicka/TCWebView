@@ -105,6 +105,11 @@ detect string, so the file types listed are the current ones.
   written. A target the viewer does not open (another scheme, a network
   path) gets the same page.
 
+- **An open view follows Total Commander's dark mode.** Switching between
+  dark and normal mode exchanges the view's stylesheets at once; before,
+  the view kept its colours until the lister was closed and opened again
+  (Ctrl+R reloaded the same colours). The file is not read again.
+
 - **ICO, SVG and WebP files open in TCWebView**, other images stay in Total
   Commander's own viewer. Total Commander showed every image it claims
   (PNG, JPG, ICO, ...) in its own viewer and never asked the plugin, so

@@ -20,6 +20,9 @@ public:
 	virtual void AddScriptToExecuteOnDocumentCreated(const std::wstring& js) = 0;
 	virtual void RegisterVirtualHost(const std::wstring& host, const std::filesystem::path& folder) = 0;
 	virtual void Print() { ExecuteScript(L"window.print();"); }
+	// The colour scheme pages see (prefers-color-scheme), set when Total
+	// Commander switches between dark and normal mode. Default no-op.
+	virtual void SetPreferredDarkMode(bool) {}
 	virtual void Close() = 0;
 
 	// The HTML file's raw bytes: kept for the host-side re-decode

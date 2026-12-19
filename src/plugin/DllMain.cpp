@@ -62,6 +62,18 @@ static IWebView* FindBackend(void* ListWin)
 //------------------------------------------------------------------------
 // TOTAL COMMANDER FUNCTIONS
 //------------------------------------------------------------------------
+// The processor of the file each lister window shows and whether it is
+// shown in dark mode: when Total Commander switches between dark and
+// normal mode, ListSendCommand exchanges the page's stylesheets for the
+// processor's other ones. Per window: TC tells each lister in turn, and
+// gs_IsDarkMode changes with the first one.
+struct ListerView
+{
+	const ProcessorInterface* processor = nullptr;
+	bool dark = false;
+};
+static std::map<HWND, ListerView> gs_ListerViews;
+//------------------------------------------------------------------------
 // The processor for a file Total Commander loads. The sample ini's
 // extensions count only when the user picked the plugin by hand
 // (lcp_forceshow) and their own TCWebView.ini gives the file to no
@@ -130,6 +142,7 @@ HWND __stdcall ListLoadW(HWND ParentWin, const wchar_t* FileToLoad, int ShowFlag
 		return nullptr;
 	}
 
+	gs_ListerViews[hWnd] = { processor, gs_IsDarkMode };
 	return hWnd;
 }
 //------------------------------------------------------------------------
@@ -150,7 +163,8 @@ int __stdcall ListLoadNextW(HWND ParentWin, HWND ListWin, const wchar_t* FileToL
 		return LISTPLUGIN_ERROR;
 
 	bool usedSample = false;
-	if (!FindForLoad(FileToLoad, ShowFlags, usedSample))
+	const ProcessorInterface* processor = FindForLoad(FileToLoad, ShowFlags, usedSample);
+	if (!processor)
 		return LISTPLUGIN_ERROR;
 	// The navigation below picks the processor again.
 	ForceShowScope force(usedSample);
@@ -158,8 +172,14 @@ int __stdcall ListLoadNextW(HWND ParentWin, HWND ListWin, const wchar_t* FileToL
 	gs_IsDarkMode = ShowFlags & lcp_darkmode;
 	gs_WrapText = ShowFlags & lcp_wraptext;
 	gs_QuickView[ListWin] = ParentWin != nullptr && (GetWindowLong(ParentWin, GWL_STYLE) & WS_CHILD) != 0;
+	gs_ListerViews[ListWin] = { processor, gs_IsDarkMode };
 	if (IWebView* webView = FindBackend(ListWin))
+	{
+		// The next file is built for ShowFlags' mode; pages that follow the
+		// colour scheme (HTML's [HTML] CSS / CSSDark) must agree with it.
+		webView->SetPreferredDarkMode(gs_IsDarkMode);
 		return Navigator(*webView).Open(FileToLoad) ? LISTPLUGIN_OK : LISTPLUGIN_ERROR;
+	}
 	// Falls through silently if the lister has been closed — TC may
 	// re-invoke ListLoadNextW after ListCloseWindow during teardown.
 	return LISTPLUGIN_OK;
@@ -180,6 +200,7 @@ void __stdcall ListCloseWindow(HWND ListWin)
 		gs_Views.erase(ListWin);
 	}
 	gs_QuickView.erase(ListWin);
+	gs_ListerViews.erase(ListWin);
 	PostMessage(ListWin, WM_CLOSE, 0, 0);
 }
 //------------------------------------------------------------------------
@@ -270,14 +291,37 @@ void __stdcall ListSetDefaultParams(ListDefaultParamStruct* dps)
 //------------------------------------------------------------------------
 int __stdcall ListSendCommand(HWND ListWin, int Command, int Parameter)
 {
-	return 0;
+	// lc_newparams (2): Total Commander's parameters changed; since TC 9.50
+	// also when it switches between dark and normal mode (lcp_darkmode set
+	// or cleared). The page keeps its content: the file is not read again
+	// (it may have changed or gone since); only the colour scheme pages
+	// see and the stylesheets the processor links for each mode change.
+	// A page reload (Ctrl+R) would rebuild the old colours.
 	// "Wrap text" (lcp_wraptext, Lister's W key or Options menu) is passed
 	// to the page, which wraps long lines in the data viewer and ignores
 	// it elsewhere; unchanged, it changes nothing.
+	constexpr int lc_newparams = 2;
+	if (Command != lc_newparams)
+		return LISTPLUGIN_ERROR;
 	gs_WrapText = (Parameter & lcp_wraptext) != 0;
 	if (IWebView* webView = FindBackend(ListWin))
 		webView->ExecuteScript(gs_WrapText ? L"window.__evSetWrap && window.__evSetWrap(true);"
 		                                   : L"window.__evSetWrap && window.__evSetWrap(false);");
+	const bool dark = (Parameter & lcp_darkmode) != 0;
+	gs_IsDarkMode = dark;
+	const auto view = gs_ListerViews.find(ListWin);
+	if (view == gs_ListerViews.end() || view->second.dark == dark)
+		return LISTPLUGIN_OK;
+	// Recorded first: a view still being created builds its page from
+	// gs_IsDarkMode, so it shows this mode too, and the next switch back
+	// must not be taken for no change.
+	view->second.dark = dark;
+	IWebView* webView = FindBackend(ListWin);
+	if (!webView)
+		return LISTPLUGIN_OK;
+	webView->SetPreferredDarkMode(dark);
+	webView->ExecuteScript(BuildThemeSwapScript(view->second.processor->themeStylesheets(), dark));
+	return LISTPLUGIN_OK;
 }
 //------------------------------------------------------------------------
 

@@ -447,6 +447,16 @@ void WebView2Backend::SetHtmlBaseHref(const std::string& baseHref)
 	m_baseUri = baseHref;
 }
 //------------------------------------------------------------------------
+void WebView2Backend::SetPreferredDarkMode(bool dark)
+{
+	// The profile is shared by every view of the process, as is the mode.
+	auto wv13 = mWebView.try_query<ICoreWebView2_13>();
+	wil::com_ptr<ICoreWebView2Profile> profile;
+	if (wv13 && SUCCEEDED(wv13->get_Profile(&profile)) && profile)
+		profile->put_PreferredColorScheme(dark ? COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK
+		                                       : COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT);
+}
+//------------------------------------------------------------------------
 void WebView2Backend::SetCurrentFileDirectory(const std::filesystem::path& path)
 {
 	// Retain the opened file's directory so the EML attachment save flow

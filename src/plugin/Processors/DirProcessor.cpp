@@ -135,3 +135,13 @@ std::wstring DirProcessor::genBody(const std::filesystem::path& path) const
 	return ss.str();
 }
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+std::vector<ProcessorInterface::WStrPair> DirProcessor::themeStylesheets() const
+{
+	// As OpenIn links it: [Directory] CSS / CSSDark.
+	const auto& dirIni = GlobalSettings().get("Directory");
+	const std::wstring dir = L"http://assets.example/dirviewer/";
+	return { { dir + to_utf16(dirIni.get("CSS")), dir + to_utf16(dirIni.get("CSSDark")) } };
+}
+//------------------------------------------------------------------------

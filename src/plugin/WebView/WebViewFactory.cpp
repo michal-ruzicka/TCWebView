@@ -7,6 +7,7 @@
 #include "EncodingList.h"
 #include "UrlLauncher.h"
 #include "Processors/ProcessorInterface.h"
+#include "Processors/HtmlProcessor.h"
 
 #include <windows.h>
 #include <webview2.h>
@@ -127,9 +128,12 @@ void InstallOfflineMode(const wil::com_ptr<ICoreWebView2>& webview)
 
 void AddApplyStyleScript(const wil::com_ptr<ICoreWebView2>& webview)
 {
-	const auto& htmlIni = GlobalSettings().get("HTML");
-	const auto cssFile = gs_IsDarkMode ? htmlIni.get("CSSDark") : htmlIni.get("CSS");
-	const auto cssUrl = L"http://assets.example/html/" + to_utf16(cssFile);
+	// Registered once per view, so the mode is read when each document is
+	// created: the profile's colour scheme follows Total Commander's dark
+	// mode (SetPreferredDarkMode), and a page opened after a switch (next
+	// file, a link) gets that mode's stylesheet. Same files as
+	// HtmlProcessor::themeStylesheets.
+	const auto sheets = HtmlProcessor::htmlStylesheets();
 
 	webview->AddScriptToExecuteOnDocumentCreated(std::format(LR"(
 							window.addEventListener('DOMContentLoaded', () => {{
@@ -143,9 +147,9 @@ void AddApplyStyleScript(const wil::com_ptr<ICoreWebView2>& webview)
 							const link = document.createElement('link');
 							link.id = 'ev-html-style-link';
 							link.rel = 'stylesheet';
-							link.href = '{0}';
+							link.href = window.matchMedia('(prefers-color-scheme: dark)').matches ? {1} : {0};
 							(document.head || document.documentElement).appendChild(link);}}
-							}});)", cssUrl).c_str(), nullptr);
+							}});)", JsStringLiteral(sheets.first), JsStringLiteral(sheets.second)).c_str(), nullptr);
 }
 
 // Manual encoding selection (EdgeViewer issue #66): extends the engine's BUILT-IN

@@ -31,6 +31,7 @@ class BaseFileProcessor : public ProcessorInterface
 public:
 	bool InitPath(const std::filesystem::path& path) override;
 	void OpenIn(IWebView& webView) const override;
+	std::vector<WStrPair> themeStylesheets() const override;
 
 protected:
 	std::filesystem::path mPath;

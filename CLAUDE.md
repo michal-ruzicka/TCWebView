@@ -135,6 +135,10 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   TC's faster viewer). TC reads the
   string only when the plugin is added (`[ListerPlugins] <n>_detect`),
   so a change reaches users only after re-adding it.
+- Dark mode switches of an open view (`ListSendCommand`, `lc_newparams`)
+  exchange stylesheets (`themeStylesheets`, `BuildThemeSwapScript`); they
+  never reopen the file, which may have changed or gone (the user's
+  rule). A processor that links new theme-dependent CSS must list it.
 - The data viewer (`assets/data/pretty.js`) must never change what a
   file says: JSON is re-indented token by token, not parsed and
   re-serialised. Output is cut into chunks laid out lazily; one big

@@ -567,6 +567,25 @@ bool SvgHasIntrinsicSize(const std::string& head)
 	return std::regex_search(tag, sized);
 }
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+std::wstring BuildThemeSwapScript(const std::vector<std::pair<std::wstring, std::wstring>>& sheets, bool dark)
+{
+	std::wstring list;
+	for (const auto& [light, darkSheet] : sheets)
+		list += (list.empty() ? L"" : L",") + (L"[" + JsStringLiteral(light) + L"," + JsStringLiteral(darkSheet) + L"]");
+	return L"(() => {"
+	       L"const dark = " + std::wstring(dark ? L"true" : L"false") + L";"
+	       L"const sheets = [" + list + L"];"
+	       L"const norm = u => { try { return new URL(u, document.baseURI).href; } catch (e) { return u; } };"
+	       L"for (const link of document.querySelectorAll('link[rel~=\"stylesheet\"]'))"
+	       L" for (const [light, darkSheet] of sheets)"
+	       L"  if (norm(link.href) === norm(dark ? light : darkSheet)) { link.href = dark ? darkSheet : light; break; }"
+	       L"window.__IS_DARK__ = dark;"
+	       L"document.dispatchEvent(new CustomEvent('ev-theme', { detail: { dark } }));"
+	       L"})();";
+}
+//------------------------------------------------------------------------
 bool IsReservedDeviceName(std::wstring_view name)
 {
 	std::wstring_view base = name.substr(0, name.find(L'.'));

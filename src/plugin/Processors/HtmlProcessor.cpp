@@ -119,3 +119,21 @@ void HtmlProcessor::OpenIn(IWebView& webView) const
 }
 
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+std::vector<ProcessorInterface::WStrPair> HtmlProcessor::themeStylesheets() const
+{
+	return { htmlStylesheets() };
+}
+//------------------------------------------------------------------------
+ProcessorInterface::WStrPair HtmlProcessor::htmlStylesheets()
+{
+	const auto& htmlIni = GlobalSettings().get("HTML");
+	const auto light = htmlIni.get("CSS");
+	auto dark = htmlIni.get("CSSDark");
+	if (dark.empty())
+		dark = light;
+	const std::wstring dir = L"http://assets.example/html/";
+	return { dir + to_utf16(light), dir + to_utf16(dark) };
+}
+//------------------------------------------------------------------------

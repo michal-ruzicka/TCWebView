@@ -186,9 +186,9 @@ Highlights:
 
 ## Known Limitations
 
-### Dark mode is applied when a file is opened
+- **Switching dark mode changes the styles, not the document.** changes the styles, not the document
 
-Dark mode is set at load time, so an already-open document keeps its current style until you open another file. For plain HTML pages, plugin-side dark styling is opt-in via `[HTML] CSSDark=style-dark.css` (use `none.css` to switch off custom styling).
+When Total Commander switches between dark and normal mode, an open view exchanges its stylesheets (the format's `CSS` / `CSSDark` and the code highlighting theme) without reading the file again. What a page has already drawn in colours of its own keeps them until the file is opened again: Mermaid diagrams in Markdown, the card of an internet shortcut. For plain HTML pages, plugin-side dark styling is opt-in via `[HTML] CSSDark=style-dark.css` (use `none.css` to switch off custom styling).
 
 ## Project Page and Support
 

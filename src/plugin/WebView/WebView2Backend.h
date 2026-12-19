@@ -31,6 +31,7 @@ public:
 	bool SupportsEncodingOverride() const override;
 	void SetEncodingOverrideHtml(bool isHtml) override;
 	void SetHtmlBaseHref(const std::string& baseHref) override;
+	void SetPreferredDarkMode(bool dark) override;
 	void SetCurrentFileDirectory(const std::filesystem::path& path) override;
 	std::filesystem::path GetCurrentFileDirectory() const override;
 	void ApplyCharsetOverride(const std::wstring& tag) override;

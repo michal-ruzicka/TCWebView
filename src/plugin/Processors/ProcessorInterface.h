@@ -26,6 +26,11 @@ public:
 	virtual unsigned hostCommands() const { return 0; }
 
 	using WStrPair = std::pair<std::wstring, std::wstring>;
+	// The stylesheets this processor's page links that differ between
+	// normal and dark mode, as (normal URL, dark URL): switching the mode
+	// of an open view exchanges them (BuildThemeSwapScript) without
+	// reading the file again. Default: none.
+	virtual std::vector<WStrPair> themeStylesheets() const { return {}; }
 	std::wstring replacePlaceholders(const std::wstring& tpl, const std::vector<WStrPair>& pairs) const;
 	bool isType(const std::filesystem::path& ext, const std::string& type) const;
 

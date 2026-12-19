@@ -95,6 +95,16 @@ std::wstring HtmlEscape(std::wstring_view text);
 // A complete double-quoted JavaScript string literal (quotes included)
 // that is also safe inside an inline <script> element.
 std::wstring JsStringLiteral(std::wstring_view text);
+
+#include <utility>
+#include <vector>
+// A script that switches an open page between normal and dark mode by
+// exchanging its stylesheet links: each <link rel="stylesheet"> whose URL
+// is one of `sheets`' (normal, dark) pairs for the other mode gets the
+// one for `dark`. It also sets window.__IS_DARK__ and dispatches an
+// "ev-theme" event on document ({ detail: { dark } }) for pages that
+// draw colours themselves. The document is not reloaded.
+std::wstring BuildThemeSwapScript(const std::vector<std::pair<std::wstring, std::wstring>>& sheets, bool dark);
 //------------------------------------------------------------------------
 
 #include <string>

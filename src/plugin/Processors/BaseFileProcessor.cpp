@@ -52,7 +52,8 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	}
 	const auto fileContentB64 = Base64Encode(fileBytes);
 
-	// CSS / CSSDark based on current dark-mode flag. Falls back to CSS
+	// CSS / CSSDark based on current dark-mode flag (themeStylesheets
+	// names the same files for a switch of an open view). Falls back to CSS
 	// when CSSDark is absent so pre-existing user inis (which lack the
 	// key) keep the light styling instead of an empty stylesheet link.
 	const auto& sectionIni = GlobalSettings().get(to_utf8(cssSection()));
@@ -141,5 +142,25 @@ std::wstring BaseFileProcessor::Base64Encode(const std::vector<uint8_t>& bytes)
 		out += (i + 2 < bytes.size()) ? static_cast<wchar_t>(alphabet[triplet & 0x3F])     : L'=';
 	}
 	return out;
+}
+//------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+std::vector<ProcessorInterface::WStrPair> BaseFileProcessor::themeStylesheets() const
+{
+	// The files OpenIn links for each mode: the section's CSS / CSSDark
+	// (CSS when CSSDark is missing) and the highlight.js theme.
+	const auto& sectionIni = GlobalSettings().get(to_utf8(cssSection()));
+	const auto light = sectionIni.get("CSS");
+	auto dark = sectionIni.get("CSSDark");
+	if (dark.empty())
+		dark = light;
+	const std::wstring dir = L"http://assets.example/" + loaderDirectory() + L"/";
+	const bool isAdoc = loaderDirectory() == L"asciidoctor";
+	return {
+		{ dir + to_utf16(light), dir + to_utf16(dark) },
+		{ isAdoc ? L"http://assets.example/highlight_js/default.css" : L"http://assets.example/highlight_js/github.css",
+		  L"http://assets.example/highlight_js/github-dark.css" },
+	};
 }
 //------------------------------------------------------------------------

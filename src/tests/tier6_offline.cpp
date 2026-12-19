@@ -404,6 +404,22 @@ TEST_CASE("Browser user data folder is never relative", "[t6][cleanup]")
     REQUIRE(BrowserUserDataFolder(absolute.wstring(), plugin) == absolute);
 }
 
+TEST_CASE("Theme switch script exchanges stylesheet links", "[t6][theme]")
+{
+    const std::vector<std::pair<std::wstring, std::wstring>> sheets = {
+        { L"http://assets.example/data/data.css", L"http://assets.example/data/data-dark.css" },
+        { L"http://assets.example/x/a\"b.css", L"http://assets.example/x/</script>.css" },
+    };
+    const auto toDark = BuildThemeSwapScript(sheets, true);
+    REQUIRE(toDark.find(L"const dark = true;") != std::wstring::npos);
+    REQUIRE(toDark.find(L"[\"http://assets.example/data/data.css\",\"http://assets.example/data/data-dark.css\"]") != std::wstring::npos);
+    // Names from the ini are string literals: quotes escaped, no </script>.
+    REQUIRE(toDark.find(L"a\"b.css") == std::wstring::npos);
+    REQUIRE(toDark.find(L"</script>") == std::wstring::npos);
+    REQUIRE(BuildThemeSwapScript(sheets, false).find(L"const dark = false;") != std::wstring::npos);
+    REQUIRE(BuildThemeSwapScript({}, true).find(L"const sheets = [];") != std::wstring::npos);
+}
+
 TEST_CASE("Data viewer classes for indent guides, whitespace and wrapping", "[t6][data]")
 {
     REQUIRE(DataViewClasses("", "", false) == "guides");

@@ -653,6 +653,35 @@
     return out.join('\n') + '\n';
   }
 
+  // ---- Windows INI highlighting ----------------------------------------
+  // highlight.js's "ini" grammar is TOML's: a key is [A-Za-z0-9_-] parts
+  // joined by dots, so "user@host.example=1" or "host:22:ssh=..." got
+  // only a part coloured, and numbers and on/off/yes/no were coloured
+  // anywhere inside a value ("agent-runner-on-x", "%20255%20"). In a
+  // Windows INI file a key is everything before the first "=", and a
+  // value is text: coloured as a number or a literal only as a whole,
+  // and its quoted parts as strings. ; and # start a comment only at
+  // the start of a line. TOML keeps highlight.js's grammar, which knows
+  // its typed values and multi-line strings.
+  var LANGUAGE = { ini: 'ev-ini', toml: 'ini', properties: 'properties' };
+  function iniGrammar() {
+    return {
+      name: 'INI (Windows)',
+      case_insensitive: true,
+      contains: [
+        { className: 'comment', begin: /(?<=^[ \t]*)[;#]/, end: /$/, relevance: 0 },
+        { className: 'section', begin: /(?<=^[ \t]*)\[[^\]\n]*\]/, relevance: 0 },
+        { className: 'attr', begin: /(?<=^[ \t]*)[^\s=;#\[][^=\n]*?(?=[ \t]*=)/, relevance: 0 },
+        { begin: /=/, end: /$/, relevance: 0, contains: [
+          { className: 'string', begin: /"/, end: /"|$/, relevance: 0 },
+          { className: 'number', begin: /(?<==[ \t]*)[-+]?(?:0x[0-9a-f]+|\d+(?:\.\d+)?)(?=[ \t]*$)/, relevance: 0 },
+          { className: 'literal', begin: /(?<==[ \t]*)(?:true|false|yes|no|on|off)(?=[ \t]*$)/, relevance: 0 }
+        ] }
+      ]
+    };
+  }
+  if (global.hljs && !global.hljs.getLanguage('ev-ini')) global.hljs.registerLanguage('ev-ini', iniGrammar);
+
   // ---- Detection and decoding ----------------------------------------
   function kindOf(fileName, text) {
     var ext = (/\.([^.\/\\]+)$/.exec(fileName) || [])[1];
@@ -664,6 +693,13 @@
     // report errors by line, so they are shown as written.
     if (ext === 'xsl' || ext === 'xslt' || ext === 'xsd') return 'xml-source';
     if (ext === 'diff' || ext === 'patch') return 'diff';
+    // JSON Lines: one JSON value per line, shown as written.
+    if (ext === 'jsonl' || ext === 'ndjson') return 'jsonl';
+    // INI and TOML; Java properties and .env files, key=value with #
+    // comments.
+    if (ext === 'ini') return 'ini';
+    if (ext === 'toml') return 'toml';
+    if (ext === 'properties' || ext === 'env') return 'properties';
     if (DIFF_START.test(text)) return 'diff';
     var first = (/\S/.exec(text) || [''])[0];
     if (first === '<') return 'xml';
@@ -697,6 +733,22 @@
     text = text.replace(/\r\n?/g, '\n');
     // Chunks end in a line break of their own.
     var body = text.replace(/\n$/, '');
+    if (kind === 'jsonl') {
+      // Every line is checked; the first that does not parse is named.
+      var jl = body.split('\n'), bad = 0, first = '';
+      for (var n = 0; n < jl.length; n++) {
+        if (!/\S/.test(jl[n])) continue;
+        try { JSON.parse(jl[n]); } catch (e) { if (!bad++) first = 'line ' + (n + 1) + ': ' + e.message; }
+      }
+      var v = asWritten({ language: 'json', chunks: chunk(jl), numbered: true }, text);
+      if (bad) v.error = (bad === 1 ? 'One line is' : bad + ' lines are') + ' not valid JSON; the first is ' + first;
+      return v;
+    }
+    if (kind === 'ini' || kind === 'toml' || kind === 'properties') {
+      var il = body.split('\n');
+      return asWritten({ language: LANGUAGE[kind], chunks: chunk(il), numbered: true,
+                         folds: kind === 'properties' ? undefined : sectionRanges(il) }, text);
+    }
     if (kind === 'diff') {
       // Kinds and layout are read from the whole file (a hunk may
       // straddle a chunk); each chunk carries its lines' share.
@@ -765,6 +817,23 @@
     while (stack.length) {
       var t = stack.pop();
       if (last > t) ends[t] = last;
+    }
+    return ends;
+  }
+
+  // INI and TOML: a [section] (or [[table]]) folds up to the next one,
+  // blank lines at its end excluded; within it, blocks by indentation
+  // (multi-line TOML arrays and tables).
+  function sectionRanges(lines) {
+    var ends = foldRanges(lines), start = -1, last = -1;
+    for (var i = 0; i <= lines.length; i++) {
+      var header = i < lines.length && /^\s*\[/.test(lines[i]);
+      if (header || i === lines.length) {
+        if (start >= 0 && last > start) ends[start] = last;
+        if (header) { start = i; last = i; }
+      } else if (/\S/.test(lines[i])) {
+        last = i;
+      }
     }
     return ends;
   }
@@ -987,6 +1056,7 @@
     wrap: wrap,
     unwrap: unwrap,
     foldRanges: foldRanges,
+    sectionRanges: sectionRanges,
     escText: escText,
     diffKinds: diffKinds,
     diffHtml: diffHtml,

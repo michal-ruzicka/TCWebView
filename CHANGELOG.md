@@ -91,6 +91,16 @@ detect string, so the file types listed are the current ones.
   guides stay off for diffs. Like the other data types, an existing
   `TCWebView.ini` with its own `Data` list needs `DIFF,PATCH` added.
 
+- **JSON Lines, TOML, INI, Java properties and `.env` files** (`.jsonl`,
+  `.ndjson`, `.toml`, `.ini`, `.properties`, `.env`) open in the data
+  viewer, highlighted as written with line numbers. Every JSON Lines
+  record is checked, and the first invalid one is named; INI and TOML
+  sections fold. A name that only starts with a dot, such as `.env`,
+  counts as its extension, as in Total Commander. Like the other data
+  types, an existing `TCWebView.ini` with its own `Data` list needs them
+  added; `INI` there also takes `.ini` files from Total Commander's own
+  lister.
+
 - **Blocks fold in the data viewer** (JSON, YAML, XML, XSLT, XSD): a
   click on the marker next to a line number folds the lines indented
   below it, and shows how many are hidden; another click unfolds them.
@@ -148,6 +158,14 @@ detect string, so the file types listed are the current ones.
   supported format, described in `examples/README.md`.
 
 ### Fixed
+
+- **INI keys are coloured whole.** The data viewer coloured INI files
+  with highlight.js's TOML grammar, so a key such as
+  `user@host.example=...` or `host:22:ssh=...` was coloured only in part,
+  and numbers and words like `on` or `yes` were coloured anywhere inside
+  a value (`agent-runner-on-x`, `%20255%20`). A key is now everything
+  before the first `=`, and a value is coloured as a number or a literal
+  only as a whole; quoted parts stay strings. TOML keeps its grammar.
 
 - **XML on network shares and long paths** was always rendered as HTML;
   it now follows `ForcedHtmlExt` as local files do.

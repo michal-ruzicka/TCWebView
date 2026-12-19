@@ -1,6 +1,7 @@
 #pragma once
 
 #include <mini/ini.h>
+#include <filesystem>
 #include <string>
 
 // Build the Total Commander detect string from the [Extensions] section.
@@ -12,6 +13,11 @@ std::string BuildDetectString(const mINI::INIStructure& ini);
 // default for an ini that lacks its key, so an update enables it without
 // an edit; "Data=" (empty) still turns it off.
 std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type);
+
+// The extension Total Commander gives a file: like path::extension(), but
+// a name that only starts with a dot (".env", ".gitignore") has the rest
+// of the name as its extension, where path::extension() gives none.
+std::filesystem::path ListerExtension(const std::filesystem::path& path);
 
 // Fill `dest` (buffer of `maxlen` chars, NUL-terminated) with as many whole
 // extension tokens from `str` as fit, stopping at a token boundary so no

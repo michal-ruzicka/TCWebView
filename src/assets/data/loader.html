@@ -59,6 +59,7 @@
           const name = (path || '').split('/').pop().toLowerCase();
           if (NAMED[name]) return NAMED[name];
           const ext = /\.([^.]+)$/.exec(name);
+          if (ext && ext[1] === 'ini') return 'ev-ini'; // pretty.js iniGrammar
           return ext && hljs.getLanguage(ext[1]) ? ext[1] : null;
         }
         function highlightCode(code, path) {
@@ -131,7 +132,7 @@
             c.lineTexts = c.text.replace(/\n$/, '').split('\n');
             for (const t of c.lineTexts) allLines.push(t);
           }
-          ends = evPretty.foldRanges(allLines);
+          ends = view.folds || evPretty.foldRanges(allLines);
           hiddenDepth = new Uint32Array(allLines.length);
         }
         // A gutter line: the number of line g (from 0) and its fold marker

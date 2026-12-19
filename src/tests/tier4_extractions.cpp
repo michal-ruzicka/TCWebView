@@ -60,13 +60,23 @@ TEST_CASE("BuildDetectString Dirs controls trailing empty ext", "[t4][smoke]") {
 TEST_CASE("BuildDetectString: Data defaults, missing types add nothing", "[t4][smoke]") {
     SECTION("an ini without a Data key gets the built-in data extensions") {
         auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Dirs", "0").build();
-        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"JSON\"|EXT=\"XML\"|EXT=\"YAML\"|EXT=\"YML\"|EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"XSD\"|EXT=\"DIFF\"|EXT=\"PATCH\"");
+        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"JSON\"|EXT=\"XML\"|EXT=\"YAML\"|EXT=\"YML\"|EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"XSD\"|EXT=\"DIFF\"|EXT=\"PATCH\"|EXT=\"JSONL\"|EXT=\"NDJSON\"|EXT=\"TOML\"|EXT=\"INI\"|EXT=\"PROPERTIES\"|EXT=\"ENV\"");
     }
     SECTION("an empty Data key turns the data viewer off; no empty token for directories") {
         auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Data", "")
             .with("Extensions", "Dirs", "0").build();
         REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"");
     }
+}
+
+TEST_CASE("ListerExtension: a name that only starts with a dot is its own extension", "[t4][smoke]") {
+    namespace fs = std::filesystem;
+    REQUIRE(ListerExtension(fs::path(L"C:\\x\\.env")) == fs::path(L".env"));
+    REQUIRE(ListerExtension(fs::path(L".gitignore")) == fs::path(L".gitignore"));
+    REQUIRE(ListerExtension(fs::path(L"app.env")) == fs::path(L".env"));
+    REQUIRE(ListerExtension(fs::path(L".config.json")) == fs::path(L".json"));
+    REQUIRE(ListerExtension(fs::path(L"README")).empty());
+    REQUIRE(ListerExtension(fs::path(L".")).empty());
 }
 
 TEST_CASE("ZoomHotkeyHandled pure function", "[t4][smoke]") {

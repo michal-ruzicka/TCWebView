@@ -1,6 +1,7 @@
 #include "BaseFileProcessor.h"
 #include "../Globals.h"
 #include "../IWebView.h"
+#include "../WlxDetect.h"
 
 #include <fstream>
 #include <iterator>
@@ -15,7 +16,7 @@ bool BaseFileProcessor::InitPath(const std::filesystem::path& path)
 		return false;
 	if (!std::filesystem::is_regular_file(ForFileApi(mPath)))
 		return false;
-	return isType(path.extension(), to_utf8(cssSection()));
+	return isType(ListerExtension(path), to_utf8(cssSection()));
 }
 
 //------------------------------------------------------------------------

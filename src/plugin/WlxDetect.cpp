@@ -37,7 +37,7 @@ std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type
 {
 	const auto& extIni = ini.get("Extensions");
 	if (!extIni.has(type) && type == "Data")
-		return "JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH";
+		return "JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH,JSONL,NDJSON,TOML,INI,PROPERTIES,ENV";
 	return extIni.get(type);
 }
 //------------------------------------------------------------------------
@@ -82,5 +82,13 @@ bool CopyDetectStringBounded(const std::string& str, char* dest, int maxlen)
 	std::memcpy(dest, str.c_str(), len);
 	dest[len] = '\0';
 	return false;
+}
+//------------------------------------------------------------------------
+std::filesystem::path ListerExtension(const std::filesystem::path& path)
+{
+	const auto name = path.filename().wstring();
+	if (path.extension().empty() && name.size() > 1 && name[0] == L'.' && name.find(L'.', 1) == std::wstring::npos)
+		return name;
+	return path.extension();
 }
 //------------------------------------------------------------------------

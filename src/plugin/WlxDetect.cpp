@@ -1,36 +1,63 @@
 #include "WlxDetect.h"
 #include <cstring>
-#include <regex>
+#include <algorithm>
+#include <cctype>
+#include <set>
+#include <sstream>
 #include <vector>
 #include <cstdlib>
 
 //------------------------------------------------------------------------
+std::string ImagesInsteadOfTC(const mINI::INIStructure& ini)
+{
+	const auto& img = ini.get("Images");
+	if (!img.has("InsteadOfTC"))
+		return "ICO,SVG,WEBP";
+	const auto value = img.get("InsteadOfTC");
+	const auto first = value.find_first_not_of(" \t");
+	if (first != std::string::npos && value[first] == '*')
+		return ExtensionList(ini, "Images");
+	return value;
+}
+//------------------------------------------------------------------------
 std::string BuildDetectString(const mINI::INIStructure& ini)
 {
-	// convert ext1,ext2,ext3 into EXT="ext1"|EXT="ext2"|EXT="ext3"
+	const std::string offeredImages = ImagesInsteadOfTC(ini);
+	// The extensions of every type as EXT="A"|EXT="B"|..., in upper case,
+	// sorted and each once (an extension may be listed under two types),
+	// so a user can find one in Total Commander's plugin settings.
 
 	// NOTE(mm): all type sections should be listed here!
 	static const std::vector<std::string> secs = { "HTML", "Markdown", "AsciiDoc", "URL", "MHTML", "EML", "RST", "Images", "Other", "Data", "CSV" };
 
-	const auto& extIni = ini.get("Extensions");
-	std::string list;
+	std::set<std::string> exts;
 	for (const auto& sec : secs)
 	{
-		// A type without extensions adds nothing: an empty token would
-		// match directories, whatever Dirs says.
-		const auto value = ExtensionList(ini, sec);
-		if (value.empty())
-			continue;
-		list += (list.empty() ? "" : ",") + value;
+		std::istringstream list(ExtensionList(ini, sec));
+		for (std::string ext; std::getline(list, ext, ',');)
+		{
+			const auto first = ext.find_first_not_of(" \t");
+			const auto last = ext.find_last_not_of(" \t");
+			// An empty token would match directories, whatever Dirs says.
+			if (first == std::string::npos)
+				continue;
+			ext = ext.substr(first, last - first + 1);
+			if (sec == "Images" && !ExtensionInList(offeredImages, ext))
+				continue;
+			std::transform(ext.begin(), ext.end(), ext.begin(),
+				[](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+			exts.insert(ext);
+		}
 	}
-	auto exts = "EXT=\"" + list;
 
-	if (std::atoi(extIni.get("Dirs").c_str()))
-		exts += list.empty() ? "" : ",";	// directories match the empty extension
+	std::string out;
+	for (const auto& ext : exts)
+		out += (out.empty() ? "" : "|") + ("EXT=\"" + ext + "\"");
 
-	exts += "\"";
-
-	return std::regex_replace(exts, std::regex(","), "\"|EXT=\"");
+	// Directories match the empty extension.
+	if (std::atoi(ini.get("Extensions").get("Dirs").c_str()))
+		out += (out.empty() ? "" : "|") + std::string("EXT=\"\"");
+	return out;
 }
 //------------------------------------------------------------------------
 std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type)
@@ -41,6 +68,52 @@ std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type
 	if (!extIni.has(type) && type == "CSV")
 		return "CSV,TSV";
 	return extIni.get(type);
+}
+//------------------------------------------------------------------------
+bool CopyMultimediaDetectString(const std::string& tokens, char* dest, int maxlen)
+{
+	static const std::string prefix = "MULTIMEDIA & (", suffix = ")";
+	if (!dest || maxlen <= 0)
+		return false;
+	dest[0] = '\0';
+	if (tokens.empty())
+		return true;
+	const int room = maxlen - static_cast<int>(prefix.size() + suffix.size());
+	if (room <= 1)
+		return false;
+	std::string inner(static_cast<size_t>(room), '\0');
+	const bool whole = CopyDetectStringBounded(tokens, inner.data(), room);
+	inner.resize(std::strlen(inner.c_str()));
+	if (inner.empty())
+		return false;
+	const std::string out = prefix + inner + suffix;
+	std::memcpy(dest, out.c_str(), out.size() + 1);
+	return whole;
+}
+//------------------------------------------------------------------------
+bool ExtensionInList(const std::string& list, std::string ext)
+{
+	auto upper = [](std::string& s)
+	{
+		std::transform(s.begin(), s.end(), s.begin(),
+			[](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+	};
+	if (!ext.empty() && ext.front() == '.')
+		ext.erase(0, 1);
+	upper(ext);
+	std::istringstream is(list);
+	for (std::string token; std::getline(is, token, ',');)
+	{
+		const auto first = token.find_first_not_of(" \t");
+		if (first == std::string::npos)
+			continue;
+		const auto last = token.find_last_not_of(" \t");
+		token = token.substr(first, last - first + 1);
+		upper(token);
+		if (token == ext)
+			return true;
+	}
+	return false;
 }
 //------------------------------------------------------------------------
 bool CopyDetectStringBounded(const std::string& str, char* dest, int maxlen)

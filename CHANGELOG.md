@@ -98,6 +98,16 @@ detect string, so the file types listed are the current ones.
   guides stay off for diffs. Like the other data types, an existing
   `TCWebView.ini` with its own `Data` list needs `DIFF,PATCH` added.
 
+- **ICO, SVG and WebP files open in TCWebView**, other images stay in Total
+  Commander's own viewer. Total Commander showed every image it claims
+  (PNG, JPG, ICO, ...) in its own viewer and never asked the plugin, so
+  an `.ico` it could not draw stayed blank, "without plugin". The detect
+  string is now `MULTIMEDIA & (EXT="..." | ...)`, which puts the plugin
+  first, and lists only the image types of the new `[Images]
+  InsteadOfTC` (default `ICO,SVG,WEBP`; `*` for all; WebP needs a codec
+  Windows does not always have, so Total Commander's viewer may show
+  nothing).
+
 - **JSON Lines, TOML, INI, Java properties and `.env` files** (`.jsonl`,
   `.ndjson`, `.toml`, `.ini`, `.properties`, `.env`) open in the data
   viewer, highlighted as written with line numbers. Every JSON Lines
@@ -145,6 +155,19 @@ detect string, so the file types listed are the current ones.
 
 - **`[Data] FontSize`** sets the data viewer's font size in pixels
   (6 to 72, default 13).
+
+- **The detect string lists the extensions alphabetically**, in upper
+  case and each once, so one is easy to find in Total Commander's plugin
+  settings. Spaces around the commas in `[Extensions]` no longer end up
+  in it.
+
+- **A file type the plugin knows opens when chosen by hand**, even if
+  your `TCWebView.ini` does not list its extension (one an older ini
+  predates, such as `.xsl`): when you pick TCWebView for a file in the
+  lister (for example with the number keys), the extensions in
+  `TCWebView.sample.ini` count too. Files opened automatically still
+  follow your ini, and Total Commander's detect string decides which
+  files it offers to the plugin.
 
 - **JSON, XML, YAML, XSLT and XSD are shown as highlighted source**
   (`[Extensions] Data`, on by default, also with an existing
@@ -223,6 +246,10 @@ detect string, so the file types listed are the current ones.
   with MathJax's wider TeX, and KaTeX with its 20 font files is no
   longer shipped. Copy now hands Word reStructuredText maths as MathML
   too.
+
+- **The folder view is off by default** (`[Extensions] Dirs=0`): quick
+  view of a folder shows Total Commander's own information. `Dirs=1`
+  turns the thumbnail view on.
 
 - **`TCWebView.ini` is looked for where the other Total Commander plugins
   keep theirs:** the folder of `wincmd.ini`, then `%APPDATA%\GHISLER`,

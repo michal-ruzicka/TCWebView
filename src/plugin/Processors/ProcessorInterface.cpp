@@ -95,26 +95,16 @@ ProcessorInterface::~ProcessorInterface()
 //------------------------------------------------------------------------
 bool ProcessorInterface::isType(const std::filesystem::path& ext, const std::string& type) const
 {
-	std::istringstream is(ExtensionList(GlobalSettings(), type));
-	std::string s;
-
-	// Extension strings are plain ASCII, so case-insensitive comparison
-	// on the narrow string is acceptable on both platforms (the Win32
-	// _wcsicmp equivalent).
-	auto lower = [](std::string str)
-	{
-		std::transform(str.begin(), str.end(), str.begin(),
-			[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-		return str;
-	};
-	std::string extLower = lower(ext.string());
-
-	while (std::getline(is, s, ','))
-	{
-		if (extLower == lower("." + s))
-			return true;
-	}
-	return false;
+	std::string list = ExtensionList(GlobalSettings(), type);
+	if (gs_ForceShow)
+		list += "," + ExtensionList(SampleSettings(), type);
+	// An extension without a dot ("file.") or none at all never matches.
+	// to_utf8, not string(): that converts to the ANSI code page and
+	// throws for an extension it cannot represent.
+	const std::string dotted = to_utf8(ext.wstring());
+	if (dotted.size() < 2)
+		return false;
+	return ExtensionInList(list, dotted);
 }
 //------------------------------------------------------------------------
 std::wstring ProcessorInterface::urlPathW(const std::filesystem::path& path) const

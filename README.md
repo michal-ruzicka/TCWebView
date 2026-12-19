@@ -62,7 +62,7 @@ network.
 | MHT / MHTML | [mhtml2html](https://github.com/rg-contributions/mhtml2html) |
 | EML email files | [postal-mime](https://github.com/postalsys/postal-mime) |
 | Images | built-in `<img>` rendering with the [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) (zoom, pan, fullscreen) |
-| Directories | thumbnail listing; real shell thumbnails on Windows (`GenDirThumbs`), static icons elsewhere |
+| Directories | thumbnail listing with the shell's thumbnails (`[Directory] GenDirThumbs`; static icons with `0`); off unless `[Extensions] Dirs=1` |
 | `.url` internet shortcuts | navigates to the target page |
 | Everything else (incl. PDF) | loaded directly by the web engine (Chromium's built-in PDF viewer handles PDF) |
 
@@ -86,6 +86,8 @@ If you prefer to install manually, unzip the archive into a persistent
 folder (for example `C:\Tools\TCWebView\`) and add `TCWebView.wlx`
 (32-bit TC) or `TCWebView.wlx64` (64-bit TC) under **Configuration →
 Options → Plugins → Lister plugins → Configure → Add**.
+
+Total Commander asks the plugin for its detect string (which files to offer it) only when the plugin is added, and keeps it in `wincmd.ini` (`[ListerPlugins]`, `<n>_detect=`). After an update that changes the detect string, or after editing `[Extensions]` in `TCWebView.ini`, remove the plugin in Configuration → Plugins → Lister and add it again, or edit the string there by hand. The string starts with `MULTIMEDIA &`, which makes Total Commander offer the listed files to the plugin before its own image viewer. Of the `[Extensions] Images` types, it lists only those in `[Images] InsteadOfTC` (default `ICO,SVG,WEBP`, `*` for all): the other images stay in Total Commander's viewer, and TCWebView shows them when you choose it in the lister.
 
 ### Moving from EdgeViewer
 
@@ -174,7 +176,7 @@ Highlights:
 - `[WebView] KeepZoom`: remember the zoom factor per format across files.
 - `[WebView] DocumentRoot`: what a viewed document may load from disk. `folder` (default) serves its own folder and the folders below it; `drive` serves the whole drive, for pages that link into parent folders (`../img.png`), and lets them read any file on that drive.
 - `[WebView] OfflineMode`: every request that does not resolve to plugin-local content (e.g., remote images and styles) is blocked before any network access. This also covers pop-up windows, navigations, DNS lookups, WebSocket and WebRTC traffic, external protocol handlers (`mailto:` etc.) and SmartScreen URL reputation checks.
-- `[Extensions] Data`: extensions shown by the data viewer (default `JSON,YAML,YML,XSL,XSLT,XSD`, also when an older `edgeviewer.ini` lacks the key; `XML` may be added). An extension listed here and under `HTML` goes to the data viewer. `Data=` turns the viewer off.
+- `[Extensions] Data`: extensions shown by the data viewer (default `JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH,JSONL,NDJSON,TOML,INI,PROPERTIES,ENV`, also when an older `TCWebView.ini` lacks the key). When you pick TCWebView for a file by hand, the extensions of `TCWebView.sample.ini` count too, so a type your own ini predates still opens; add it to your ini to have it open automatically. `[Data] FontSize` sets the font size of the source text in pixels (6 to 72, default 13). An extension listed here and under `HTML` goes to the data viewer. `Data=` turns the viewer off.
 - `[Data] IndentGuides`: faint vertical lines at each level of indentation, as in VS Code (default `1`; `0` turns them off). The step is the file's own, the most frequent increase in indentation.
 - `[Data] ShowWhitespace`: spaces as dots, tabs as lines and trailing whitespace tinted, as in Notepad++ (default `0`). Both are drawn only: copying and find-in-page see the file's text.
 - `[Extensions] CSV`: extensions shown as a table (default `CSV,TSV`, also when an older `TCWebView.ini` lacks the key); any other delimited text can be added. `[CSV] Encoding` sets the code page of files that are neither UTF-8 nor carry a BOM (default: Windows' ANSI code page, as Excel uses), `Delimiter` (`,` `;` `|` or `tab`; default: detect) and `Header` (`1`, `0`, `auto`) the defaults for the bar.

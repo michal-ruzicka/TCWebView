@@ -122,6 +122,19 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   built-in default to a type that users' existing `TCWebView.ini` files
   lack (`Data`). Processors register in no fixed order, so an extension
   two types claim must be resolved in `InitPath` (HTML yields to Data).
+  When the user picks the plugin by hand (`lcp_forceshow`) and their ini
+  gives the file to no viewer, `isType` also accepts the sample ini's
+  extensions (`ForceShowScope`, `FindForLoad`), so a type an older user
+  ini lacks still opens. WebView2's first navigation runs in a callback
+  after `ListLoadW` returns: it must restore that state.
+  Total Commander's detect string is `MULTIMEDIA & (...)`
+  (`CopyMultimediaDetectString`): without the keyword TC's own image
+  viewer takes images first and never asks the plugin; with it the
+  plugin comes first for everything listed, so only the images of
+  `[Images] InsteadOfTC` are listed (the user keeps common images in
+  TC's faster viewer). TC reads the
+  string only when the plugin is added (`[ListerPlugins] <n>_detect`),
+  so a change reaches users only after re-adding it.
 - The data viewer (`assets/data/pretty.js`) must never change what a
   file says: JSON is re-indented token by token, not parsed and
   re-serialised. Output is cut into chunks laid out lazily; one big

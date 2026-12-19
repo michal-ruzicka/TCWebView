@@ -21,8 +21,12 @@ class ProcessorInterface;
 // synchronous HRESULT of "was the call queued?" — if FAILED, destroy
 // the HWND and return null; if OK, return the HWND to TC and let the
 // async callback finish the job.
+//
+// forceShow: ListLoadW's lcp_forceshow, restored (ForceShowScope) for the
+// initial navigation so it finds the processor ListLoadW found.
 HRESULT CreateWebView(void* parentWindow,
                       const std::wstring& fileToLoad,
-                      const ProcessorInterface* processor);
+                      const ProcessorInterface* processor,
+                      bool forceShow);
 //------------------------------------------------------------------------
 

@@ -11,6 +11,7 @@ std::map<void*, std::shared_ptr<IWebView>> gs_Views;
 HINSTANCE gs_PluginInstance;
 bool gs_IsDarkMode;
 bool gs_WrapText;
+bool gs_ForceShow = false;
 std::map<const ProcessorInterface*, double> gs_ZoomFactor;
 std::vector<std::wstring> gs_tempFiles;
 std::map<void*, bool> gs_QuickView;
@@ -143,6 +144,17 @@ void AddMissingSections(mINI::INIStructure& config, const mINI::INIStructure& sa
             config[section] = values;
 }
 //------------------------------------------------------------------------
+const mINI::INIStructure& SampleSettings()
+{
+    static const mINI::INIStructure sample = []
+    {
+        mINI::INIStructure s;
+        LoadIniFile(fs::path(GetModulePath()) / INI_SAMPLE_NAME, s);
+        return s;
+    }();
+    return sample;
+}
+//------------------------------------------------------------------------
 mINI::INIStructure& GlobalSettings()
 {
     static mINI::INIStructure ini;
@@ -168,9 +180,7 @@ mINI::INIStructure& GlobalSettings()
         if (!config.empty())
             LoadIniFile(config, ini);
 
-        mINI::INIStructure sample;
-        LoadIniFile(pluginDir / INI_SAMPLE_NAME, sample);
-        AddMissingSections(ini, sample);
+        AddMissingSections(ini, SampleSettings());
 
         if (!ini["WebView"].has("UserDir"))
             ini["WebView"]["UserDir"] = to_utf8(pluginDir.wstring());

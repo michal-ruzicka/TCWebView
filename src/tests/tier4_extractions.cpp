@@ -23,17 +23,11 @@ TEST_CASE("BuildDetectString matches full shipped ini format", "[t4][smoke]") {
         .build();
 
     auto expected = std::string(
-        "EXT=\"HTM\"|EXT=\"HTML\"|EXT=\"XHTML\"|EXT=\"XML\""
-        "|EXT=\"MD\"|EXT=\"MARKDOWN\""
-        "|EXT=\"ADOC\"|EXT=\"ASCIIDOC\""
-        "|EXT=\"URL\""
-        "|EXT=\"MHT\"|EXT=\"MHTML\""
-        "|EXT=\"EML\""
-        "|EXT=\"RST\""
-        "|EXT=\"PNG\"|EXT=\"GIF\"|EXT=\"BMP\"|EXT=\"JPG\"|EXT=\"JPEG\"|EXT=\"ICO\"|EXT=\"WEBP\"|EXT=\"SVG\""
-        "|EXT=\"PDF\""
-        "|EXT=\"JSON\"|EXT=\"YAML\"|EXT=\"YML\""
-        "|EXT=\"CSV\"|EXT=\"TSV\""
+        "EXT=\"ADOC\"|EXT=\"ASCIIDOC\"|EXT=\"CSV\"|EXT=\"EML\""
+        "|EXT=\"HTM\"|EXT=\"HTML\"|EXT=\"ICO\"|EXT=\"JSON\""
+        "|EXT=\"MARKDOWN\"|EXT=\"MD\"|EXT=\"MHT\"|EXT=\"MHTML\"|EXT=\"PDF\""
+        "|EXT=\"RST\"|EXT=\"SVG\"|EXT=\"TSV\"|EXT=\"URL\"|EXT=\"WEBP\"|EXT=\"XHTML\""
+        "|EXT=\"XML\"|EXT=\"YAML\"|EXT=\"YML\""
         "|EXT=\"\""
     );
 
@@ -59,16 +53,36 @@ TEST_CASE("BuildDetectString Dirs controls trailing empty ext", "[t4][smoke]") {
     }
 }
 
+TEST_CASE("BuildDetectString sorts, upper-cases and merges extensions", "[t4][smoke]") {
+    auto ini = IniBuilder().with("Extensions", "HTML", "htm, XML").with("Extensions", "Data", "json,xml,,")
+        .with("Extensions", "CSV", "").with("Extensions", "Dirs", "0").build();
+    REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"JSON\"|EXT=\"XML\"");
+}
+
 TEST_CASE("BuildDetectString: Data defaults, missing types add nothing", "[t4][smoke]") {
     SECTION("an ini without a Data key gets the built-in data extensions") {
         auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Dirs", "0").build();
-        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"JSON\"|EXT=\"XML\"|EXT=\"YAML\"|EXT=\"YML\"|EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"XSD\"|EXT=\"DIFF\"|EXT=\"PATCH\"|EXT=\"JSONL\"|EXT=\"NDJSON\"|EXT=\"TOML\"|EXT=\"INI\"|EXT=\"PROPERTIES\"|EXT=\"ENV\"|EXT=\"CSV\"|EXT=\"TSV\"");
+        REQUIRE(BuildDetectString(ini) == "EXT=\"CSV\"|EXT=\"DIFF\"|EXT=\"ENV\"|EXT=\"HTM\"|EXT=\"INI\"|EXT=\"JSON\"|EXT=\"JSONL\"|EXT=\"NDJSON\"|EXT=\"PATCH\"|EXT=\"PROPERTIES\"|EXT=\"TOML\"|EXT=\"TSV\"|EXT=\"XML\"|EXT=\"XSD\"|EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"YAML\"|EXT=\"YML\"");
     }
     SECTION("an empty Data key turns the data viewer off; no empty token for directories") {
         auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Data", "").with("Extensions", "CSV", "")
             .with("Extensions", "Dirs", "0").build();
         REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"");
     }
+}
+
+TEST_CASE("ExtensionInList reads the list as the detect string does", "[t4][smoke]") {
+    // Total Commander sends what the detect string lists; the plugin must
+    // accept it. "PNG, ICO" lists "ICO", so ".ico" must open.
+    REQUIRE(ExtensionInList("PNG, ICO", ".ico"));
+    REQUIRE(ExtensionInList("PNG,\tICO ,SVG", ".ICO"));
+    REQUIRE(ExtensionInList("png,ico", "ICO"));
+    REQUIRE(ExtensionInList("JSON,XML", ".json"));
+    REQUIRE_FALSE(ExtensionInList("PNG, ICO", ".ic"));
+    REQUIRE_FALSE(ExtensionInList("PNG,,ICO", "."));
+    REQUIRE_FALSE(ExtensionInList("PNG,,ICO", ""));
+    REQUIRE_FALSE(ExtensionInList("", ".png"));
+    REQUIRE_FALSE(ExtensionInList("TAR.GZ", ".gz"));
 }
 
 TEST_CASE("ListerExtension: a name that only starts with a dot is its own extension", "[t4][smoke]") {
@@ -79,6 +93,7 @@ TEST_CASE("ListerExtension: a name that only starts with a dot is its own extens
     REQUIRE(ListerExtension(fs::path(L".config.json")) == fs::path(L".json"));
     REQUIRE(ListerExtension(fs::path(L"README")).empty());
     REQUIRE(ListerExtension(fs::path(L".")).empty());
+    REQUIRE(ExtensionInList("JSON,ENV", to_utf8(ListerExtension(fs::path(L".env")).wstring())));
 }
 
 TEST_CASE("ZoomHotkeyHandled pure function", "[t4][smoke]") {
@@ -234,6 +249,58 @@ TEST_CASE("CopyDetectStringBounded never writes a partial extension", "[t4][smok
     auto [out2, ok2] = BoundedCopy("EXT=\"MD\"|EXT=\"MARKDOWN\"|EXT=\"PDF\"", 27);
     REQUIRE_FALSE(ok2);
     REQUIRE(out2 == "EXT=\"MD\"|EXT=\"MARKDOWN\"");
+}
+
+TEST_CASE("BuildDetectString for Total Commander lists only [Images] InsteadOfTC", "[t4][smoke]") {
+    auto base = [] {
+        return IniBuilder().with("Extensions", "Images", "PNG,GIF,ICO,SVG,WEBP").with("Extensions", "HTML", "HTM")
+            .with("Extensions", "Data", "").with("Extensions", "CSV", "").with("Extensions", "Dirs", "0");
+    };
+    SECTION("without the key: ICO, SVG and WebP") {
+        auto ini = base().build();
+        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"ICO\"|EXT=\"SVG\"|EXT=\"WEBP\"");
+    }
+    SECTION("a list, trimmed, case ignored; only Images types count") {
+        auto ini = base().with("Images", "InsteadOfTC", " ico , htm").build();
+        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"ICO\"");
+    }
+    SECTION("* for every image, empty for none") {
+        REQUIRE(BuildDetectString(base().with("Images", "InsteadOfTC", "*").build()) ==
+                "EXT=\"GIF\"|EXT=\"HTM\"|EXT=\"ICO\"|EXT=\"PNG\"|EXT=\"SVG\"|EXT=\"WEBP\"");
+        REQUIRE(BuildDetectString(base().with("Images", "InsteadOfTC", "").build()) == "EXT=\"HTM\"");
+    }
+}
+
+TEST_CASE("CopyMultimediaDetectString wraps whole tokens", "[t4][smoke]") {
+    auto copy = [](const std::string& s, int maxlen) {
+        std::string buf(static_cast<size_t>(maxlen), '#');
+        const bool ok = CopyMultimediaDetectString(s, buf.data(), maxlen);
+        return std::make_pair(std::string(buf.c_str()), ok);
+    };
+    {
+        auto [out, ok] = copy("EXT=\"ICO\"|EXT=\"PNG\"", 256);
+        REQUIRE(ok);
+        REQUIRE(out == "MULTIMEDIA & (EXT=\"ICO\"|EXT=\"PNG\")");
+    }
+    {
+        // Room for the first token only (CopyDetectStringBounded keeps a
+        // token when the '|' after it is within the limit).
+        auto [out, ok] = copy("EXT=\"ICO\"|EXT=\"PNG\"", 26);
+        REQUIRE_FALSE(ok);
+        REQUIRE(out == "MULTIMEDIA & (EXT=\"ICO\")");
+        REQUIRE(out.size() < 26);
+    }
+    {
+        auto [out, ok] = copy("EXT=\"ICO\"", 20);
+        REQUIRE_FALSE(ok);
+        REQUIRE(out.empty());
+    }
+    {
+        // No extensions: nothing, never MULTIMEDIA alone.
+        auto [out, ok] = copy("", 64);
+        REQUIRE(ok);
+        REQUIRE(out.empty());
+    }
 }
 
 TEST_CASE("CopyDetectStringBounded empty string edge cases", "[t4][smoke]") {

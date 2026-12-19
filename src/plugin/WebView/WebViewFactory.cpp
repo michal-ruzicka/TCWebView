@@ -622,7 +622,11 @@ void LeaveLaunchDirectory()
 // `CreateCoreWebView2EnvironmentWithOptions` call; the actual init
 // completes in the nested callbacks. On async failure the callbacks
 // destroy the HWND so TC doesn't keep an uninitialized lister window.
-HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const ProcessorInterface* processor)
+// forceShow: the user picked the plugin by hand (lcp_forceshow); the
+// initial navigation runs in a callback after ListLoadW has returned, so
+// it must restore that state to find the same processor.
+HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const ProcessorInterface* processor,
+                               bool forceShow)
 {
 	auto userDirFinal = BrowserUserDataFolder(ExpandEnv(to_utf16(GlobalSettings()["WebView"]["UserDir"])),
 	                                         GetModulePath()).wstring();
@@ -675,7 +679,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 	EnterLaunchDirectory();
 	const HRESULT created = CreateCoreWebView2EnvironmentWithOptions(pBrowserExecFolder, userDirFinal.data(), options.Get(),
 		Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
-			[hWnd, fileToLoad, processor](HRESULT result, ICoreWebView2Environment* env) -> HRESULT
+			[hWnd, fileToLoad, processor, forceShow](HRESULT result, ICoreWebView2Environment* env) -> HRESULT
 			{
 				LeaveLaunchDirectory(); // the browser process is up (or failed)
 				if (FAILED(result))
@@ -686,7 +690,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 
 				return env->CreateCoreWebView2Controller(hWnd,
 					Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
-						[hWnd, fileToLoad, processor](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT
+						[hWnd, fileToLoad, processor, forceShow](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT
 						{
 							if (FAILED(result))
 							{
@@ -780,6 +784,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 							}
 
 							Navigator nav(*backend);
+							ForceShowScope force(forceShow);
 							if (!nav.Open(fileToLoad))
 							{
 								// The file vanished (or became unreadable)
@@ -807,13 +812,14 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 //------------------------------------------------------------------------
 HRESULT CreateWebView(void* parentWindow,
                        const std::wstring& fileToLoad,
-                       const ProcessorInterface* processor)
+                       const ProcessorInterface* processor,
+                       bool forceShow)
 {
 	auto hWnd = static_cast<HWND>(parentWindow);
 	if (!hWnd)
 		return E_INVALIDARG;
 
 	std::scoped_lock lock(g_viewCreateLock);
-	return QueueConfigureWebView2(hWnd, fileToLoad, processor);
+	return QueueConfigureWebView2(hWnd, fileToLoad, processor, forceShow);
 }
 //------------------------------------------------------------------------

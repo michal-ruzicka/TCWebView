@@ -28,6 +28,7 @@
 #define lcs_wholewords	4
 #define lcs_backwards	8
 #define lcp_wraptext    1	// Lister's "Wrap text" is on
+#define lcp_forceshow   16	// the user chose this plugin by hand
 #define lcp_darkmode    128
 
 #define WM_WEBVIEW_KEYDOWN WM_USER
@@ -66,6 +67,21 @@ extern bool gs_IsDarkMode;
 // from the last ListLoad / ListLoadNext / lc_newparams. The data viewer
 // wraps long lines when it is on.
 extern bool gs_WrapText;
+// Set while Total Commander loads a file into the plugin the user chose
+// by hand (lcp_forceshow) and the user's own ini gives it to no viewer:
+// file types are then also matched against the sample's [Extensions], so
+// a type the user's ini leaves out (one added in a later version, say)
+// can still be viewed on request (FindForLoad in DllMain.cpp).
+extern bool gs_ForceShow;
+struct ForceShowScope
+{
+	explicit ForceShowScope(bool on) : mPrev(gs_ForceShow) { gs_ForceShow = on; }
+	~ForceShowScope() { gs_ForceShow = mPrev; }
+	ForceShowScope(const ForceShowScope&) = delete;
+	ForceShowScope& operator=(const ForceShowScope&) = delete;
+private:
+	bool mPrev;
+};
 extern std::map<const ProcessorInterface*, double> gs_ZoomFactor;
 extern std::vector<std::wstring> gs_tempFiles;
 // Per-view quick-view mode: true when the view's ParentWin carried WS_CHILD
@@ -109,6 +125,8 @@ std::vector<fs::path> ConfigCandidates(const fs::path& tcIniDir, const fs::path&
 fs::path ResolveConfigSource(const std::vector<fs::path>& candidates);
 // Copies every section of `sample` that `config` lacks (case-insensitive).
 void AddMissingSections(mINI::INIStructure& config, const mINI::INIStructure& sample);
+// TCWebView.sample.ini next to the plugin, read once (empty if missing).
+const mINI::INIStructure& SampleSettings();
 std::string ReadFile(const fs::path& path);
 //------------------------------------------------------------------------
 // Attachment save support (JS->host CMD_SAVE): decode, file name

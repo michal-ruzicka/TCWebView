@@ -62,6 +62,24 @@ static IWebView* FindBackend(void* ListWin)
 //------------------------------------------------------------------------
 // TOTAL COMMANDER FUNCTIONS
 //------------------------------------------------------------------------
+// The processor for a file Total Commander loads. The sample ini's
+// extensions count only when the user picked the plugin by hand
+// (lcp_forceshow) and their own TCWebView.ini gives the file to no
+// viewer, so a type they assigned keeps its viewer. usedSample tells the
+// caller to look again the same way (ForceShowScope) when it navigates.
+static ProcessorInterface* FindForLoad(const wchar_t* file, int showFlags, bool& usedSample)
+{
+	usedSample = false;
+	if (auto* p = gsProcRegistry().FindProcessor(file))
+		return p;
+	if (!(showFlags & lcp_forceshow))
+		return nullptr;
+	ForceShowScope force(true);
+	auto* p = gsProcRegistry().FindProcessor(file);
+	usedSample = p != nullptr;
+	return p;
+}
+//------------------------------------------------------------------------
 HWND __stdcall ListLoadW(HWND ParentWin, const wchar_t* FileToLoad, int ShowFlags)
 {
 	if (!FileToLoad || !FileToLoad[0])
@@ -71,7 +89,8 @@ HWND __stdcall ListLoadW(HWND ParentWin, const wchar_t* FileToLoad, int ShowFlag
 	if (!std::filesystem::exists(ForFileApi(FileToLoad), ec) || ec)
 		return nullptr;
 
-	auto processor = gsProcRegistry().FindProcessor(FileToLoad);
+	bool forceShow = false;
+	ProcessorInterface* processor = FindForLoad(FileToLoad, ShowFlags, forceShow);
 
 	if (!processor)
 		return nullptr;
@@ -95,7 +114,7 @@ HWND __stdcall ListLoadW(HWND ParentWin, const wchar_t* FileToLoad, int ShowFlag
 	// queued; the async callback either populates gs_Views[hWnd] on
 	// success or DestroyWindow(hWnd) on failure. Either way we return
 	// the HWND to TC.
-	HRESULT hr = CreateWebView(hWnd, FileToLoad, processor);
+	HRESULT hr = CreateWebView(hWnd, FileToLoad, processor, forceShow);
 	if (FAILED(hr))
 	{
 		if (to_int(GlobalSettings()["WebView"]["ShowErrorBoxes"]))
@@ -130,8 +149,11 @@ int __stdcall ListLoadNextW(HWND ParentWin, HWND ListWin, const wchar_t* FileToL
 	if (!std::filesystem::exists(ForFileApi(FileToLoad), ec) || ec)
 		return LISTPLUGIN_ERROR;
 
-	if (!gsProcRegistry().FindProcessor(FileToLoad))
+	bool usedSample = false;
+	if (!FindForLoad(FileToLoad, ShowFlags, usedSample))
 		return LISTPLUGIN_ERROR;
+	// The navigation below picks the processor again.
+	ForceShowScope force(usedSample);
 
 	gs_IsDarkMode = ShowFlags & lcp_darkmode;
 	gs_WrapText = ShowFlags & lcp_wraptext;
@@ -168,8 +190,13 @@ void __stdcall ListGetDetectString(char* DetectString, int maxlen)
 	// surface omitted ones instead of truncating mid-extension.
 	if (maxlen <= 0)
 		return;
+	// MULTIMEDIA: without it Total Commander shows images (ICO, PNG, ...)
+	// in its own viewer and never asks the plugin (WLX SDK,
+	// ListGetDetectString); an ICO it cannot draw stays blank. With it the
+	// plugin comes first for every listed type, so only the images of
+	// [Images] InsteadOfTC are listed: the rest stay with Total Commander.
 	const auto str = BuildDetectString(GlobalSettings());
-	if (!CopyDetectStringBounded(str, DetectString, maxlen))
+	if (!CopyMultimediaDetectString(str, DetectString, maxlen))
 	{
 		MessageBoxA(nullptr,
 			"Some file extensions were omitted from the Total Commander "

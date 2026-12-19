@@ -17,6 +17,7 @@ TEST_CASE("BuildDetectString matches full shipped ini format", "[t4][smoke]") {
         .with("Extensions", "RST", "RST")
         .with("Extensions", "Images", "PNG,GIF,BMP,JPG,JPEG,ICO,WEBP,SVG")
         .with("Extensions", "Other", "PDF")
+        .with("Extensions", "Data", "JSON,YAML,YML")
         .with("Extensions", "Dirs", "1")
         .build();
 
@@ -30,6 +31,7 @@ TEST_CASE("BuildDetectString matches full shipped ini format", "[t4][smoke]") {
         "|EXT=\"RST\""
         "|EXT=\"PNG\"|EXT=\"GIF\"|EXT=\"BMP\"|EXT=\"JPG\"|EXT=\"JPEG\"|EXT=\"ICO\"|EXT=\"WEBP\"|EXT=\"SVG\""
         "|EXT=\"PDF\""
+        "|EXT=\"JSON\"|EXT=\"YAML\"|EXT=\"YML\""
         "|EXT=\"\""
     );
 
@@ -52,6 +54,18 @@ TEST_CASE("BuildDetectString Dirs controls trailing empty ext", "[t4][smoke]") {
         auto with_dirs = BuildDetectString(ini_dirson);
         auto without_dirs = BuildDetectString(ini_dirsoff);
         REQUIRE(with_dirs == without_dirs + "|EXT=\"\"");
+    }
+}
+
+TEST_CASE("BuildDetectString: Data defaults, missing types add nothing", "[t4][smoke]") {
+    SECTION("an ini without a Data key gets the built-in data extensions") {
+        auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Dirs", "0").build();
+        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"JSON\"|EXT=\"XML\"|EXT=\"YAML\"|EXT=\"YML\"|EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"XSD\"");
+    }
+    SECTION("an empty Data key turns the data viewer off; no empty token for directories") {
+        auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Data", "")
+            .with("Extensions", "Dirs", "0").build();
+        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"");
     }
 }
 

@@ -130,6 +130,34 @@ ShortcutTarget ClassifyShortcutUrl(const std::string& url, std::string& localPat
 //------------------------------------------------------------------------
 
 //------------------------------------------------------------------------
+// True when `ext` (".xml") matches [Extensions] ForcedHtmlExt, a regex
+// alternation without dots ("xml|xhtml"), case-insensitively. A mask that
+// is not a valid regex matches nothing.
+bool MatchesExtensionMask(const std::filesystem::path& ext, const std::string& mask);
+
+// Content-Type of a file served through the evh:// scheme (documents on
+// network shares or long paths, ForcedHtmlExt documents and their
+// subresources). .xml and .xhtml are HTML only when ForcedHtmlExt
+// (`forcedHtmlMask`) lists them; otherwise they are XML, so the engine
+// shows its XML tree as it does for local files.
+std::wstring EvhContentType(const std::filesystem::path& path, const std::string& forcedHtmlMask);
+//------------------------------------------------------------------------
+//------------------------------------------------------------------------
+// [Data] FontSize as the data loader's CSS receives it: a whole number of
+// pixels from 6 to 72, or 13 (the default) for anything else, so no ini
+// value can break out of the <style> it goes into.
+int DataFontSize(const std::string& value);
+
+// The data viewer's view classes from [Data] IndentGuides (on unless "0")
+// and ShowWhitespace (off unless "1"), and Lister's "Wrap text": "guides",
+// "ws", "wrap", those that are on separated by spaces, or empty. A fixed
+// alphabet, spliced into loader.html.
+std::string DataViewClasses(const std::string& indentGuides, const std::string& showWhitespace,
+                            bool wrapText);
+//------------------------------------------------------------------------
+
+
+//------------------------------------------------------------------------
 // [WebView] CleanupOnExit: on unless set to 0 (a missing key is on).
 bool CleanupOnExitEnabled(const std::string& value);
 

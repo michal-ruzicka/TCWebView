@@ -7,6 +7,12 @@
 // Pure: no global state, no COM, no I/O — takes the ini structure as input.
 std::string BuildDetectString(const mINI::INIStructure& ini);
 
+// The comma-separated extensions of one [Extensions] type. A type added
+// after edgeviewer.ini files were already in use (Data) has a built-in
+// default for an ini that lacks its key, so an update enables it without
+// an edit; "Data=" (empty) still turns it off.
+std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type);
+
 // Fill `dest` (buffer of `maxlen` chars, NUL-terminated) with as many whole
 // extension tokens from `str` as fit, stopping at a token boundary so no
 // extension is partially written. Returns true if the entire string was

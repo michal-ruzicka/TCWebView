@@ -16,33 +16,10 @@
 //------------------------------------------------------------------------
 namespace
 {
-// Content type for a ForcedHtmlExt file (and its relative subresources) served
-// through the evh:// scheme. Forced documents are .xml/.xhtml and must render
-// as HTML, so those map to text/html; everything else uses a small map so
-// images/css/js still display. Unknown types fall back to a neutral type.
+// Content type of a file served through evh:// (WebPolicy.cpp).
 std::wstring MimeForPath(const std::filesystem::path& p)
 {
-	std::wstring ext = p.extension().wstring();
-	for (auto& c : ext) c = static_cast<wchar_t>(std::towlower(c));
-	if (ext == L".xml" || ext == L".xhtml" || ext == L".html" || ext == L".htm")
-		return L"text/html";
-	if (ext == L".css") return L"text/css";
-	if (ext == L".js" || ext == L".mjs") return L"text/javascript";
-	if (ext == L".json") return L"application/json";
-	if (ext == L".png") return L"image/png";
-	if (ext == L".jpg" || ext == L".jpeg") return L"image/jpeg";
-	if (ext == L".gif") return L"image/gif";
-	if (ext == L".svg") return L"image/svg+xml";
-	if (ext == L".webp") return L"image/webp";
-	if (ext == L".ico") return L"image/x-icon";
-	if (ext == L".bmp") return L"image/bmp";
-	if (ext == L".woff") return L"font/woff";
-	if (ext == L".woff2") return L"font/woff2";
-	if (ext == L".ttf") return L"font/ttf";
-	if (ext == L".otf") return L"font/otf";
-	if (ext == L".txt") return L"text/plain";
-	if (ext == L".pdf") return L"application/pdf";
-	return L"application/octet-stream";
+	return EvhContentType(p, GlobalSettings()["Extensions"]["ForcedHtmlExt"]);
 }
 
 // Percent-decode the path portion of an evh:// URI back into a real wide
@@ -282,8 +259,8 @@ bool WebView2Backend::ResolveEvhFilePath(const wchar_t* uri, std::filesystem::pa
 }
 
 // Map an evh://<host>/<escapedRel> URI to <folder>/<rel>, read the file, and
-// build a WebResourceResponse whose Content-Type is text/html for .xml/.xhtml
-// (so forced documents render as HTML). Returns false if the host is unmapped
+// build a WebResourceResponse whose Content-Type follows EvhContentType
+// (forced .xml/.xhtml as text/html). Returns false if the host is unmapped
 // or the file is unreadable.
 bool WebView2Backend::BuildForcedHtmlResponse(
 	const wchar_t* uri,

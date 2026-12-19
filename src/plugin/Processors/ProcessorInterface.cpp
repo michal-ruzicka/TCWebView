@@ -1,6 +1,7 @@
 #include "ProcessorInterface.h"
 #include "ProcessorRegistry.h"
 #include "../Globals.h"
+#include "../WlxDetect.h"
 #include <regex>
 #include <format>
 #include <string>
@@ -94,7 +95,7 @@ ProcessorInterface::~ProcessorInterface()
 //------------------------------------------------------------------------
 bool ProcessorInterface::isType(const std::filesystem::path& ext, const std::string& type) const
 {
-	std::istringstream is(GlobalSettings()["Extensions"][type]);
+	std::istringstream is(ExtensionList(GlobalSettings(), type));
 	std::string s;
 
 	// Extension strings are plain ASCII, so case-insensitive comparison

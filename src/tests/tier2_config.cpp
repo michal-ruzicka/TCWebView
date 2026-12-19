@@ -35,6 +35,9 @@ struct WriteTestIni {
             "RST=RST\n"
             "Images=PNG,GIF,BMP,JPG,JPEG,ICO,WEBP,SVG\n"
             "Other=PDF\n"
+            // XML stays with the HTML viewer (tier5's ForcedHtmlExt
+            // test); without a Data key, the default would take it.
+            "Data=JSON,YAML,YML\n"
             "Dirs=1\n"
             "ForcedHtmlExt=xml|xhtml\n"
             "\n"

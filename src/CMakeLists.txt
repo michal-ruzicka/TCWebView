@@ -87,6 +87,7 @@ add_library(webviewcore OBJECT
     plugin/ZoomHotkey.cpp
     plugin/Processors/AdocProcessor.cpp
     plugin/Processors/BaseFileProcessor.cpp
+    plugin/Processors/DataProcessor.cpp
     plugin/Processors/DirProcessor.cpp
     plugin/Processors/DirThumbnails.cpp
     plugin/Processors/EmProcessor.cpp

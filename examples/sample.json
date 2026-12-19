@@ -1,0 +1,1 @@
+{"name":"EdgeViewer","version":"1.2.13","formats":["json","yaml","xml"],"big":12345678901234567890,"price":1.50,"nested":{"empty":{},"list":[],"ok":true,"none":null},"text":"čeština, \"quoted\""}

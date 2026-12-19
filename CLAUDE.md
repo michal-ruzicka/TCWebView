@@ -97,6 +97,37 @@ file in full, plus whole sections it lacks from `TCWebView.sample.ini`
 (`Globals.cpp`). Keep the order identical to those plugins. mINI files
 are opened by `fs::path`, never a narrow string (ANSI on Windows).
 
+## File types
+
+- A new `[Extensions]` type must be added to `BuildDetectString`'s list
+  and read through `ExtensionList` (`WlxDetect.cpp`), which also gives a
+  built-in default to a type that users' existing `TCWebView.ini` files
+  lack (`Data`). Processors register in no fixed order, so an extension
+  two types claim must be resolved in `InitPath` (HTML yields to Data).
+- The data viewer (`assets/data/pretty.js`) must never change what a
+  file says: JSON is re-indented token by token, not parsed and
+  re-serialised. Output is cut into chunks laid out lazily; one big
+  `<pre>` takes seconds in Chromium. The lazy layout is
+  `content-visibility: auto`, which clips each chunk at its box: the
+  loader sets `#content`'s min-width to the widest line, or lines past
+  the window are cut off with no horizontal scrollbar. Anything drawn on top of the text
+  (empty last line, indent guides, whitespace) is spans or empty boxes
+  added around text nodes after `evSanitize`, never extra characters:
+  the view's `textContent` and copied text must equal the file.
+  Data views fold by indentation (`foldRanges`): folded lines are left
+  out of the chunk's text and the chunk is drawn again (`paint`); the
+  gutter's generated text carries the markers. Unfolded, the view is
+  the file again.
+  Wrapping follows Lister's "Wrap text" (`lcp_wraptext` in ShowFlags,
+  `lc_newparams` -> `window.__evSetWrap`; the page forwards W to Lister
+  like 1-8 and Q, quick view switches `gs_WrapText` itself). It is done
+  by `pretty.js wrap`, not
+  CSS `pre-wrap`: the gutter is one generated text per chunk, so it must
+  know each line's rows, and the mark goes where the row ends. Breaks
+  are an empty span (`::after` is the mark plus `\A`) and an empty
+  indent box, computed in font columns (tabs, wide characters as the
+  loader's widest-line count); rewrapped when `#content`'s width changes.
+
 ## Versions
 
 `X.Y.Z` (TCWebView's own numbering, from 1.0.0), with `-devel` on

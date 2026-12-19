@@ -1,7 +1,9 @@
 #include "WebPolicy.h"
 
 #include <cctype>
+#include <regex>
 #include <string_view>
+#include <utility>
 
 //------------------------------------------------------------------------
 // Local = never leaves the machine:
@@ -378,6 +380,85 @@ ShortcutTarget ClassifyShortcutUrl(const std::string& url, std::string& localPat
 	return ShortcutTarget::LocalFile;
 }
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+bool MatchesExtensionMask(const std::filesystem::path& ext, const std::string& mask)
+{
+	if (mask.empty())
+		return false;
+	try
+	{
+		return std::regex_match(asciiLower(ext.string()),
+			std::regex("\\.(" + mask + ")", std::regex_constants::icase));
+	}
+	catch (const std::regex_error&)
+	{
+		return false;
+	}
+}
+//------------------------------------------------------------------------
+std::wstring EvhContentType(const std::filesystem::path& path, const std::string& forcedHtmlMask)
+{
+	const std::string ext = asciiLower(path.extension().string());
+	if (ext == ".html" || ext == ".htm")
+		return L"text/html";
+	if (ext == ".xml" || ext == ".xhtml")
+	{
+		if (MatchesExtensionMask(path.extension(), forcedHtmlMask))
+			return L"text/html";
+		return ext == ".xml" ? L"application/xml" : L"application/xhtml+xml";
+	}
+	static const std::pair<const char*, const wchar_t*> types[] = {
+		{ ".css", L"text/css" }, { ".js", L"text/javascript" }, { ".mjs", L"text/javascript" },
+		{ ".json", L"application/json" }, { ".png", L"image/png" }, { ".jpg", L"image/jpeg" },
+		{ ".jpeg", L"image/jpeg" }, { ".gif", L"image/gif" }, { ".svg", L"image/svg+xml" },
+		{ ".webp", L"image/webp" }, { ".ico", L"image/x-icon" }, { ".bmp", L"image/bmp" },
+		{ ".woff", L"font/woff" }, { ".woff2", L"font/woff2" }, { ".ttf", L"font/ttf" },
+		{ ".otf", L"font/otf" }, { ".txt", L"text/plain" }, { ".pdf", L"application/pdf" },
+	};
+	for (const auto& [e, type] : types)
+		if (ext == e)
+			return type;
+	return L"application/octet-stream";
+}
+//------------------------------------------------------------------------
+//------------------------------------------------------------------------
+int DataFontSize(const std::string& value)
+{
+	constexpr int fallback = 13;
+	const auto first = value.find_first_not_of(" \t");
+	if (first == std::string::npos)
+		return fallback;
+	const auto last = value.find_last_not_of(" \t");
+	const auto digits = value.substr(first, last - first + 1);
+	if (digits.empty() || digits.size() > 2)
+		return fallback;
+	for (const char c : digits)
+		if (c < '0' || c > '9')
+			return fallback;
+	const int size = std::stoi(digits);
+	return size >= 6 && size <= 72 ? size : fallback;
+}
+//------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+std::string DataViewClasses(const std::string& indentGuides, const std::string& showWhitespace,
+                            bool wrapText)
+{
+	auto first = [](const std::string& v)
+	{
+		const auto at = v.find_first_not_of(" \t");
+		return at == std::string::npos ? '\0' : v[at];
+	};
+	std::string classes;
+	if (first(indentGuides) != '0')
+		classes = "guides";
+	if (first(showWhitespace) == '1')
+		classes += classes.empty() ? "ws" : " ws";
+	if (wrapText)
+		classes += classes.empty() ? "wrap" : " wrap";
+	return classes;
+}
 
 //------------------------------------------------------------------------
 bool CleanupOnExitEnabled(const std::string& value)

@@ -1,0 +1,315 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <!-- [Data] FontSize, a number checked by the plugin (DataFontSize). -->
+    <style>:root { --font-size: __DATA_FONT_SIZE__px; }</style>
+    <link rel="stylesheet" href="http://assets.example/data/__CSS_NAME__">
+    <link rel="stylesheet" href="http://assets.example/highlight_js/__HLJS_CSS__">
+    <script src="http://assets.example/dompurify/purify.js"></script>
+    <script src="http://assets.example/sanitize.js"></script>
+    <script src="http://assets.example/detect-charset.js"></script>
+    <script src="http://assets.example/highlight_js/highlight.js"></script>
+    <script src="http://assets.example/data/pretty.js"></script>
+  </head>
+  <body>
+    <div id="error" hidden></div>
+    <!-- [Data] IndentGuides and ShowWhitespace, and Lister's "Wrap text":
+         "guides", "ws", "wrap", or none of them (DataViewClasses). -->
+    <div id="content" class="__DATA_VIEW_CLASSES__"></div>
+    <script>
+      // JSON, YAML and XML (also XSLT, XSD): shown indented and
+      // highlighted, never executed or rendered. The plugin inlines the
+      // file as base64.
+      (function () {
+        'use strict';
+        const fileContent = "__FILE_CONTENT__";
+        const fileName = decodeURIComponent("__FILE_URL__");
+        const bytes = Uint8Array.from(atob(fileContent), c => c.charCodeAt(0));
+        const view = evPretty.format(bytes, fileName, detect_charset);
+
+        if (view.error) {
+          const box = document.getElementById('error');
+          box.textContent = view.error;
+          box.hidden = false;
+        }
+
+        // One <pre> per chunk, laid out only near the viewport
+        // (content-visibility, data.css) and highlighted on first approach;
+        // find-in-page still searches all of them. Line numbers sit in a
+        // gutter: the file's own for text shown as written (YAML, XSLT,
+        // XSD, a file that does not parse), the shown lines' for
+        // re-indented JSON and XML. They are generated content (data.css),
+        // so neither copied nor found by find-in-page.
+        const content = document.getElementById('content');
+        const decorated = content.classList.contains('guides') || content.classList.contains('ws');
+        // Long lines wrapped at the window's edge: Lister's "Wrap text" (its
+        // W key or Options menu), which the plugin passes on (setWrap).
+        let wrapping = content.classList.contains('wrap');
+        function highlight(pre) {
+          const text = pre.textContent;
+          if (text.length > evPretty.HIGHLIGHT_LIMIT)
+            return;
+          // highlight.js escapes the text it is given; its markup still goes
+          // through evSanitize like every document-derived string.
+          if (hljs.getLanguage(view.language)) {
+            pre.innerHTML = evSanitize(hljs.highlight(text, { language: view.language, ignoreIllegals: true }).value);
+            if (pre.dataset.last) addFinalEmptyLine(pre);
+          }
+          // Indent guides and whitespace: spans of the plugin's own, added
+          // after the sanitizer around text nodes (pretty.js decorate).
+          if (decorated) evPretty.decorate(pre);
+          const c = pre.evChunk;
+          c.laidOut = true;
+          c.rows = null;
+          if (wrapping) wrapChunk(c);
+        }
+        // The empty last line of a file ending in a line break (pretty.js
+        // asWritten): a box, not text, so copying gives the file's text.
+        function addFinalEmptyLine(pre) {
+          const eof = document.createElement('span');
+          eof.className = 'eof';
+          pre.appendChild(eof);
+        }
+        const observer = new IntersectionObserver(entries => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            observer.unobserve(e.target);
+            if (folding) { e.target.evChunk.highlighted = true; paint(e.target.evChunk); }
+            else highlight(e.target);
+          }
+        }, { rootMargin: '2000px 0px' });
+
+        if (decorated) {
+          const unit = evPretty.indentUnit(view.chunks.map(c => c.text).join(''));
+          content.style.setProperty('--unit', unit);
+        }
+        const total = view.chunks.reduce((n, c) => n + c.lines, 0);
+        if (view.numbered) {
+          content.classList.add('numbered');
+          // Room for the numbers and, where blocks fold, the fold marker
+          content.style.setProperty('--gutter', (String(total).length + (view.language === 'diff' ? 1 : 3)) + 'ch');
+        }
+        let line = 1;
+        // Folding: blocks by indentation in data views, files in diffs.
+        const folding = view.numbered && view.language !== 'diff';
+        let allLines, ends, hiddenDepth;
+        const folded = new Set();
+        if (folding) {
+          allLines = [];
+          for (const c of view.chunks) {
+            c.lineTexts = c.text.replace(/\n$/, '').split('\n');
+            for (const t of c.lineTexts) allLines.push(t);
+          }
+          ends = evPretty.foldRanges(allLines);
+          hiddenDepth = new Uint32Array(allLines.length);
+        }
+        // A gutter line: the number of line g (from 0) and its fold marker
+        function gutterLabel(g) {
+          if (!folding) return String(g + 1);
+          return (g + 1) + (ends[g] > g ? (folded.has(g) ? ' \u25B8' : ' \u25BE') : '  ');
+        }
+        for (const c of view.chunks) {
+          const pre = document.createElement('pre');
+          pre.className = 'hljs';
+          pre.textContent = c.text;
+          let block = pre;
+          if (view.numbered) {
+            block = document.createElement('div');
+            block.className = 'chunk';
+            const gutter = document.createElement('div');
+            gutter.className = 'gutter';
+            const numbers = [];
+            for (let i = 0; i < c.lines; i++)
+              numbers.push(folding && line - 1 + i >= allLines.length ? (line + i) + '  ' : gutterLabel(line - 1 + i));
+            c.labels = numbers;
+            gutter.dataset.n = numbers.join('\n');
+            block.append(gutter, pre);
+            block.evChunk = c;
+          }
+          if (view.finalEmptyLine && c === view.chunks[view.chunks.length - 1]) {
+            pre.dataset.last = '1';
+            addFinalEmptyLine(pre);
+          }
+          c.start = line - 1;
+          c.block = block;
+          c.pre = pre;
+          c.gutter = block.firstChild;
+          line += c.lines;
+          block.style.containIntrinsicSize = 'auto ' + (c.lines * 1.45) + 'em';
+          content.appendChild(block);
+          observer.observe(pre);
+        if (folding) setUpFolding();
+
+        // content-visibility: auto (data.css) contains each chunk's paint, so
+        // a line wider than the window is cut off at the chunk's edge and
+        // the page gets no horizontal scrollbar. Hence #content is made as
+        // wide as the widest line: tabs to the next stop, East Asian wide
+        // characters two columns.
+        let widest = 0;
+        for (const c of view.chunks) {
+          for (const t of c.lineTexts || c.text.split('\n')) {
+            if (t.length <= widest / 2) continue;
+            let col = 0;
+            for (const ch of t) {
+              if (ch === '\t') col = (Math.floor(col / 4) + 1) * 4;
+              else col += /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(ch) ? 2 : 1;
+            }
+            if (col > widest) widest = col;
+          }
+        }
+        const fullWidth = 'calc(' + (widest + 2) + 'ch' + (view.numbered ? ' + var(--gutter) + 21px' : '') + ')';
+        if (!wrapping) content.style.minWidth = fullWidth;
+
+        // ---- Wrapped lines (Lister's "Wrap text") ----------------------
+        // pretty.js wrap breaks a chunk's lines into rows as wide as its
+        // <pre>, in columns of the font, once the chunk has been laid out
+        // (highlight, paint) and again when the width changes. The gutter
+        // gives a line's number on its first row only. A chunk too large to
+        // break this way (one huge line) is left to CSS to wrap.
+        const WRAP_LIMIT = 2000000;
+        let wrapColumns = 0, charWidth = 0;
+        function wrapChunk(c) {
+          if (c.pre.textContent.length > WRAP_LIMIT) {
+            c.pre.classList.add('wrap-css');
+            c.rows = null;
+            renderGutter(c);
+            return;
+          }
+          if (!wrapColumns) {
+            if (!charWidth) {
+              const probe = document.createElement('span');
+              probe.textContent = '0'.repeat(100);
+              c.pre.appendChild(probe);
+              charWidth = probe.getBoundingClientRect().width / 100;
+              probe.remove();
+            }
+            wrapColumns = charWidth > 0 ? Math.floor(c.pre.clientWidth / charWidth) : 80;
+          }
+          if (c.rows && c.wrapColumns === wrapColumns) return;
+          c.rows = evPretty.wrap(c.pre, wrapColumns);
+          c.wrapColumns = wrapColumns;
+          renderGutter(c);
+        }
+        // The gutter of a chunk: c.labels, one per line shown, and a blank
+        // row under each for the rows a wrapped line goes on in; c.rowLine
+        // maps its rows back to the lines (folding's clicks).
+        function renderGutter(c) {
+          if (!view.numbered) return;
+          if (!wrapping || !c.rows) {
+            c.rowLine = null;
+            c.gutter.dataset.n = c.labels.join('\n');
+            return;
+          }
+          const out = [];
+          c.rowLine = [];
+          c.labels.forEach((label, i) => {
+            for (let k = 0; k < (c.rows[i] || 1); k++) {
+              out.push(k ? ' ' : label);
+              c.rowLine.push(i);
+            }
+          });
+          c.gutter.dataset.n = out.join('\n');
+        }
+        // On or off: the chunks laid out so far change at once, the others
+        // when they come near the viewport.
+        function setWrap(on) {
+          wrapping = on;
+          content.classList.toggle('wrap', on);
+          content.style.minWidth = on ? '' : fullWidth;
+          wrapColumns = 0;
+          for (const c of view.chunks) {
+            if (!c.laidOut) continue;
+            if (on) {
+              wrapChunk(c);
+            } else {
+              evPretty.unwrap(c.pre);
+              c.pre.classList.remove('wrap-css');
+              c.rows = null;
+              renderGutter(c);
+            }
+          }
+        }
+        // Called by the plugin when Lister's "Wrap text" changes
+        // (ListSendCommand, lc_newparams). The W key is Lister's: the page
+        // forwards it like the view mode keys (WebViewFactory.cpp).
+        window.__evSetWrap = on => { if (on !== wrapping) setWrap(on); };
+        // A new width (the lister resized, the scroll bar come or gone)
+        // breaks the lines again, once it has settled.
+        let lastWidth = content.clientWidth, resizeTimer = 0;
+        new ResizeObserver(() => {
+          if (content.clientWidth === lastWidth) return;
+          lastWidth = content.clientWidth;
+          if (!wrapping) return;
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => { if (wrapping) setWrap(true); }, 100);
+        }).observe(content);
+
+        // ---- Folding (JSON, YAML, XML) ----------------------------------
+        // A block by indentation (pretty.js foldRanges) folds with a click
+        // on its first line's marker in the gutter. Folded lines are left
+        // out of their chunks' text, which is drawn again; the gutter
+        // keeps their numbers and markers (generated content), and an
+        // empty span after the first line shows how many are hidden.
+        // Nothing is folded at first, and an unfolded view is exactly the
+        // file's text.
+        function setUpFolding() {
+          content.addEventListener('click', e => {
+            const gutter = e.target.closest && e.target.closest('.gutter');
+            if (!gutter) return;
+            const c = gutter.parentNode.evChunk;
+            if (!c.shown) paint(c);
+            const rows = c.rowLine ? c.rowLine.length : c.shown.length + (c.withEof ? 1 : 0);
+            const r = gutter.getBoundingClientRect();
+            const row = Math.floor((e.clientY - r.top) / (r.height / rows));
+            const g = c.shown[c.rowLine ? c.rowLine[row] : row];
+            if (g !== undefined && ends[g] > g) toggle(g);
+          });
+        }
+        function toggle(g) {
+          const delta = folded.has(g) ? -1 : 1;
+          if (delta > 0) folded.add(g); else folded.delete(g);
+          for (let i = g + 1; i <= ends[g]; i++) hiddenDepth[i] += delta;
+          for (const c of view.chunks)
+            if (c.start <= ends[g] && c.start + c.lineTexts.length > g) paint(c);
+        }
+        function paint(c) {
+          const shown = [];
+          for (let i = 0; i < c.lineTexts.length; i++)
+            if (!hiddenDepth[c.start + i]) shown.push(c.start + i);
+          c.shown = shown;
+          c.withEof = view.finalEmptyLine && c === view.chunks[view.chunks.length - 1];
+          const text = shown.map(g => allLines[g]).join('\n') + (shown.length ? '\n' : '');
+          const marks = shown.some(g => folded.has(g));
+          let html = null;
+          if (c.highlighted && text.length <= evPretty.HIGHLIGHT_LIMIT && hljs.getLanguage(view.language))
+            html = evSanitize(hljs.highlight(text, { language: view.language, ignoreIllegals: true }).value);
+          else if (marks)
+            html = evPretty.escText(text);
+          if (html === null) {
+            c.pre.textContent = text;
+          } else {
+            if (marks) {
+              const parts = evPretty.splitLines(html);
+              shown.forEach((g, q) => {
+                if (folded.has(g)) parts[q] += '<span class="fold-more" data-n="' + (ends[g] - g) + '"></span>';
+              });
+              html = parts.join('\n');
+            }
+            c.pre.innerHTML = html;
+          }
+          if (c.withEof) addFinalEmptyLine(c.pre);
+          if (decorated && (c.highlighted || marks)) evPretty.decorate(c.pre);
+          const numbers = shown.map(gutterLabel);
+          if (c.withEof) numbers.push((allLines.length + 1) + '  ');
+          c.labels = numbers;
+          c.laidOut = true;
+          c.rows = null;
+          if (wrapping) wrapChunk(c); else renderGutter(c);
+          c.block.hidden = !numbers.length;
+          c.block.style.containIntrinsicSize = 'auto ' + (numbers.length * 1.45) + 'em';
+        }
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -74,6 +74,28 @@ detect string, so the file types listed are the current ones.
 
 ### Added
 
+- **Blocks fold in the data viewer** (JSON, YAML, XML, XSLT, XSD): a
+  click on the marker next to a line number folds the lines indented
+  below it, and shows how many are hidden; another click unfolds them.
+  Folded lines are left out of copied text; nothing is folded when a
+  file opens.
+
+- **Indent guides in the data viewer**: faint vertical lines at each
+  level of indentation, continuing through blank lines inside a block
+  (`[Data] IndentGuides`, on by default). `[Data] ShowWhitespace=1`
+  shows spaces as dots, tabs as lines and tints trailing whitespace.
+
+- **Wrapped lines in the data viewer.** The data viewer follows
+  Lister's "Wrap text" (the W key or Options > Wrap text): lines longer
+  than the window wrap, each row a line goes on from ends in a ↵, the
+  rest keeps the line's indent, and the line number stands on the first
+  row. Copying and find-in-page see the file's lines unchanged. In quick
+  view, W switches it for the viewer alone.
+
+- **The data viewer numbers the empty last line** of a YAML, XSLT or
+  XSD file (or one that does not parse) that ends in a line break, as an
+  editor does. Copying still gives the file's text.
+
 - **The browser profile is removed when Total Commander exits**
   (`[WebView] CleanupOnExit=1`, now the default, also when the key is
   missing): the cache, cookies and storage of the pages viewed do not
@@ -86,6 +108,24 @@ detect string, so the file types listed are the current ones.
   below it; before, both were taken relative to Total Commander's
   current directory (the panel's folder), where the cleanup would then
   have removed an `EBWebView` folder.
+
+- **`[Data] FontSize`** sets the data viewer's font size in pixels
+  (6 to 72, default 13).
+
+- **JSON, XML, YAML, XSLT and XSD are shown as highlighted source**
+  (`[Extensions] Data`, on by default, also with an existing
+  `TCWebView.ini` that has no `Data` key). JSON and XML are re-indented
+  without changing what they say: numbers, key order and duplicate keys,
+  attributes and text stay as written. YAML, XSLT
+  (`.xsl`, `.xslt`) and XML Schema (`.xsd`) are shown as written. Every
+  view has line numbers (for re-indented JSON, those of the lines shown).
+  Keys, values, numbers and comments have clearly distinct colours. A
+  file that does not parse is shown unchanged under the parser's
+  message; JSON that only breaks the rules between values (several
+  values separated by commas, a trailing comma) is re-indented anyway,
+  with a hint where one applies. Large files open quickly: only the visible part is
+  laid out and coloured. Moving `XML` from `Data` to `HTML` brings back
+  the engine's collapsible tree.
 
 - **The release ZIP includes `examples/`:** a valid sample of every
   supported format, described in `examples/README.md`.
@@ -137,6 +177,11 @@ detect string, so the file types listed are the current ones.
   Sections missing from your file come from the sample, so new viewers
   work with an older file. A path with non-ASCII letters (a user name
   with diacritics) no longer stops the file from being read.
+
+- **XML files are shown by the data viewer** by default (see above).
+  With `XML` under `HTML`, they show as the engine's collapsible tree
+  (`ForcedHtmlExt=xhtml`); add `xml` back to `ForcedHtmlExt` to render
+  them as HTML text as before.
 
 - **Windows 10 or later is required.** The plugin is built with Visual
   Studio 2026 Build Tools 18.13.1 (MSVC 14.51), which cannot target older

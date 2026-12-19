@@ -257,6 +257,20 @@ TEST_CASE("Offline browser arguments cover DNS, proxies and WebRTC", "[t6]")
 //------------------------------------------------------------------------
 // .url shortcut targets: only local files and web pages are followed.
 
+TEST_CASE("evh:// content types: XML is a tree unless ForcedHtmlExt lists it", "[t6][evh]")
+{
+    REQUIRE(EvhContentType(L"\\\\nas\\share\\feed.xml", "xhtml") == L"application/xml");
+    REQUIRE(EvhContentType(L"C:\\a\\FEED.XML", "xml|xhtml") == L"text/html");
+    REQUIRE(EvhContentType(L"page.xhtml", "xml") == L"application/xhtml+xml");
+    REQUIRE(EvhContentType(L"page.xhtml", "xhtml") == L"text/html");
+    REQUIRE(EvhContentType(L"index.HTM", "") == L"text/html");
+    REQUIRE(EvhContentType(L"img.PNG", "") == L"image/png");
+    REQUIRE(EvhContentType(L"x.bin", "") == L"application/octet-stream");
+    REQUIRE_FALSE(MatchesExtensionMask(L".xml", "x(ml"));
+    REQUIRE_FALSE(MatchesExtensionMask(L".xml", ""));
+    REQUIRE_FALSE(MatchesExtensionMask(L".xmlx", "xml"));
+}
+
 TEST_CASE("CleanupOnExit is on unless set to 0", "[t6][cleanup]")
 {
     REQUIRE(CleanupOnExitEnabled(""));
@@ -316,6 +330,34 @@ TEST_CASE("Browser user data folder is never relative", "[t6][cleanup]")
     REQUIRE(BrowserUserDataFolder(L"Profile", plugin) == plugin / "Profile");
     const fs::path absolute = fs::temp_directory_path() / "profile";
     REQUIRE(BrowserUserDataFolder(absolute.wstring(), plugin) == absolute);
+}
+
+TEST_CASE("Data viewer classes for indent guides, whitespace and wrapping", "[t6][data]")
+{
+    REQUIRE(DataViewClasses("", "", false) == "guides");
+    REQUIRE(DataViewClasses("1", "0", false) == "guides");
+    REQUIRE(DataViewClasses(" 0", "", false) == "");
+    REQUIRE(DataViewClasses("0", "1", false) == "ws");
+    REQUIRE(DataViewClasses("1", " 1 ", false) == "guides ws");
+    REQUIRE(DataViewClasses("x", "yes", false) == "guides");
+    REQUIRE(DataViewClasses("0", "0", true) == "wrap");
+    REQUIRE(DataViewClasses("1", "1", true) == "guides ws wrap");
+}
+
+TEST_CASE("Data viewer font size is a number of pixels within bounds", "[t6][data]")
+{
+    REQUIRE(DataFontSize("") == 13);
+    REQUIRE(DataFontSize("16") == 16);
+    REQUIRE(DataFontSize(" 9 ") == 9);
+    REQUIRE(DataFontSize("6") == 6);
+    REQUIRE(DataFontSize("72") == 72);
+    REQUIRE(DataFontSize("5") == 13);
+    REQUIRE(DataFontSize("73") == 13);
+    REQUIRE(DataFontSize("100") == 13);
+    REQUIRE(DataFontSize("14px") == 13);
+    REQUIRE(DataFontSize("-1") == 13);
+    REQUIRE(DataFontSize("1e1") == 13);
+    REQUIRE(DataFontSize("12;}</style><script>") == 13);
 }
 
 TEST_CASE("Shortcut targets: web pages are followed, other schemes refused", "[t6][url]")

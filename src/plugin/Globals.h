@@ -17,7 +17,6 @@
 // #define lc_newparams	2
 // #define lc_selectall	3
 // #define lc_ieview_paste	0xFFFF0001
-// #define lcp_wraptext	1
 // #define lcp_fittowindow 2
 // #define lcp_ansi		4
 // #define lcp_ascii		8
@@ -28,6 +27,7 @@
 #define lcs_matchcase	2
 #define lcs_wholewords	4
 #define lcs_backwards	8
+#define lcp_wraptext    1	// Lister's "Wrap text" is on
 #define lcp_darkmode    128
 
 #define WM_WEBVIEW_KEYDOWN WM_USER
@@ -62,6 +62,10 @@ class ProcessorInterface;
 extern std::map<void*, std::shared_ptr<IWebView>> gs_Views;
 extern HINSTANCE gs_PluginInstance;
 extern bool gs_IsDarkMode;
+// Lister's "Wrap text" (lcp_wraptext): one setting for every lister,
+// from the last ListLoad / ListLoadNext / lc_newparams. The data viewer
+// wraps long lines when it is on.
+extern bool gs_WrapText;
 extern std::map<const ProcessorInterface*, double> gs_ZoomFactor;
 extern std::vector<std::wstring> gs_tempFiles;
 // Per-view quick-view mode: true when the view's ParentWin carried WS_CHILD

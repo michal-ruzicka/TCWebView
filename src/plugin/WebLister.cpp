@@ -83,7 +83,23 @@ LRESULT CALLBACK pluginWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
 
 		case WM_WEBVIEW_JS_KEYDOWN:
 			{
-				if ((wParam >= '1' && wParam <= '8') || wParam == 'Q')
+				// W is Lister's "Wrap text", which comes back through
+				// ListSendCommand. Quick view has no such setting (and
+				// TC's panel would take the W for a quick search), so
+				// there it switches the page's wrapping directly.
+				if (wParam == 'W')
+				{
+					const auto qv = gs_QuickView.find(hWnd);
+					if (qv != gs_QuickView.end() && qv->second)
+					{
+						gs_WrapText = !gs_WrapText;
+						if (webView)
+							webView->ExecuteScript(gs_WrapText ? L"window.__evSetWrap && window.__evSetWrap(true);"
+							                                   : L"window.__evSetWrap && window.__evSetWrap(false);");
+						break;
+					}
+				}
+				if ((wParam >= '1' && wParam <= '8') || wParam == 'Q' || wParam == 'W')
 					PostMessage(GetParent(hWnd), WM_KEYDOWN, wParam, NULL);
 				break;
 			}

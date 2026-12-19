@@ -1,0 +1,12 @@
+# Sample for the data viewer: shown as written, highlighted.
+name: EdgeViewer
+formats: [json, yaml, xml]
+viewer:
+  indent: 2          # spaces
+  dark: auto
+notes: |
+  A block scalar
+  over two lines.
+anchors:
+  base: &base {a: 1}
+  copy: *base

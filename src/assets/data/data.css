@@ -1,0 +1,77 @@
+/* Data viewer (JSON, YAML, XML, XSLT), light theme. The code colours come
+   from the highlight.js theme. */
+body { margin: 0; background: #ffffff; color: #1f2328; }
+/* --font-size: [Data] FontSize in TCWebView.ini (set by loader.html). */
+#content { padding: 8px 12px; font: var(--font-size, 13px)/1.45 Consolas, "Cascadia Mono", monospace; }
+#content pre { margin: 0; padding: 0; overflow: visible; background: transparent;
+               font: inherit; content-visibility: auto; }
+#error { padding: 6px 12px; background: #fff1e5; color: #953800; border-bottom: 1px solid #f0c8a8;
+         font: 13px/1.45 "Segoe UI", sans-serif; }
+
+/* Line numbers (the file's for text shown as written, the shown lines'
+   for re-indented JSON and XML). Generated content: not selected, copied
+   or found by find-in-page. */
+#content.numbered > .chunk { display: grid; grid-template-columns: var(--gutter) 1fr; column-gap: 12px;
+                             content-visibility: auto; }
+#content.numbered pre { content-visibility: visible; }
+.gutter::before { content: attr(data-n); white-space: pre; display: block; text-align: right;
+                  font: inherit; user-select: none; }
+.gutter { color: #8c959f; border-right: 1px solid #d0d7de; padding-right: 8px; }
+
+/* Keys, values and comments apart at a glance (YAML, JSON, XML): the
+   highlight.js theme gives keys and strings two near-identical blues. */
+#content .hljs-attr { color: #116329; font-weight: 600; }
+#content .hljs-string { color: #0550ae; }
+#content .hljs-comment { color: #6e7781; font-style: italic; }
+#content .hljs-number, #content .hljs-literal, #content .hljs-keyword { color: #953800; }
+#content .hljs-meta, #content .hljs-bullet { color: #cf222e; }
+#content .hljs-type, #content .hljs-template-variable { color: #8250df; }
+
+/* The empty last line of a file ending in a line break: a box one line
+   high, not text (pretty.js asWritten). */
+#content .eof { display: inline-block; height: 1.45em; vertical-align: top; }
+
+/* Indent guides and whitespace ([Data] IndentGuides, ShowWhitespace;
+   pretty.js decorate). Every layer is drawn in --guide / --ws, which stay
+   transparent unless #content has the class "guides" / "ws". Leading
+   whitespace ("ind") is a box one line high, so the guides join from
+   line to line; a guide every --unit columns, shifted by the box's start
+   column --c. Spaces get a dot, tabs a line, trailing whitespace a tint. */
+#content pre { tab-size: 4; }
+#content .ind { display: inline-block; height: 1.45em; vertical-align: top;
+                background-image: linear-gradient(to right, var(--guide) 1px, transparent 1px);
+                background-size: calc(var(--unit, 2) * 1ch) 100%;
+                background-position: calc(var(--c, 0) * -1ch) 0; background-repeat: repeat-x; }
+#content .ind.sp { background-image: linear-gradient(to right, var(--guide) 1px, transparent 1px),
+                                     radial-gradient(circle, var(--ws) 0.09em, transparent 0.11em);
+                   background-size: calc(var(--unit, 2) * 1ch) 100%, 1ch 100%;
+                   background-position: calc(var(--c, 0) * -1ch) 0, 0 0; }
+#content .ind.tab { background-image: linear-gradient(to right, var(--guide) 1px, transparent 1px),
+                                      linear-gradient(var(--ws), var(--ws));
+                    background-size: calc(var(--unit, 2) * 1ch) 100%, calc(100% - 0.6ch) 1px;
+                    background-position: calc(var(--c, 0) * -1ch) 0, 0.3ch 50%;
+                    background-repeat: repeat-x, no-repeat; }
+#content .w.sp { background: radial-gradient(circle, var(--ws) 0.09em, transparent 0.11em) 0 50% / 1ch 1em repeat-x; }
+#content .w.tab { background: linear-gradient(var(--ws), var(--ws)) 0.3ch 50% / calc(100% - 0.6ch) 1px no-repeat; }
+#content .w.tr { background-color: var(--trail); }
+#content { --guide: transparent; --ws: transparent; --trail: transparent; }
+#content.guides { --guide: #d0d7de; }
+#content.ws { --ws: #afb8c1; --trail: rgba(207, 34, 46, 0.12); }
+/* Wrapped lines (Lister's "Wrap text", the W key; pretty.js wrap): a row that
+   a line goes on from ends in a mark, generated content like the line
+   break after it, so neither is copied or found by find-in-page. The text
+   column may be narrower than its longest line; a chunk too large for
+   pretty.js is wrapped by CSS, without marks. */
+#content .wrap-br::after { content: "\21B5\A"; color: var(--wrap-mark); font-weight: normal; font-style: normal; }
+#content { --wrap-mark: #8c959f; }
+#content.wrap.numbered > .chunk { grid-template-columns: var(--gutter) minmax(0, 1fr); }
+#content.wrap pre.wrap-css { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* Folding (loader.html paint): markers are part of the gutter's
+   generated text; a folded line ends in an empty span whose label says
+   how many lines it hides. Neither is copied or found by find-in-page. */
+#content.numbered .gutter { cursor: pointer; }
+#content .fold-more::after { content: " \22EF  " attr(data-n) " lines "; margin-left: 1ch; padding: 0 4px;
+                              border-radius: 4px; font-size: 85%; user-select: none;
+                              color: #57606a; background: #eaeef2; }

@@ -77,6 +77,7 @@ HWND __stdcall ListLoadW(HWND ParentWin, const wchar_t* FileToLoad, int ShowFlag
 		return nullptr;
 
 	gs_IsDarkMode = ShowFlags & lcp_darkmode;
+	gs_WrapText = ShowFlags & lcp_wraptext;
 	HWND hWnd = CreateWindowExA(0, EDGE_LISTER_CLASS, nullptr, WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN,
 								0, 0, 0, 0, ParentWin, nullptr, gs_PluginInstance, nullptr);
 
@@ -133,6 +134,7 @@ int __stdcall ListLoadNextW(HWND ParentWin, HWND ListWin, const wchar_t* FileToL
 		return LISTPLUGIN_ERROR;
 
 	gs_IsDarkMode = ShowFlags & lcp_darkmode;
+	gs_WrapText = ShowFlags & lcp_wraptext;
 	gs_QuickView[ListWin] = ParentWin != nullptr && (GetWindowLong(ParentWin, GWL_STYLE) & WS_CHILD) != 0;
 	if (IWebView* webView = FindBackend(ListWin))
 		return Navigator(*webView).Open(FileToLoad) ? LISTPLUGIN_OK : LISTPLUGIN_ERROR;
@@ -242,6 +244,13 @@ void __stdcall ListSetDefaultParams(ListDefaultParamStruct* dps)
 int __stdcall ListSendCommand(HWND ListWin, int Command, int Parameter)
 {
 	return 0;
+	// "Wrap text" (lcp_wraptext, Lister's W key or Options menu) is passed
+	// to the page, which wraps long lines in the data viewer and ignores
+	// it elsewhere; unchanged, it changes nothing.
+	gs_WrapText = (Parameter & lcp_wraptext) != 0;
+	if (IWebView* webView = FindBackend(ListWin))
+		webView->ExecuteScript(gs_WrapText ? L"window.__evSetWrap && window.__evSetWrap(true);"
+		                                   : L"window.__evSetWrap && window.__evSetWrap(false);");
 }
 //------------------------------------------------------------------------
 

@@ -12,28 +12,12 @@ namespace
 {
 HtmlProcessor html;
 
-// True when `ext` (e.g. ".xml") is listed in [Extensions] ForcedHtmlExt.
-// Mirrors the (removed) relocation mask: ForcedHtmlExt is a regex alternation
-// ("xml|xhtml"), so the extension is matched against \.(<alternation>)$ case-
-// insensitively. Used so the processor can route a forced file through the
-// scheme that serves it as text/html instead of the raw-mime local.example
-// virtual host.
+// True when `ext` (e.g. ".xml") is listed in [Extensions] ForcedHtmlExt,
+// so the processor routes the file through the scheme that serves it as
+// text/html instead of the raw-mime local.example virtual host.
 bool IsForcedHtmlExt(const std::filesystem::path& ext)
 {
-	const std::string extLower = [&] {
-		std::string e = ext.string();
-		for (auto& c : e) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return e;
-	}();
-	const std::string mask = std::format("\\.({})", GlobalSettings()["Extensions"]["ForcedHtmlExt"]);
-	try
-	{
-		return std::regex_match(extLower, std::regex(mask, std::regex_constants::icase));
-	}
-	catch (const std::regex_error&)
-	{
-		return false;
-	}
+	return MatchesExtensionMask(ext, GlobalSettings()["Extensions"]["ForcedHtmlExt"]);
 }
 }
 //------------------------------------------------------------------------
@@ -43,6 +27,10 @@ bool HtmlProcessor::InitPath(const std::filesystem::path& path)
 	if (!std::filesystem::exists(ForFileApi(mPath)))
 		return false;
 	if (!std::filesystem::is_regular_file(ForFileApi(mPath)))
+		return false;
+	// An extension listed for both (XML in an older TCWebView.ini) goes
+	// to the data viewer: processors register in no fixed order.
+	if (isType(path.extension(), "Data"))
 		return false;
 	return isType(path.extension(), "HTML");
 }

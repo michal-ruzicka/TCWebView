@@ -16,8 +16,9 @@
 > same source and the pinned toolchain give a byte-identical release ZIP,
 > so anyone can check that a published binary was built from the
 > published source — see [Reproducible Builds](#reproducible-builds).
-> It grew from there into a plugin of its own, Total Commander only
-> (EdgeViewer also runs in Double Commander on Linux).
+> It grew from there into a plugin of its own: a data viewer for JSON,
+> XML, YAML, INI and diffs, and more, Total Commander only (EdgeViewer
+> also runs in Double Commander on Linux).
 >
 > The **full list** of differences, with notes for EdgeViewer users, is
 > **in the [CHANGELOG.md](CHANGELOG.md)**.
@@ -27,10 +28,11 @@ shows documents, data files and pictures in Lister (`F3`) and Quick View
 (`Ctrl+Q`) through [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/),
 the Chromium engine of Microsoft Edge, instead of as plain text:**
 Markdown, AsciiDoc and reStructuredText rendered with highlighted code,
-maths and diagrams; HTML, MHTML and e-mails; PDF, images and folders.
-Dark mode, zoom, find and print work as in Lister. Documents cannot run
-script in the viewer, and in offline mode (the default) nothing is
-fetched from the network.
+maths and diagrams; HTML, MHTML and e-mails; JSON, XML, YAML, INI, TOML
+and diffs highlighted, foldable and wrapped as Lister's "Wrap text" says;
+PDF, images and folders. Dark mode, zoom, find and print work as in
+Lister. Documents cannot run script in the viewer, and in offline mode
+(the default) nothing is fetched from the network.
 
 ## Why “TCWebView“
 
@@ -51,7 +53,8 @@ fetched from the network.
 | Markdown (`.md`, `.markdown`) | [marked.js](https://github.com/markedjs/marked), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org), [Mermaid](https://mermaid.js.org), [detect-charset](https://github.com/treyhunner/detect-charset) |
 | AsciiDoc | [Asciidoctor.js](https://docs.asciidoctor.org/asciidoctor.js/latest/) |
 | reStructuredText (`.rst`) | [rst-compiler](https://github.com/Trinovantes/rst-compiler), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org) |
-| HTML / XHTML / XML (`.html`, `.htm`, `.xhtml`, `.xml`) | rendered natively by the web engine |
+| HTML / XHTML (`.html`, `.htm`, `.xhtml`) | rendered natively by the web engine |
+| JSON, XML, YAML, XSLT, XML Schema (`.json`, `.xml`, `.yaml`, `.yml`, `.xsl`, `.xslt`, `.xsd`) | highlighted source with [highlight.js](https://highlightjs.org) and line numbers: JSON and XML re-indented without changing their content; YAML, XSLT and XSD as written (numbered as in the file); blocks fold with the marker next to their line number; a file that does not parse is shown as is with the parser's message. XML listed under `HTML` instead of `Data` shows as the web engine's collapsible XML tree (or as HTML with `ForcedHtmlExt`) |
 | MHT / MHTML | [mhtml2html](https://github.com/rg-contributions/mhtml2html) |
 | EML email files | [postal-mime](https://github.com/postalsys/postal-mime) |
 | Images | built-in `<img>` rendering with the [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) (zoom, pan, fullscreen) |
@@ -141,6 +144,7 @@ another file in the panel shows it in the same Lister window.
 |-----|--------|
 | `Ctrl+` / `Ctrl-` / `0` / `Ctrl`+Wheel | Zoom in / out / reset through fixed steps |
 | `F` | Toggle fullscreen in the Image viewer |
+| `W` | Lister's "Wrap text" (also in its Options menu): the data viewer (JSON, XML, INI, ...) wraps lines longer than the window, with a ↵ where a line goes on; copying and find-in-page still see the file's lines. In quick view it switches the viewer only |
 | `Ctrl+H` / `Ctrl+G` / `F` and `Shift+F` | Show/hide names, show/hide folders, fit thumbnail to screen in Directory viewer|
 
 ### Encoding
@@ -166,6 +170,9 @@ Highlights:
 - `[WebView] KeepZoom`: remember the zoom factor per format across files.
 - `[WebView] DocumentRoot`: what a viewed document may load from disk. `folder` (default) serves its own folder and the folders below it; `drive` serves the whole drive, for pages that link into parent folders (`../img.png`), and lets them read any file on that drive.
 - `[WebView] OfflineMode`: every request that does not resolve to plugin-local content (e.g., remote images and styles) is blocked before any network access. This also covers pop-up windows, navigations, DNS lookups, WebSocket and WebRTC traffic, external protocol handlers (`mailto:` etc.) and SmartScreen URL reputation checks.
+- `[Extensions] Data`: extensions shown by the data viewer (default `JSON,YAML,YML,XSL,XSLT,XSD`, also when an older `edgeviewer.ini` lacks the key; `XML` may be added). An extension listed here and under `HTML` goes to the data viewer. `Data=` turns the viewer off.
+- `[Data] IndentGuides`: faint vertical lines at each level of indentation, as in VS Code (default `1`; `0` turns them off). The step is the file's own, the most frequent increase in indentation.
+- `[Data] ShowWhitespace`: spaces as dots, tabs as lines and trailing whitespace tinted, as in Notepad++ (default `0`). Both are drawn only: copying and find-in-page see the file's text.
 - `[Extensions] ForcedHtmlExt`: extensions whose content should be treated as HTML even when their extension says otherwise (e.g., `xml`, `xhtml`).
 - `[QuickView] PassTabToTC`: in quick view (`Ctrl+Q`), `Tab` is forwarded to Total Commander for panel switching instead of cycling page links. The standalone F3 lister always keeps in-page `Tab` navigation.
 

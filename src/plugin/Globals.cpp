@@ -10,6 +10,7 @@
 std::map<void*, std::shared_ptr<IWebView>> gs_Views;
 HINSTANCE gs_PluginInstance;
 bool gs_IsDarkMode;
+bool gs_WrapText;
 std::map<const ProcessorInterface*, double> gs_ZoomFactor;
 std::vector<std::wstring> gs_tempFiles;
 std::map<void*, bool> gs_QuickView;

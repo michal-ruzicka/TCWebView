@@ -27,7 +27,7 @@ def check(path, ext):
     data = open(path, "rb").read()
     if not data:
         raise ValueError("empty")
-    if ext in ("xml", "xhtml", "svg"):
+    if ext in ("xml", "xhtml", "svg", "xsl", "xslt", "xsd"):
         xml.dom.minidom.parseString(data)
     elif ext == "json":
         json.loads(data.decode("utf-8-sig"))

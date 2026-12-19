@@ -602,3 +602,28 @@ bool IsReservedDeviceName(std::wstring_view name)
 	return (digit >= L'0' && digit <= L'9') || digit == L'\u00B9' || digit == L'\u00B2' || digit == L'\u00B3';
 }
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+std::wstring PercentEncodeUrlPath(std::string_view utf8)
+{
+	static const wchar_t hex[] = L"0123456789ABCDEF";
+	static const std::string_view kept = "-_.~/:@!$()*+,;=";
+	std::wstring out;
+	out.reserve(utf8.size() * 3);
+	for (unsigned char c : utf8)
+	{
+		if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+		    kept.find(static_cast<char>(c)) != std::string_view::npos)
+		{
+			out += static_cast<wchar_t>(c);
+		}
+		else
+		{
+			out += L'%';
+			out += hex[c >> 4];
+			out += hex[c & 0xF];
+		}
+	}
+	return out;
+}
+//------------------------------------------------------------------------

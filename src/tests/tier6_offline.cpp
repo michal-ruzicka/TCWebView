@@ -393,6 +393,18 @@ TEST_CASE("Device names are recognised in any case and with an extension", "[t6]
         REQUIRE_FALSE(IsReservedDeviceName(name));
 }
 
+TEST_CASE("Loader URL paths: names that end or change a path or an attribute are encoded", "[t6][url]")
+{
+    REQUIRE(PercentEncodeUrlPath("docs/read me.md") == L"docs/read%20me.md");
+    // '#' and '?' would end the path; '&' and '\'' would be read by the
+    // HTML parser (a&amp;b.png) or end a single-quoted string.
+    REQUIRE(PercentEncodeUrlPath("a#b?c.md") == L"a%23b%3Fc.md");
+    REQUIRE(PercentEncodeUrlPath("a&amp;b's.png") == L"a%26amp;b%27s.png");
+    REQUIRE(PercentEncodeUrlPath("q\"<>\\%.md") == L"q%22%3C%3E%5C%25.md");
+    // UTF-8 bytes one by one; sub-delimiters that mean nothing in a path stay.
+    REQUIRE(PercentEncodeUrlPath("\xC5\xBE(1)+$,;=@!*~_-.md") == L"%C5%BE(1)+$,;=@!*~_-.md");
+}
+
 TEST_CASE("Browser user data folder is never relative", "[t6][cleanup]")
 {
     namespace fs = std::filesystem;

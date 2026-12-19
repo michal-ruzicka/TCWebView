@@ -238,6 +238,11 @@ detect string, so the file types listed are the current ones.
   before the first `=`, and a value is coloured as a number or a literal
   only as a whole; quoted parts stay strings. TOML keeps its grammar.
 
+- **Files whose names contain `&`, `'` or `?` open correctly.**
+  A name like `a&amp;b.png` reached the viewer as `a&b.png`, and a `?`
+  (possible on Linux) cut the file name short. These characters are now
+  percent-encoded in the viewer's URLs.
+
 - **XML on network shares and long paths** was always rendered as HTML;
   it now follows `ForcedHtmlExt` as local files do.
 

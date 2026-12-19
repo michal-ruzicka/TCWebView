@@ -2,6 +2,7 @@
 #include "ProcessorRegistry.h"
 #include "../Globals.h"
 #include "../WlxDetect.h"
+#include "../WebPolicy.h"
 #include <regex>
 #include <format>
 #include <string>
@@ -14,25 +15,6 @@
 //------------------------------------------------------------------------
 namespace
 {
-// Cross-platform percent-encoder (RFC 3986 unreserved set + a few reserved
-// characters that are safe in our use). Replaces the wininet UrlEscapeW call.
-bool isUnreservedUrlChar(wchar_t ch)
-{
-	if (ch >= L'A' && ch <= L'Z') return true;
-	if (ch >= L'a' && ch <= L'z') return true;
-	if (ch >= L'0' && ch <= L'9') return true;
-	switch (ch)
-	{
-		case L'-': case L'_': case L'.': case L'~':
-		case L'/': case L':': case L'@': case L'!':
-		case L'$': case L'&': case L'\'': case L'(':
-		case L')': case L'*': case L'+': case L',':
-		case L';': case L'=': case L'?':
-			return true;
-	}
-	return false;
-}
-
 // Cross-platform case-insensitive wide-string compare (replaces the
 // Win32-only _wcsicmp).
 int wcsicmp(const std::wstring& a, const std::wstring& b)
@@ -49,38 +31,6 @@ int wcsicmp(const std::wstring& a, const std::wstring& b)
 	return 0;
 }
 
-std::wstring percentEncode(const std::wstring& in)
-{
-	// Encode the wstring as UTF-8 bytes (the only path through the WebView
-	// expects UTF-8 URLs), then percent-encode bytes outside the unreserved
-	// set.
-	const std::string utf8 = to_utf8(in);
-
-	std::wstring out;
-	out.reserve(utf8.size() * 3);
-	for (unsigned char c : utf8)
-	{
-		if ((c >= 'A' && c <= 'Z') ||
-		    (c >= 'a' && c <= 'z') ||
-		    (c >= '0' && c <= '9') ||
-		    c == '-' || c == '_' || c == '.' || c == '~' ||
-		    c == '/' || c == ':' || c == '@' || c == '!' ||
-		    c == '$' || c == '&' || c == '\'' || c == '(' ||
-		    c == ')' || c == '*' || c == '+' || c == ',' ||
-		    c == ';' || c == '=' || c == '?')
-		{
-			out += static_cast<wchar_t>(c);
-		}
-		else
-		{
-			static const wchar_t hex[] = L"0123456789ABCDEF";
-			out += L'%';
-			out += hex[c >> 4];
-			out += hex[c & 0xF];
-		}
-	}
-	return out;
-}
 } // anonymous namespace
 //------------------------------------------------------------------------
 ProcessorInterface::ProcessorInterface()
@@ -111,25 +61,7 @@ std::wstring ProcessorInterface::urlPathW(const std::filesystem::path& path) con
 {
 	std::wstring pathWithSlashes = path.wstring();
 	std::replace(pathWithSlashes.begin(), pathWithSlashes.end(), L'\\', L'/');	// prevent escaping
-
-	// Handle # character which UrlEscapeW treats as a fragment delimiter.
-	// Mask it with a placeholder before encoding, then restore %23.
-	std::wstring placeholder = L"%23";
-
-	if (pathWithSlashes.find(L"#") != std::wstring::npos)
-	{
-		int i = 0;
-		do
-		{
-			placeholder = std::format(L"_H{}_", i++);
-		}
-		while (pathWithSlashes.find(placeholder) != std::wstring::npos);
-
-		pathWithSlashes = std::regex_replace(pathWithSlashes, std::wregex(L"#"), placeholder);
-	}
-
-	auto escaped = percentEncode(pathWithSlashes);
-	return std::regex_replace(escaped, std::wregex(placeholder), L"%23");
+	return PercentEncodeUrlPath(to_utf8(pathWithSlashes));
 }
 //------------------------------------------------------------------------
 std::wstring ProcessorInterface::replacePlaceholders(const std::wstring& tpl, const std::vector<WStrPair>& pairs) const

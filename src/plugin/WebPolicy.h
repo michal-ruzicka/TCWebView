@@ -226,3 +226,13 @@ bool SvgHasIntrinsicSize(const std::string& head);
 // write to the device, not to a file.
 bool IsReservedDeviceName(std::wstring_view name);
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+// A relative path (UTF-8, '/' separators) as the path of a loader URL:
+// every byte outside RFC 3986's unreserved set and a few sub-delimiters
+// that mean nothing in a path is percent-encoded. '#' and '?' would end
+// the path; '&' and '\'' are encoded too, so the result can go into an
+// HTML attribute or a JavaScript string as is ("a&amp;b.png" would
+// otherwise be read as "a&b.png").
+std::wstring PercentEncodeUrlPath(std::string_view utf8);
+//------------------------------------------------------------------------

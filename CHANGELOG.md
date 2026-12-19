@@ -365,6 +365,10 @@ detect string, so the file types listed are the current ones.
   as `attachment`. A part without a file name is listed and saved with
   the extension of its type (`attachment.ics`, `attachment.pdf`).
 
+- **AsciiDoc callouts in code listings are badges again.** Highlighting
+  a listing replaced its markup with plain text, so a callout showed as
+  a bare `(1)` while the list under the listing had the round badge.
+
 ### Changed
 
 - **Maths in reStructuredText is typeset by MathJax**, as in Markdown

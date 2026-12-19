@@ -1,5 +1,6 @@
 = Meadow Hill station: logger manual
 :source-highlighter: highlight.js
+:icons: font
 
 The logger is a single-board computer in a box at the foot of the mast.
 This manual shows what the AsciiDoc viewer renders; the sidebar on the
@@ -10,6 +11,9 @@ left lists its sections.
 . Mount the box at least 1 m above the ground.
 . Connect sensors T1 and T2 to the first two inputs.
 . Copy `sample.toml` to `/etc/meadow-hill/station.toml`.
+
+IMPORTANT: Set the station's height in `sample.toml` before the first
+run: the pressure is reduced to sea level with it.
 
 NOTE: The logger keeps its clock by NTP; without a network it drifts
 by about a second a day.
@@ -24,6 +28,12 @@ by about a second a day.
 |D1 |Rain gauge |2-wire
 |===
 
+=== Before closing the box
+
+* [x] Sensors read within 0.3 °C of each other
+* [x] Rain gauge tips once for 0.2 mm of water
+* [ ] Network reached (the logger can wait for it)
+
 == Running
 
 [source,python]
@@ -37,6 +47,14 @@ logger.run(every="1h")  # <1>
 
 TIP: `journalctl -u meadow-hill` shows what the logger did.
 
+=== Status lights
+
+[horizontal]
+icon:power-off[] Power:: on while the logger runs
+icon:wifi[] Network:: on while the clock is in step
+icon:thermometer-half[] Sensors:: blinks once for every reading
+icon:exclamation-triangle[] Fault:: see the log
+
 == Troubleshooting
 
 [horizontal]
@@ -44,3 +62,5 @@ No readings:: Check the cable of the sensor named in the log (`sample.jsonl`).
 Wrong values:: Compare T1 and T2; they should agree within [blue]#0.3 °C#.
 
 WARNING: Disconnect the power before opening the box.
+
+CAUTION: The mast is out of bounds in a thunderstorm.

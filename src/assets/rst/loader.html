@@ -4,12 +4,13 @@
 	  <base href=http://local.example/__BASE_URL__/>
     <link rel="stylesheet" href="http://assets.example/rst/__CSS_NAME__">
     <link rel="stylesheet" href="http://assets.example/highlight_js/__HLJS_CSS__">
-    <link rel="stylesheet" href="http://assets.example/katex/katex.min.css">
-    <script src="http://assets.example/dompurify/purify.min.js"></script>
+    <script src="http://assets.example/dompurify/purify.js"></script>
     <script src="http://assets.example/sanitize.js"></script>
     <script src="http://assets.example/detect-charset.js"></script>
-    <script src="http://assets.example/rst/rst-compiler.bundle.min.js"></script>
-    <script src="http://assets.example/highlight_js/highlight.min.js"></script>
+    <script src="http://assets.example/rst/compiler-globals.js"></script>
+    <script src="http://assets.example/rst/rst-compiler.js"></script>
+    <script src="http://assets.example/mathjax/tex-svg.js"></script>
+    <script src="http://assets.example/highlight_js/highlight.js"></script>
   </head>
   <body>
     <div id="content"></div>
@@ -18,12 +19,9 @@
     <script>
       // The plugin pre-fetches the file and base64-encodes it. The
       // inlined value is a base64 string literal (RFC 4648 charset is
-      // safe inside the quotes). Falls back to fetch() for builds that
-      // don't pre-fetch.
+      // safe inside the quotes); an empty file is an empty string.
       const fileContent = "__FILE_CONTENT__";
-      const getBytes = fileContent
-        ? Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)))
-        : evFetch("http://local.example/__RST_FILENAME__");
+      const getBytes = Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)));
 
       // evFetch: XHR-based fetch of http://local.example files (WebView2
       // WebResourceRequested), for in-viewer cross-file navigation.
@@ -113,7 +111,7 @@
       }
 
       function rstCompile(text) {
-        const compiler = new RstC.RstToHtmlCompiler();
+        const compiler = new RstCompiler.RstToHtmlCompiler();
         // rst-compiler throws on some unsupported/unresolved constructs
         // (.. sourcecode::, .. parsed-literal::, .. mermaid::, .. doctest::,
         // .. toctree::, an unknown directive, or an unresolved :ref:/:doc:).
@@ -150,7 +148,7 @@
       }
 
       // Build a URL-relative path pattern that matches same-directory .rst links.
-      const currentFileName = "__RST_FILENAME__".split('/').pop();
+      const currentFileName = "__FILE_URL__".split('/').pop();
 
       function rstNavigate(href) {
         const url = new URL(href, document.baseURI);
@@ -160,6 +158,7 @@
           const content = document.getElementById('content');
           const out = rstCompile(text);
           content.innerHTML = evSanitize(out.body);
+          evRstMath(content);
           applyLanguages(content, codeLanguages(text));
           try { hljs.highlightAll(); } catch (err) { console.log("highlight.js error:", err); }
           window.scrollTo(0, 0);
@@ -254,6 +253,7 @@
         const content = document.getElementById('content');
         const out = rstCompile(text);
         content.innerHTML = evSanitize(out.body);
+        evRstMath(content);
         applyLanguages(content, codeLanguages(text));
 
         // ---- highlight.js ----

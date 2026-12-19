@@ -63,8 +63,8 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	// (.hljs{background:#fff}) would paint code blocks bright white over
 	// a dark body.
 	const bool isAdoc = loaderDirectory() == L"asciidoctor";
-	const std::string hljsCss = gs_IsDarkMode ? "github-dark.min.css"
-		: isAdoc ? "highlight.default.min.css" : "github.min.css";
+	const std::string hljsCss = gs_IsDarkMode ? "github-dark.css"
+		: isAdoc ? "default.css" : "github.css";
 
 	// NavigationUI toggle (markdown only; other processors ignore it).
 	const auto navEnabled = sectionIni.get("NavigationUI") == "1";
@@ -75,7 +75,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	// viewer's FitToScreen __SCREEN_CLASS__ / __IS_FULSCREEN__) are
 	// appended via extraPlaceholders().
 	auto pairs = std::vector<WStrPair>{
-		{ filenamePlaceholder(), rootUrlPathW(mPath, root) },
+		{ L"__FILE_URL__",       rootUrlPathW(mPath, root) },
 		{ L"__BASE_URL__",       rootUrlPathW(mPath.parent_path(), root) },
 		{ L"__CSS_NAME__",       to_utf16(cssFile) },
 		{ L"__HLJS_CSS__",       to_utf16(hljsCss) },

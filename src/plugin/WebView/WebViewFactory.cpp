@@ -169,7 +169,7 @@ void AddApplyStyleScript(const wil::com_ptr<ICoreWebView2>& webview)
 // creation on ICoreWebView2Environment9.)
 // Provisional HTML charset auto-detection:
 // injects a bootstrap that sets the asset host and loads autodetect.js /
-// jschardet.min.js. The glue itself guards on __evRawFileBytesB64 (HTML-
+// jschardet.js. The glue itself guards on __evRawFileBytesB64 (HTML-
 // only) and on _evAutoDetectDone, so it is a harmless no-op on non-HTML
 // views and never re-fires. It never mutates the live DOM; it reports a
 // CMD_AUTO_ENCODING message the host turns into a provisional re-decode.

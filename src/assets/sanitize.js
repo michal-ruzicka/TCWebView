@@ -1,4 +1,4 @@
-// Shared HTML sanitiser for the loaders (load after dompurify/purify.min.js).
+// Shared HTML sanitiser for the loaders (load after dompurify/purify.js).
 //
 // The loaders turn file content into HTML (marked, asciidoctor, the RST
 // compiler, mhtml2html, e-mail bodies) and assign it with innerHTML. A

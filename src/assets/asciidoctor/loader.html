@@ -3,32 +3,27 @@
     <meta charset="utf-8"/>
     <base href=http://local.example/__BASE_URL__/>
     <link rel="stylesheet" href="http://assets.example/asciidoctor/__CSS_NAME__">
-    <link rel="stylesheet" href="http://assets.example/asciidoctor/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="http://assets.example/asciidoctor/font-awesome/4.7.0/css/font-awesome.css">
     <link rel="stylesheet" href="http://assets.example/highlight_js/__HLJS_CSS__" />
-    <script src="http://assets.example/dompurify/purify.min.js"></script>
+    <script src="http://assets.example/dompurify/purify.js"></script>
     <script src="http://assets.example/sanitize.js"></script>
-    <script src="http://assets.example/asciidoctor/asciidoctor.min.js"></script>
+    <script src="http://assets.example/asciidoctor/asciidoctor.js"></script>
     <script src="http://assets.example/detect-charset.js"></script>
-    <script src="http://assets.example/highlight_js/highlight.min.js"></script>
+    <script src="http://assets.example/highlight_js/highlight.js"></script>
   </head>
   <body style='margin-top:0.5em;margin-bottom:0.5em;margin-left:1em;margin-right:1em;'>
     <div id="target"></div>
     <script>
-	    var asciidoctor = Asciidoctor();
       // The plugin pre-fetches the file and base64-encodes it. The
       // inlined value is a base64 string literal (RFC 4648 charset is
-      // safe inside the quotes). Falls back to the include:: directive
-      // for builds that don't pre-fetch.
+      // safe inside the quotes); an empty file is an empty string.
       const fileContent = "__FILE_CONTENT__";
-      const getContent = fileContent
-        ? Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)))
-        : Promise.resolve("include::http://local.example/__ADOC_FILENAME__[]");
+      const getContent = Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)));
 
-      getContent.then(content => {
-        const text = content instanceof Uint8Array
-          ? new TextDecoder(detect_charset(content)).decode(content)
-          : content;
-        const html = asciidoctor.convert(text,{'safe': 'unsafe', 'header_footer': false, 'attributes': {'allow-uri-read':''}});
+      getContent.then(async content => {
+        const text = new TextDecoder(detect_charset(content)).decode(content);
+        // Asciidoctor.js 4 converts asynchronously; a body, never a standalone page.
+        const html = await Asciidoctor.convert(text, {'safe': 'unsafe', 'attributes': {'allow-uri-read': ''}});
         document.getElementById('target').innerHTML = evSanitize(html);
         hljs.highlightAll();
       });

@@ -16,10 +16,5 @@ private:
 		static const std::wstring s = L"asciidoctor";
 		return s;
 	}
-	const std::wstring& filenamePlaceholder() const override
-	{
-		static const std::wstring s = L"__ADOC_FILENAME__";
-		return s;
-	}
 };
 //------------------------------------------------------------------------

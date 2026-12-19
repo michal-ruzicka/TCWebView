@@ -49,10 +49,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12.10"
-
       - name: Install pinned Visual Studio 2026 Build Tools
         shell: pwsh
         run: |
@@ -66,9 +62,10 @@ jobs:
           # 3010: a reboot is requested, the install succeeded
           if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "Build Tools install failed: $($p.ExitCode)" }
 
+      # The same build.cmd as on the maintainer's machine; CI is set, so
       # uncommitted changes would fail it.
       - name: Build, test and package
-        shell: pwsh
+        shell: cmd
         run: build.cmd
 
       # Compare these lines with dist\ of a local build of the same
@@ -98,8 +95,19 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  # ── Third-party code ───────────────────────────────────────────
+  # The JavaScript, CSS and fonts under src/assets and the C++
   # libraries under src/third_party are committed; check that every one of
   # them is still exactly what its pinned release gives (Python 3 of the
+  # runner image, standard library only).
+  verify-third-party:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rebuild the third-party assets from npm and compare
+        run: python3 src/tools/fetch_assets.py --verify
+
       - name: Rebuild the C++ libraries from their archives and compare
         run: python3 src/tools/fetch_native_deps.py --verify
 

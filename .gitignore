@@ -35,6 +35,7 @@ CMakeUserPresets.json
 # JetBrains / Rider
 .idea/
 *.iml
+
 # VS Code
 .vscode/
 

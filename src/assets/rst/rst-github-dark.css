@@ -4,7 +4,7 @@
  * GitHub Dark-flavored (background #0d1117, text #c9d1d9, borders #21262d,
  * links #58a6ff, mirroring the Markdown loader's github.dark.css) with
  * additional rules for the constructs rst-compiler emits: admonitions,
- * definition lists, footnotes, figures, literal blocks and KaTeX math.
+ * definition lists, footnotes, figures, literal blocks and maths.
  *
  * Theme selection is driven by [RST] CSS / [RST] CSSDark in TCWebView.ini;
  * this file is the dark (CSSDark) theme, rst-github.css is the light one.
@@ -334,12 +334,7 @@ dl.footnotes dd {
   color: #58a6ff;
 }
 
-/* ---- KaTeX math ---- */
-.formula {
+/* ---- Maths (MathJax) ---- */
+div.formula {
   margin: 0;
-  display: block;
-}
-
-.katex {
-  color: inherit;
 }

@@ -127,7 +127,7 @@
 
 	// Lazily load the detector asset; wait for it before deciding.
 	var s = document.createElement('script');
-	s.src = ASSET_BASE + '/charset/jschardet.min.js';
+	s.src = ASSET_BASE + '/charset/jschardet.js';
 	s.onload = function () {
 		if (!window.jschardet) return;
 		var currentTag = engineTag();

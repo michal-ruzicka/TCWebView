@@ -30,7 +30,14 @@ function Assert-Hash([string]$path, [string]$expected, [string]$manifest) {
     if ($hash -ne $expected) { throw "$path does not match $manifest." }
 }
 
+# JavaScript, CSS and fonts, committed as src/tools/fetch_assets.py took them
+# from npm.
+$assets = Get-Content -Raw -Encoding UTF8 src\third-party-assets.json | ConvertFrom-Json
 $count = 0
+foreach ($e in @($assets.files) + @($assets.notice)) {
+    Assert-Hash (Join-Path "src\assets" $e.dest) $e.sha256 "src/third-party-assets.json"
+    $count++
+}
 
 # C++ libraries, committed as src/tools/fetch_native_deps.py took them from
 # their release archives.

@@ -20,11 +20,6 @@ private:
 		static const std::wstring s = L"imgview";
 		return s;
 	}
-	const std::wstring& filenamePlaceholder() const override
-	{
-		static const std::wstring s = L"__IMG_FILENAME__";
-		return s;
-	}
 	std::vector<WStrPair> extraPlaceholders() const override;
 };
 //------------------------------------------------------------------------

@@ -19,10 +19,5 @@ private:
 		static const std::wstring s = L"mhtml";
 		return s;
 	}
-	const std::wstring& filenamePlaceholder() const override
-	{
-		static const std::wstring s = L"__MHTML_FILENAME__";
-		return s;
-	}
 };
 //------------------------------------------------------------------------

@@ -8,17 +8,30 @@
 # (MIME requires CRLF), legacy 8-bit charsets. Git must never convert them.
 examples/** -text
 
-# Third-party JavaScript, CSS and fonts are kept byte-identical to their
-# upstream releases, so their recorded hashes (npm integrity, SHA-256) can
-# be checked against the files in any checkout.
+# Third-party assets keep the exact bytes of their releases, so that
+# src/third-party-assets.json's SHA-256 match every checkout.
+# src/tools/fetch_assets.py writes them and refuses a file not listed here.
 src/assets/**/*.min.js       -text
-Resources/assets/**/*.min.css      -text
-Resources/assets/**/*.umd.js       -text
-Resources/assets/dompurify/**      -text
-Resources/assets/highlight_js/**   -text
-Resources/assets/katex/**          -text
-Resources/assets/mathjax/**        -text
+src/assets/THIRD-PARTY.md -text
+src/assets/dompurify/** -text
+src/assets/mermaid/** -text
+src/assets/mathjax/** -text
+src/assets/highlight_js/** -text
 src/assets/asciidoctor/font-awesome/** -text
+src/assets/asciidoctor/asciidoctor.js -text
+src/assets/asciidoctor/asciidoctor.css -text
+src/assets/asciidoctor/LICENSE-asciidoctor -text
+src/assets/charset/jschardet.js -text
+src/assets/charset/LICENSE-jschardet.txt -text
+src/assets/markdown/marked.umd.js -text
+src/assets/markdown/marked-footnote.js -text
+src/assets/markdown/LICENSE-marked.md -text
+src/assets/markdown/LICENSE-github-markdown-css.txt -text
+src/assets/eml/postal-mime.js -text
+src/assets/eml/LICENSE-postal-mime.txt -text
+src/assets/mhtml/LICENSE-mhtml2html.txt -text
+src/assets/rst/rst-compiler.js -text
+src/assets/rst/LICENSE-rst-compiler.txt -text
 
 # C++ libraries as their archives ship them (src/tools/fetch_native_deps.py).
 src/third_party/** -text

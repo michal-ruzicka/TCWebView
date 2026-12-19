@@ -158,7 +158,7 @@ TEST_CASE("AdocProcessor::OpenIn", "[t5][smoke]")
 	REQUIRE(webView.hasHostMapping(L"assets.example"));
 	REQUIRE(webView.hasHostMapping(L"local.example"));
 	REQUIRE(webView.navigateToStringHtml.size() == 1);
-	REQUIRE(webView.navigateToStringHtml[0].find(L"__ADOC_FILENAME__") == std::wstring::npos);
+	REQUIRE(webView.navigateToStringHtml[0].find(L"__FILE_CONTENT__") == std::wstring::npos);
 }
 
 TEST_CASE("RstProcessor::OpenIn", "[t5][smoke]")
@@ -176,7 +176,7 @@ TEST_CASE("RstProcessor::OpenIn", "[t5][smoke]")
 	REQUIRE(webView.hasHostMapping(L"assets.example"));
 	REQUIRE(webView.hasHostMapping(L"local.example"));
 	REQUIRE(webView.navigateToStringHtml.size() == 1);
-	REQUIRE(webView.navigateToStringHtml[0].find(L"__RST_FILENAME__") == std::wstring::npos);
+	REQUIRE(webView.navigateToStringHtml[0].find(L"__FILE_URL__") == std::wstring::npos);
 }
 
 TEST_CASE("HtmlProcessor::OpenIn renders via real Navigate with a base href", "[t5][smoke]")
@@ -253,7 +253,7 @@ TEST_CASE("ImgProcessor::OpenIn", "[t5][smoke]")
 	REQUIRE(webView.hasHostMapping(L"assets.example"));
 	REQUIRE(webView.hasHostMapping(L"local.example"));
 	REQUIRE(webView.navigateToStringHtml.size() == 1);
-	REQUIRE(webView.navigateToStringHtml[0].find(L"__IMG_FILENAME__") == std::wstring::npos);
+	REQUIRE(webView.navigateToStringHtml[0].find(L"__FILE_URL__") == std::wstring::npos);
 }
 
 TEST_CASE("ImgProcessor::OpenIn substitutes FitToScreen placeholders", "[t5][smoke]")
@@ -271,7 +271,7 @@ TEST_CASE("ImgProcessor::OpenIn substitutes FitToScreen placeholders", "[t5][smo
 	{
 		std::ofstream out(loaderDir / L"loader.html");
 		out << "<html><body>"
-		       "<img class=\"__SCREEN_CLASS__\" src=\"http://local.example/__IMG_FILENAME__\" />"
+		       "<img class=\"__SCREEN_CLASS__\" src=\"http://local.example/__FILE_URL__\" />"
 		       "<script>let isFullScreen = __IS_FULSCREEN__;</script></body></html>";
 	}
 
@@ -314,7 +314,7 @@ TEST_CASE("MhtProcessor::OpenIn", "[t5][smoke]")
 	REQUIRE(webView.hasHostMapping(L"assets.example"));
 	REQUIRE(webView.hasHostMapping(L"local.example"));
 	REQUIRE(webView.navigateToStringHtml.size() == 1);
-	REQUIRE(webView.navigateToStringHtml[0].find(L"__MHTML_FILENAME__") == std::wstring::npos);
+	REQUIRE(webView.navigateToStringHtml[0].find(L"__FILE_CONTENT__") == std::wstring::npos);
 }
 
 TEST_CASE("EmProcessor::OpenIn", "[t5][smoke]")
@@ -332,7 +332,7 @@ TEST_CASE("EmProcessor::OpenIn", "[t5][smoke]")
 	REQUIRE(webView.hasHostMapping(L"assets.example"));
 	REQUIRE(webView.hasHostMapping(L"local.example"));
 	REQUIRE(webView.navigateToStringHtml.size() == 1);
-	REQUIRE(webView.navigateToStringHtml[0].find(L"__EML_FILENAME__") == std::wstring::npos);
+	REQUIRE(webView.navigateToStringHtml[0].find(L"__FILE_CONTENT__") == std::wstring::npos);
 	REQUIRE(webView.currentFileDirs.size() == 1);
 	REQUIRE(webView.currentFileDirs[0] == td.path());
 }

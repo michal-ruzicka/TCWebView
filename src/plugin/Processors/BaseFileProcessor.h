@@ -44,15 +44,8 @@ protected:
 	// (e.g. L"markdown", L"asciidoctor").
 	virtual const std::wstring& loaderDirectory() const = 0;
 
-	// Subclass-provided: the URL placeholder inside the loader that
-	// the loader.js previously read via fetch() (e.g. L"__MD_FILENAME__").
-	// Kept for backward compatibility with loader.html files that
-	// still reference the URL placeholder; new loaders may use
-	// __FILE_CONTENT__ instead.
-	virtual const std::wstring& filenamePlaceholder() const = 0;
-
 	// Subclass-provided: extra loader placeholder substitutions applied
-	// on top of the common ones (filename, base URL, CSS, file content,
+	// on top of the common ones (file URL, base URL, CSS, file content,
 	// nav UI flag). Empty by default. The image processor uses this to
 	// inject __SCREEN_CLASS__ / __IS_FULSCREEN__ from its [Images]
 	// FitToScreen key.

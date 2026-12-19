@@ -70,11 +70,6 @@ private:
 		static const std::wstring s = L"markdown";
 		return s;
 	}
-	const std::wstring& filenamePlaceholder() const override
-	{
-		static const std::wstring s = L"__MD_FILENAME__";
-		return s;
-	}
 
 	std::vector<WStrPair> extraPlaceholders() const override
 	{

@@ -1,0 +1,324 @@
+{
+  "_comment": [
+    "Third-party files below src/assets, committed byte for byte as",
+    "src/tools/fetch_assets.py takes them from the npm releases. Bump a package in",
+    "its own commit: change version, tarball and integrity (npm view",
+    "<name>@<version> dist), run src/tools/fetch_assets.py --update, review the",
+    "SHA-256 and file changes, and commit both."
+  ],
+  "packages": {
+    "@asciidoctor/core": {
+      "version": "4.4.0",
+      "license": "MIT",
+      "source": "https://github.com/asciidoctor/asciidoctor.js",
+      "tarball": "https://registry.npmjs.org/@asciidoctor/core/-/core-4.4.0.tgz",
+      "integrity": "sha512-9jSrCqFABI1rvpN/hcNEJaPxnkdtAmrqsYHxPH7phCjNNQQ3k2PfK21REgtPDPAvrwKB4XtlU5ZfQ7n72jQeqg=="
+    },
+    "@highlightjs/cdn-assets": {
+      "version": "11.13.0",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/highlightjs/highlight.js",
+      "tarball": "https://registry.npmjs.org/@highlightjs/cdn-assets/-/cdn-assets-11.13.0.tgz",
+      "integrity": "sha512-MLjGCvvXhQmBPuCFA0UWl7FGwL8mAsHASG6XJ2PdEq2ZGy/bVwEZRejnUIWzvfbtxUFR0ULNYU0jaw6pHjYJPg=="
+    },
+    "dompurify": {
+      "version": "3.5.1",
+      "license": "MPL-2.0 OR Apache-2.0",
+      "source": "https://github.com/cure53/DOMPurify",
+      "tarball": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz",
+      "integrity": "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg=="
+    },
+    "font-awesome": {
+      "version": "4.7.0",
+      "license": "OFL-1.1 (fonts) AND MIT (CSS)",
+      "source": "https://github.com/FortAwesome/Font-Awesome/tree/v4.7.0",
+      "tarball": "https://registry.npmjs.org/font-awesome/-/font-awesome-4.7.0.tgz",
+      "integrity": "sha512-U6kGnykA/6bFmg1M/oT9EkFeIYv7JlX3bozwQJWiiLz6L0w3F5vBVPxHlwyX/vtNq1ckcpRKOB9f2Qal/VtFpg=="
+    },
+    "highlight.js": {
+      "version": "11.13.0",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/highlightjs/highlight.js",
+      "tarball": "https://registry.npmjs.org/highlight.js/-/highlight.js-11.13.0.tgz",
+      "integrity": "sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw=="
+    },
+    "jschardet": {
+      "version": "3.1.4",
+      "license": "LGPL-2.1-or-later",
+      "source": "https://github.com/aadsm/jschardet",
+      "tarball": "https://registry.npmjs.org/jschardet/-/jschardet-3.1.4.tgz",
+      "integrity": "sha512-/kmVISmrwVwtyYU40iQUOp3SUPk2dhNCMsZBQX0R1/jZ8maaXJ/oZIzUOiyOqcgtLnETFKYChbJ5iDC/eWmFHg=="
+    },
+    "marked": {
+      "version": "18.4.2",
+      "license": "MIT",
+      "source": "https://github.com/markedjs/marked",
+      "tarball": "https://registry.npmjs.org/marked/-/marked-18.4.2.tgz",
+      "integrity": "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ=="
+    },
+    "marked-footnote": {
+      "version": "1.4.0",
+      "license": "MIT",
+      "source": "https://github.com/bent10/marked-extensions",
+      "tarball": "https://registry.npmjs.org/marked-footnote/-/marked-footnote-1.4.0.tgz",
+      "integrity": "sha512-fZTxAhI1TcLEs5UOjCfYfTHpyKGaWQevbxaGTEA68B51l7i87SctPFtHETYqPkEN0ka5opvy4Dy1l/yXVC+hmg=="
+    },
+    "mathjax": {
+      "version": "4.1.3",
+      "license": "Apache-2.0",
+      "source": "https://github.com/mathjax/MathJax",
+      "tarball": "https://registry.npmjs.org/mathjax/-/mathjax-4.1.3.tgz",
+      "integrity": "sha512-BN/8Pkgn7G1pIDYJqd9md+JHsE/jydSYbyOZnSdSA0WziuVO8mRxdYiWFumkVVly/8U+hm9DpIIoWuvySverzw=="
+    },
+    "mermaid": {
+      "version": "13.0.0",
+      "license": "MIT",
+      "source": "https://github.com/mermaid-js/mermaid",
+      "tarball": "https://registry.npmjs.org/mermaid/-/mermaid-13.0.0.tgz",
+      "integrity": "sha512-0Uk8PJOpT+swi1Pl+tuja0rpeBFNpC8KXNQwFqyBvggxR3ywmM6fA4JJDSJCTjFvPHSjlly7dsuedjHZR4GGIQ=="
+    },
+    "mhtml2html": {
+      "version": "3.0.0",
+      "license": "MIT",
+      "source": "https://github.com/msindwan/mhtml2html",
+      "tarball": "https://registry.npmjs.org/mhtml2html/-/mhtml2html-3.0.0.tgz",
+      "integrity": "sha512-EygjzaKoDJqgnWXeZ97tDlzNJUo74ZG1Es1LEpuf0pDQFJrUspVTQMNVbtEfzupTuZd4uYzEJsdMGRCJN7Zh4A=="
+    },
+    "postal-mime": {
+      "version": "4.2.1",
+      "license": "MIT-0",
+      "source": "https://github.com/postalsys/postal-mime",
+      "tarball": "https://registry.npmjs.org/postal-mime/-/postal-mime-4.2.1.tgz",
+      "integrity": "sha512-uFQnu6TPJe5IGzj3ZIjzAYCk7qnVYM3KFvo0JpRFftJKtxJcUSMgTaWsIXDakTKfN71fUULhjNNVbNonim5f0Q=="
+    },
+    "rst-compiler": {
+      "version": "0.5.9",
+      "license": "MIT",
+      "source": "https://github.com/Trinovantes/rst-compiler",
+      "tarball": "https://registry.npmjs.org/rst-compiler/-/rst-compiler-0.5.9.tgz",
+      "integrity": "sha512-eWHoAKYJC+b8tW6MgZQNqv/Oa+9l5npPW3EGVpTHitkRa6YvwIxQjqsA+Iotv974pdlz8DXC9ELKJ3AVtyrR3w=="
+    }
+  },
+  "files": [
+    {
+      "dest": "dompurify/purify.js",
+      "package": "dompurify",
+      "path": "dist/purify.js",
+      "sha256": "2d08d79823d4ec3e388f56f29a8e4b4c8e2ac40bc2a752295a98fc45c9fda39b"
+    },
+    {
+      "dest": "dompurify/LICENSE",
+      "package": "dompurify",
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "dest": "mermaid/mermaid.js",
+      "package": "mermaid",
+      "path": "dist/mermaid.js",
+      "sha256": "a16b6ab982189a4ee0d7ef99037fd8429c6286f054f1503f07574cc1974f135f"
+    },
+    {
+      "dest": "mermaid/LICENSE",
+      "package": "mermaid",
+      "path": "LICENSE",
+      "sha256": "15df3015b013b1cf80d70fcc108c59d5acb281dac7571379dc45c4e4e5be4aaf"
+    },
+    {
+      "dest": "asciidoctor/asciidoctor.js",
+      "package": "@asciidoctor/core",
+      "build": "esm-global",
+      "path": "build/browser/index.js",
+      "global": "Asciidoctor",
+      "sha256": "4ba3a7616cee8155452349c85b6a94cc5f65461a4efbbd09ed6f489004ad54f3"
+    },
+    {
+      "dest": "asciidoctor/asciidoctor.css",
+      "package": "@asciidoctor/core",
+      "path": "data/asciidoctor-default.css",
+      "sha256": "71fe66c3e93f1ed9580813154c699460390dbc73515967ce90ff39a39605950d"
+    },
+    {
+      "dest": "asciidoctor/font-awesome/4.7.0/css/font-awesome.css",
+      "package": "font-awesome",
+      "path": "css/font-awesome.css",
+      "sha256": "36e0a7e08bee65774168528938072c536437669c1b7458ac77976ec788e4439c"
+    },
+    {
+      "dest": "asciidoctor/font-awesome/4.7.0/fonts/fontawesome-webfont.woff2",
+      "package": "font-awesome",
+      "path": "fonts/fontawesome-webfont.woff2",
+      "sha256": "2adefcbc041e7d18fcf2d417879dc5a09997aa64d675b7a3c4b6ce33da13f3fe"
+    },
+    {
+      "dest": "asciidoctor/font-awesome/4.7.0/README.md",
+      "package": "font-awesome",
+      "path": "README.md",
+      "sha256": "610427fe917f2b51ef69b5bfa9a7bfe3fcba59b1ccaf86a500a47e5fa1da322b"
+    },
+    {
+      "dest": "charset/jschardet.js",
+      "package": "jschardet",
+      "path": "dist/jschardet.js",
+      "sha256": "6c936f9660c766fd18292f9cd60824abd4ac4c2c79b9bec12b9d790e0a71d4af"
+    },
+    {
+      "dest": "charset/LICENSE-jschardet.txt",
+      "package": "jschardet",
+      "path": "LICENSE",
+      "sha256": "9b872a8a070b8ad329c4bd380fb1bf0000f564c75023ec8e1e6803f15364b9e9"
+    },
+    {
+      "dest": "highlight_js/highlight.js",
+      "package": "highlight.js",
+      "build": "cjs-bundle",
+      "entry": "lib/index.js",
+      "global": "hljs",
+      "sha256": "08b52efe110d6be5f44745ab6be0373a77557ca0853a8eaf7560b37e336962e5"
+    },
+    {
+      "dest": "highlight_js/LICENSE",
+      "package": "highlight.js",
+      "path": "LICENSE",
+      "sha256": "6c081431591d9df696c82dc598fe1423765b8a299b200ed00b281afd0f64c490"
+    },
+    {
+      "dest": "highlight_js/github.css",
+      "package": "@highlightjs/cdn-assets",
+      "path": "styles/github.css",
+      "sha256": "4164771f545d87f697360d9b1fa176ce8759a9acf83f1c47212aa1c2d2e0d619"
+    },
+    {
+      "dest": "highlight_js/github-dark.css",
+      "package": "@highlightjs/cdn-assets",
+      "path": "styles/github-dark.css",
+      "sha256": "603240e9a7c78cbb006986228155c433b14ac61236805eaa79bfeb96d3c73f75"
+    },
+    {
+      "dest": "highlight_js/default.css",
+      "package": "@highlightjs/cdn-assets",
+      "path": "styles/default.css",
+      "sha256": "70f4df7ea7686afde83192abb82e5a3e291e0b8d1b2de44549f90af23ee41a8e"
+    },
+    {
+      "dest": "markdown/marked.umd.js",
+      "package": "marked",
+      "path": "lib/marked.umd.js",
+      "sha256": "ea991c98719f156fce04f95081916679f274f1e5c54ae37f33df69daf162b70e"
+    },
+    {
+      "dest": "markdown/LICENSE-marked.md",
+      "package": "marked",
+      "path": "LICENSE",
+      "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c"
+    },
+    {
+      "dest": "markdown/marked-footnote.js",
+      "package": "marked-footnote",
+      "build": "esm-global",
+      "path": "dist/index.js",
+      "global": "markedFootnote",
+      "sha256": "a6812c86b29286255ce97a600400d4e7b00d5a6a62685ddb7655772ee70fe0fe"
+    },
+    {
+      "dest": "mathjax/tex-svg.js",
+      "package": "mathjax",
+      "path": "tex-svg.js",
+      "sha256": "23c036deccc0f2374834a47e4032e452419f3ac027bf17e17c104e2746b19f4c"
+    },
+    {
+      "dest": "mathjax/LICENSE",
+      "package": "mathjax",
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "dest": "eml/postal-mime.js",
+      "package": "postal-mime",
+      "build": "cjs-bundle",
+      "entry": "dist/cjs/postal-mime.js",
+      "global": "PostalMime",
+      "sha256": "e95774031789137e64bdf0f9dd924e3e409c7a751a8ff3fb92a15edf36546152"
+    },
+    {
+      "dest": "eml/LICENSE-postal-mime.txt",
+      "package": "postal-mime",
+      "path": "LICENSE.txt",
+      "sha256": "831ad54932cb62a1fe0827ae7218a213875f1ddbd629c6432860928ba1c5234d"
+    },
+    {
+      "dest": "mhtml/LICENSE-mhtml2html.txt",
+      "package": "mhtml2html",
+      "path": "LICENSE.txt",
+      "sha256": "886463d22590510f353834e8aad9ebbec07b91cae7dac1e451a2c6fcc4e8e933"
+    },
+    {
+      "dest": "rst/rst-compiler.js",
+      "package": "rst-compiler",
+      "path": "dist/index.umd.cjs",
+      "sha256": "f076e0bc0458e2478bc16fc38cce0918f4a0e0f6d216b368a580f50d87547b37"
+    },
+    {
+      "dest": "rst/LICENSE-rst-compiler.txt",
+      "package": "rst-compiler",
+      "path": "LICENSE",
+      "sha256": "21f37e8e61cdda416db2d5ff4ee6ea927ac82b94bb07898be0be4b023f80ed88"
+    }
+  ],
+  "notice": {
+    "dest": "THIRD-PARTY.md",
+    "sha256": "8859e067533855a8ce712dc37751c6f4019b30a72955c6f2c304b3dbb09b2b14"
+  },
+  "committed": [
+    {
+      "name": "mhtml2html",
+      "files": [
+        "mhtml/mhtml2html.min.js"
+      ],
+      "license": "MIT",
+      "note": "Upstream EdgeViewer's own build of mhtml2html 3.0.0 with MHT parsing fixes (commit b074361); no published source to fetch. License text: mhtml/LICENSE-mhtml2html.txt (from the npm release)."
+    },
+    {
+      "name": "thumbnail-viewer",
+      "files": [
+        "dirviewer/thumbnailViewer.js"
+      ],
+      "license": "MIT",
+      "note": "Based on thumbnail-viewer by Henrique Salvadori Coelho, extended by upstream EdgeViewer; re-indented from upstream's minified file. License text: dirviewer/LICENSE-thumbnail-viewer.txt."
+    },
+    {
+      "name": "Font Awesome 4.7.0",
+      "files": [
+        "asciidoctor/LICENSE-font-awesome.txt"
+      ],
+      "license": "OFL-1.1 (fonts) AND MIT (CSS)",
+      "note": "The npm package ships no license file; this file carries both texts."
+    },
+    {
+      "name": "Asciidoctor.js 4.4.0",
+      "files": [
+        "asciidoctor/LICENSE-asciidoctor"
+      ],
+      "license": "MIT",
+      "note": "The npm package ships no license file; the text is the project's, from github.com/asciidoctor/asciidoctor.js at 79374183 (tag v4.4.0)."
+    },
+    {
+      "name": "marked-footnote 1.4.0",
+      "files": [
+        "markdown/LICENSE-marked-footnote.txt"
+      ],
+      "license": "MIT",
+      "note": "The npm package ships no license file; the text is the project's, from github.com/bent10/marked-extensions at d2660051."
+    },
+    {
+      "name": "GitHub Markdown stylesheets",
+      "files": [
+        "markdown/github.css",
+        "markdown/github.dark.css",
+        "markdown/LICENSE-github-markdown-css.txt"
+      ],
+      "license": "MIT",
+      "note": "Inherited from upstream EdgeViewer, adapted there and here. github.css carries Chris Patuzzo's MIT notice itself; github.dark.css is based on hyrious/github-markdown-css, whose license text (at c09528fd) is LICENSE-github-markdown-css.txt."
+    }
+  ]
+}

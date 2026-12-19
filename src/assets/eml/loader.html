@@ -2,9 +2,9 @@
   <head>
     <meta charset="utf-8"/>
     <link rel="stylesheet" href="http://assets.example/eml/__CSS_NAME__">
-    <script src="http://assets.example/dompurify/purify.min.js"></script>
+    <script src="http://assets.example/dompurify/purify.js"></script>
     <script src="http://assets.example/sanitize.js"></script>
-    <script src="http://assets.example/eml/postal-mime.min.js"></script>
+    <script src="http://assets.example/eml/postal-mime.js"></script>
     <script src="http://assets.example/eml/eml.js"></script>
     <script src="http://assets.example/charset/singlebyte.js"></script>
   </head>
@@ -13,12 +13,9 @@
     <script>
       // The plugin pre-fetches the file and base64-encodes it. The
       // inlined value is a base64 string literal (RFC 4648 charset is
-      // safe inside the quotes). Falls back to fetch() for builds that
-      // don't pre-fetch.
+      // safe inside the quotes); an empty file is an empty string.
       const fileContent = "__FILE_CONTENT__";
-      const getBytes = fileContent
-        ? Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)))
-        : fetch("http://local.example/__EML_FILENAME__").then(r => r.arrayBuffer());
+      const getBytes = Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)));
 
       let rawBytes = null;   // normalized Uint8Array of the whole message
       let emlState = null;   // { bin, isHtml, attachments } for re-decode
@@ -248,7 +245,7 @@
           if (bin.charCodeAt(i) >= 0x80) { hasNonAscii = true; break; }
         }
         if (!hasNonAscii) return Promise.resolve(null); // pure ASCII: nothing to detect
-        return loadScript('http://assets.example/charset/jschardet.min.js')
+        return loadScript('http://assets.example/charset/jschardet.js')
           .then(() => analyzePayload(bin, part.declared, part.isHtml))
           .catch(() => null);
       };

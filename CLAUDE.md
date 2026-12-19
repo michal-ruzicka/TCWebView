@@ -62,8 +62,31 @@ the other Total Commander plugins). Examples and third-party files are
 - **Every file system call on a viewed path goes through `ForFileApi`**:
   Total Commander passes long paths without `\\?\`. Long and UNC documents
   are served host-side through `evh://` (`NeedsHostSideServing`).
-- Vendored JavaScript is recorded with its npm integrity and SHA-256
-  (`assets/dompurify/README.md`); keep doing that for anything added.
+- **Third-party assets are committed as npm publishes them.**
+  `src/tools/fetch_assets.py` (a maintenance tool, Python, not run by builds)
+  takes them from npm tarballs pinned in `src/third-party-assets.json`
+  (SHA-512 integrity, SHA-256 per output), in their unminified form where
+  the package ships one. marked and MathJax publish only minified
+  builds: they are the user's accepted exceptions (an official release,
+  pinned), and the only ones; highlight.js and postal-mime are assembled from
+  their unchanged CommonJS files, the ES modules of Asciidoctor.js and
+  marked-footnote become classic scripts (`esm-global`: only the final
+  export list changes).
+  Font Awesome stays at 4.7: Asciidoctor's html5 converter and stylesheet
+  are written for it (`FONT_AWESOME_VERSION`, kept for parity with Ruby
+  Asciidoctor). Only its `.woff2` is shipped; the CSS's other formats
+  are for old browsers and never requested by WebView2.
+  `asciidoctor-dark.css` is ours, derived from the default stylesheet:
+  on an Asciidoctor update, `src/tools/derive_dark_css.py` carries it over. Every output must be `-text` in
+  `.gitattributes` (the script checks). `check-sources.ps1` checks the
+  committed files against the manifest; CI's `verify-assets` rebuilds them
+  from npm. New or bumped library: edit the manifest, run `--update`,
+  review and commit the files, ship its license text. Never edit those
+  files by hand. Builds with no published source (mhtml2html, the
+  re-indented `thumbnailViewer.js`) are listed under `committed`; never
+  add one where the package's own release has a usable browser build
+  (rst-compiler's UMD build takes KaTeX and Shiki from globals: both are
+  stand-ins in `rst/compiler-globals.js`, its maths goes to MathJax).
 
 ## Configuration
 

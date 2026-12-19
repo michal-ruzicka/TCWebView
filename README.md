@@ -50,7 +50,7 @@ fetched from the network.
 |--------|---------------|
 | Markdown (`.md`, `.markdown`) | [marked.js](https://github.com/markedjs/marked), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org), [Mermaid](https://mermaid.js.org), [detect-charset](https://github.com/treyhunner/detect-charset) |
 | AsciiDoc | [Asciidoctor.js](https://docs.asciidoctor.org/asciidoctor.js/latest/) |
-| reStructuredText (`.rst`) | [rst-compiler](https://github.com/Trinovantes/rst-compiler), [highlight.js](https://highlightjs.org), [KaTeX](https://katex.org) |
+| reStructuredText (`.rst`) | [rst-compiler](https://github.com/Trinovantes/rst-compiler), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org) |
 | HTML / XHTML / XML (`.html`, `.htm`, `.xhtml`, `.xml`) | rendered natively by the web engine |
 | MHT / MHTML | [mhtml2html](https://github.com/rg-contributions/mhtml2html) |
 | EML email files | [postal-mime](https://github.com/postalsys/postal-mime) |
@@ -196,6 +196,35 @@ code, releases and issue tracker.
 
   [![Revolut.Me](Revolut.Me.png)](https://revolut.me/ruzicka_michal)
 
+## Third-Party Components
+
+Everything the plugin ships that TCWebView did not write. Versions,
+licenses and hashes: [`src/assets/THIRD-PARTY.md`](src/assets/THIRD-PARTY.md)
+(generated from the pinned manifest) and
+[`src/third_party/README.md`](src/third_party/README.md).
+
+| Component | Used for | Shipped as |
+|-----------|----------|------------|
+| [marked](https://github.com/markedjs/marked), [marked-footnote](https://github.com/bent10/marked-extensions) | Markdown, notebook Markdown cells | marked: its official release, minified (no readable build is published); marked-footnote: readable |
+| [MathJax](https://www.mathjax.org) | maths in Markdown, notebooks, reStructuredText | its official release, minified (no readable build is published) |
+| [Mermaid](https://mermaid.js.org) | diagrams in Markdown | readable |
+| [highlight.js](https://highlightjs.org) | code in documents, data, diffs, notebooks | readable, with its stylesheets |
+| [Asciidoctor.js](https://docs.asciidoctor.org/asciidoctor.js/latest/), [Font Awesome](https://fontawesome.com/v4/) 4.7 | AsciiDoc, its admonition icons | readable; Font Awesome's fonts are binary |
+| [rst-compiler](https://github.com/Trinovantes/rst-compiler) | reStructuredText | readable |
+| [PapaParse](https://www.papaparse.com) | CSV and TSV | readable |
+| [postal-mime](https://github.com/postalsys/postal-mime) | e-mail | readable |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | sanitising every rendered document | readable |
+| [jschardet](https://github.com/aadsm/jschardet) | code page detection | readable code; its statistical model is a data blob |
+| [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) | images, folder view | readable, re-indented from EdgeViewer's minified copy (no source is published) |
+| GitHub Markdown stylesheets | Markdown's look | readable |
+| [WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) | the web engine's API | headers, and Microsoft's static loader library (binary), linked into the plugin |
+| [WIL](https://github.com/microsoft/wil), [mINI](https://github.com/metayeti/mINI) | COM helpers, the ini file | headers, compiled into the plugin |
+| [Catch2](https://github.com/catchorg/Catch2) | tests only | not shipped |
+
+Each comes from its official release (npm, GitHub or NuGet), pinned by
+hash and checked on every build. marked and MathJax are the only
+minified code.
+
 ## Contributing
 
 Build instructions, repo layout, tests and the release process for
@@ -205,5 +234,6 @@ developers live in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This project is licensed under the MIT License, like EdgeViewer, on which
 it is based — see [LICENSE.md](LICENSE.md) for the full text. The
-third-party libraries it ships are listed, with their licenses, in
-[`src/assets/THIRD-PARTY.md`](src/assets/THIRD-PARTY.md). Release notes are
+third-party components and their licenses are listed under
+[Third-Party Components](#third-party-components). Release notes are
+in [CHANGELOG.md](CHANGELOG.md).

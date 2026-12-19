@@ -1,6 +1,6 @@
 <html>
   <head>
-    <script src="http://assets.example/dompurify/purify.min.js"></script>
+    <script src="http://assets.example/dompurify/purify.js"></script>
     <script src="http://assets.example/sanitize.js"></script>
     <script src="http://assets.example/mhtml/mhtml2html.min.js"></script>
     <script src="http://assets.example/charset/singlebyte.js"></script>
@@ -10,14 +10,9 @@
     <script>
       // The plugin pre-fetches the file and base64-encodes it. The
       // inlined value is a base64 string literal (RFC 4648 charset is
-      // safe inside the quotes). Falls back to fetch() for builds that
-      // don't pre-fetch.
+      // safe inside the quotes); an empty file is an empty string.
       const fileContent = "__FILE_CONTENT__";
-      const getBytes = fileContent
-        ? Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)))
-        : fetch("http://local.example/__MHTML_FILENAME__")
-            .then(r => r.arrayBuffer())
-            .then(b => new Uint8Array(b));
+      const getBytes = Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)));
 
       let rawBytes = null;
 
@@ -295,7 +290,7 @@ const extractTextPart = (src) => {
           if (bin.charCodeAt(i) >= 0x80) { hasNonAscii = true; break; }
         }
         if (!hasNonAscii) return; // pure ASCII: nothing to detect
-        loadScript('http://assets.example/charset/jschardet.min.js')
+        loadScript('http://assets.example/charset/jschardet.js')
           .then(() => {
             const outcome = detectAndPost(bin, part.declared, !forceApply);
             if (forceApply && outcome && outcome.label) {

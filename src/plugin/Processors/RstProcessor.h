@@ -19,10 +19,5 @@ private:
 		static const std::wstring s = L"rst";
 		return s;
 	}
-	const std::wstring& filenamePlaceholder() const override
-	{
-		static const std::wstring s = L"__RST_FILENAME__";
-		return s;
-	}
 };
 //------------------------------------------------------------------------

@@ -302,12 +302,18 @@ by hand, and pinned by hash; builds use it offline.
 - **JavaScript, CSS and fonts** (`src\assets`): `src\third-party-assets.json`
   lists, for every file, the npm package it comes from (tarball URL and the
   registry's SHA-512 integrity) and the SHA-256 of the file. Libraries are
-  taken in their unminified form wherever the package ships one;
+  taken in their unminified form wherever the package ships one.
+  Two packages publish only minified builds, marked (`marked.umd.js`)
+  and MathJax (`tex-svg.js`); they are the accepted exceptions, kept
+  for their long record, and only ever as the file of the official npm
+  release, pinned like every other file, never a build of our own or
+  of a third party. No other minified file is added.
   highlight.js and postal-mime are assembled from their unchanged CommonJS
-  files. [`src/assets/THIRD-PARTY.md`](src/assets/THIRD-PARTY.md) lists
+  files, and the ES modules of Asciidoctor.js and marked-footnote become
+  classic scripts (only the final export list changes). [`src/assets/THIRD-PARTY.md`](src/assets/THIRD-PARTY.md) lists
   every component and its license, and is generated from the manifest.
-  Builds with no published source (mhtml2html, rst-compiler, the
-  re-indented thumbnail viewer) are listed there as committed.
+  Builds with no published source (mhtml2html, the re-indented
+  thumbnail viewer) are listed there as committed.
 - **C++ libraries** (`src\third_party`): `src\third_party\manifest.json`
   pins each release archive by SHA-512 and every committed file by SHA-256;
   [`src/third_party/README.md`](src/third_party/README.md) lists them.

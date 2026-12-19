@@ -65,6 +65,13 @@ detect string, so the file types listed are the current ones.
   `%TEMP%\TCWebView-<random>` folder, and only that folder is served;
   the plugin's folder is removed when Total Commander exits.
 
+- **Libraries with known vulnerabilities are updated:** postal-mime 4.2.1
+  (a crafted e-mail header no longer takes quadratic CPU time) and
+  Mermaid 13.0.0 (a diagram could inject HTML or CSS, pollute
+  prototypes or hang the view). KaTeX 0.16 (prototype pollution could
+  bypass its `trust` setting in reStructuredText maths) is no longer
+  shipped: MathJax typesets that maths too.
+
 ### Added
 
 - **The browser profile is removed when Total Commander exits**
@@ -112,6 +119,12 @@ detect string, so the file types listed are the current ones.
 
 ### Changed
 
+- **Maths in reStructuredText is typeset by MathJax**, as in Markdown
+  and notebooks, instead of KaTeX: one maths engine for every format,
+  with MathJax's wider TeX, and KaTeX with its 20 font files is no
+  longer shipped. Copy now hands Word reStructuredText maths as MathML
+  too.
+
 - **`TCWebView.ini` is looked for where the other Total Commander plugins
   keep theirs:** the folder of `wincmd.ini`, then `%APPDATA%\GHISLER`,
   then the plugin folder; the first one found is used. The plugin never
@@ -132,6 +145,14 @@ detect string, so the file types listed are the current ones.
   on a fresh machine to show it. Releases are built and signed by hand,
   never published by CI, and ship a GPG signature.
 
+- **Third-party JavaScript is shipped unminified where its authors publish
+  it so** (DOMPurify, Mermaid, Asciidoctor.js, highlight.js, postal-mime,
+  jschardet and Font Awesome CSS). Every third-party file is
+  exactly what its npm release contains, pinned by hash, and each release
+  build checks that it still is. `assets/THIRD-PARTY.md` lists every
+  component, and every license text is included, also for the libraries
+  linked into the plugin.
+
 - **`build.cmd` builds the plugin with the Visual Studio already
   installed**, downloading and installing nothing: no vcpkg, no Python.
   CMake builds each bitness incrementally, compiling only what changed.
@@ -140,6 +161,9 @@ detect string, so the file types listed are the current ones.
   like the JavaScript libraries, and checked by every build.
 - Updated libraries linked into the plugin: WebView2 SDK 1.0.4402.50,
   WIL 1.0.260126.7, mINI 0.9.20.
+- Updated JavaScript libraries: postal-mime 4.2.1, Mermaid 13.0.0,
+  KaTeX 0.19.1, highlight.js 11.13.0, MathJax 4.1.3,
+  PapaParse 5.7.2, marked 18.4.2.
 - **The plugin is TCWebView** (`TCWebView.wlx` / `.wlx64`,
   `TCWebView.ini`, version 1.0.0), developed independently of
   EdgeViewer; see *Upgrading from EdgeViewer* above.
@@ -148,5 +172,11 @@ detect string, so the file types listed are the current ones.
 
 - Linux (Double Commander) support: TCWebView is a Total Commander
   plugin only, and its sources no longer contain the Qt WebEngine port.
+- The Markdown stylesheets that no setting named (`air.css`,
+  `modest.css`, `splendor.css`, `retro.css`, `github.dimmed.css` and
+  the three `github.retro*.css`). Three of them loaded fonts from
+  Google over plain HTTP each time a document was shown; none had its
+  licence shipped. `[Markdown] CSS` can still name a stylesheet of your
+  own placed in the `markdown` folder.
 
 [Unreleased]: https://github.com/michal-ruzicka/TCWebView/commits/HEAD

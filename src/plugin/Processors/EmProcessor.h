@@ -21,10 +21,5 @@ private:
 		static const std::wstring s = L"eml";
 		return s;
 	}
-	const std::wstring& filenamePlaceholder() const override
-	{
-		static const std::wstring s = L"__EML_FILENAME__";
-		return s;
-	}
 };
 //------------------------------------------------------------------------

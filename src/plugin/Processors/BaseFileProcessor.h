@@ -47,7 +47,7 @@ protected:
 	// Subclass-provided: extra loader placeholder substitutions applied
 	// on top of the common ones (file URL, base URL, CSS, file content,
 	// nav UI flag). Empty by default. The image processor uses this to
-	// inject __SCREEN_CLASS__ / __IS_FULSCREEN__ from its [Images]
+	// inject __SCREEN_CLASS__ from its [Images]
 	// FitToScreen key.
 	virtual std::vector<WStrPair> extraPlaceholders() const { return {}; }
 

@@ -5,31 +5,41 @@
   <link rel="stylesheet" href="http://assets.example/imgview/__CSS_NAME__">
 
   <style>
+    /* [Images] FitToScreen (ImageFitClass): real-size shows the image 1:1,
+       scrollable when larger than the window; fit-large too, unless it
+       is larger than the window: then it is scaled down until its wider
+       side (relative to the window) fits; fit-window scales every image,
+       small ones up, to the window. margin: auto centres the image and,
+       unlike transform-based centring, keeps all of a larger one
+       reachable by scrolling. */
     html, body {
       margin: 0;
       padding: 0;
       height: 100%;
-      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      overflow: auto;
     }
 
     img {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
       display: block;
+      flex: none;
+      margin: auto;
       transition: width 0.2s ease, height 0.2s ease;
     }
 
-    .full-screen {
-      width: 100vw;
-      height: 100vh;
+    .fit-large {
+      max-width: 100vw;
+      max-height: 100vh;
       object-fit: contain;
     }
 
-    .real-size {
-      width: auto;
-      height: auto;
+    .fit-window {
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
     }
   </style>
 </head>
@@ -38,40 +48,49 @@
 
   <script>
     const img = document.getElementById('image');
-    let isFullScreen = __IS_FULSCREEN__;
     let lastPixelRatio = window.devicePixelRatio;
     let fromKeyF = false;
 
-    function disableFullScreen() {
-      if (isFullScreen) {
-        isFullScreen = false;
-        
-        // Calculate the required zoom level to maintain the current visual size
-        img.className = 'real-size';
-        if (img.naturalWidth && img.naturalHeight) {
-          const scale = Math.min(window.innerWidth / img.naturalWidth, window.innerHeight / img.naturalHeight);
-          window.chrome.webview.postMessage("CMD_ZOOM|" + scale);
-        }
-      }
+    // Zooming (wheel, keys, pinch) a fitted image continues from its
+    // current size at 1:1.
+    function leaveFit() {
+      if (img.className === 'real-size')
+        return;
+      const fitScale = img.naturalWidth && img.naturalHeight
+        ? Math.min(window.innerWidth / img.naturalWidth, window.innerHeight / img.naturalHeight) : 0;
+      const shown = img.className === 'fit-large' ? Math.min(1, fitScale) : fitScale;
+      img.className = 'real-size';
+      if (shown)
+        window.chrome.webview.postMessage("CMD_ZOOM|" + shown);
     }
 
+    // Whether the image is shown at its actual size: real-size, or
+    // fit-large with an image that fits the window.
+    function atActualSize() {
+      if (img.className === 'real-size')
+        return true;
+      return img.className === 'fit-large' &&
+        img.naturalWidth <= window.innerWidth && img.naturalHeight <= window.innerHeight;
+    }
+
+    // F switches between actual size and filling the window; FitToScreen
+    // only chooses how the image is first shown.
     document.addEventListener('keydown', (e) => {
       if (e.code === 'KeyF') {
-        isFullScreen = !isFullScreen;
-        fromKeyF = true; 
-        img.className = isFullScreen ? 'full-screen' : 'real-size';
+        img.className = atActualSize() ? 'fit-window' : 'real-size';
+        fromKeyF = true;
         window.chrome.webview.postMessage("CMD_ZOOM|1.0");
       }
     });
 
-    // Handle zoom via any method (wheel, keyboard, browser menu, pinch) 
+    // Handle zoom via any method (wheel, keyboard, browser menu, pinch)
     // by watching devicePixelRatio changes during resize
     window.addEventListener('resize', () => {
-    if (window.devicePixelRatio !== lastPixelRatio) {
+      if (window.devicePixelRatio !== lastPixelRatio) {
         lastPixelRatio = window.devicePixelRatio;
         // if event comes from key F, don't change screen status
         if (!fromKeyF)
-          disableFullScreen();
+          leaveFit();
       }
 
       fromKeyF = false;

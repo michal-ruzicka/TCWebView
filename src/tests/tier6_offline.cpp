@@ -275,6 +275,29 @@ TEST_CASE("evh:// content types: XML is a tree unless ForcedHtmlExt lists it", "
     REQUIRE_FALSE(MatchesExtensionMask(L".xmlx", "xml"));
 }
 
+TEST_CASE("Image fit modes from FitToScreen", "[t6][img]")
+{
+    REQUIRE(ImageFitClass("0") == "real-size");
+    REQUIRE(ImageFitClass("1") == "fit-window");
+    REQUIRE(ImageFitClass("2") == "fit-large");
+    REQUIRE(ImageFitClass("") == "fit-large");
+    REQUIRE(ImageFitClass("x") == "fit-large");
+}
+
+TEST_CASE("SVG intrinsic size from the root element", "[t6][img]")
+{
+    REQUIRE(SvgHasIntrinsicSize("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"80\">"));
+    REQUIRE(SvgHasIntrinsicSize("<?xml version=\"1.0\"?>\n<!-- c -->\n<svg\n  height='3.5cm' viewBox=\"0 0 1 1\">"));
+    REQUIRE(SvgHasIntrinsicSize("<svg:svg xmlns:svg=\"http://www.w3.org/2000/svg\" width=\"10px\">"));
+    REQUIRE_FALSE(SvgHasIntrinsicSize("<svg viewBox=\"0 0 100 50\">"));
+    REQUIRE_FALSE(SvgHasIntrinsicSize("<svg width=\"100%\" height=\"100%\" viewBox=\"0 0 1 1\">"));
+    REQUIRE_FALSE(SvgHasIntrinsicSize("<svg stroke-width=\"2\" viewBox=\"0 0 1 1\">"));
+    REQUIRE_FALSE(SvgHasIntrinsicSize("<svgx width=\"10\">"));
+    REQUIRE_FALSE(SvgHasIntrinsicSize("not svg"));
+    // Only the root element counts.
+    REQUIRE_FALSE(SvgHasIntrinsicSize("<svg viewBox=\"0 0 1 1\"><rect width=\"5\" height=\"5\"/></svg>"));
+}
+
 TEST_CASE("Shortcut card: offline web address, parts and details", "[t6][url]")
 {
     const std::string file =

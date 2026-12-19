@@ -195,6 +195,20 @@ std::filesystem::path BrowserUserDataFolder(const std::wstring& expandedUserDir,
 //------------------------------------------------------------------------
 
 //------------------------------------------------------------------------
+// [Images] FitToScreen as the image viewer's CSS class: "0" real-size
+// (1:1, scrollable), "1" fit-window (scaled to the window, small images
+// enlarged), anything else, also a missing key, fit-large (1:1 unless the
+// image is larger than the window, then scaled down to fit).
+std::string ImageFitClass(const std::string& fitToScreen);
+
+// Whether an SVG document (its first bytes) gives its root <svg> a width
+// or height in absolute units, i.e. has a size of its own. Without one
+// (none, or only percentages: a viewBox alone) it is drawn to fit the
+// window.
+bool SvgHasIntrinsicSize(const std::string& head);
+//------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
 // True for a file name Windows maps to a device whatever folder it is in:
 // CON, PRN, AUX, NUL, COM0-COM9, LPT0-LPT9 (and COM/LPT with a
 // superscript digit), also with an extension or trailing spaces

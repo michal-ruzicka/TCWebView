@@ -147,6 +147,16 @@ detect string, so the file types listed are the current ones.
   XSD file (or one that does not parse) that ends in a line break, as an
   editor does. Copying still gives the file's text.
 
+- **Images are shown at their actual size unless larger than the
+  window** (`[Images] FitToScreen=2`, the new default, also when the key
+  is missing): only an image that does not fit is scaled down, by
+  whichever side reaches the window's edge first. `1` still scales every
+  image to the window, small ones up; `0` shows every image at its
+  actual size, and a larger one can now be scrolled instead of being cut
+  off on all sides. An SVG without a size of its own fits the window.
+  F switches between actual size and filling the window, whatever the
+  setting, so a small image can be enlarged.
+
 - **"Save all" saves every attachment of an e-mail** into one folder,
   chosen once. As with a single attachment, an existing file is never
   replaced (`name (2).ext`), and every file is marked as downloaded from

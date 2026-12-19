@@ -262,8 +262,8 @@ TEST_CASE("ImgProcessor::OpenIn substitutes FitToScreen placeholders", "[t5][smo
 	// missing loader.html would make this test vacuously pass. Install a
 	// minimal imgview loader (with the FitToScreen tokens) next to the
 	// binary so the substitution is actually exercised, then assert the
-	// pre-refactor contract: both tokens must be replaced and, with the
-	// test ini's [Images] FitToScreen=1, must yield full-screen + true.
+	// contract: the token must be replaced and, with the test ini's
+	// [Images] FitToScreen=1, must yield fit-window.
 	wchar_t exePath[MAX_PATH];
 	GetModuleFileNameW(nullptr, exePath, MAX_PATH);
 	fs::path loaderDir = fs::path(exePath).parent_path() / L"assets" / L"imgview";
@@ -272,7 +272,7 @@ TEST_CASE("ImgProcessor::OpenIn substitutes FitToScreen placeholders", "[t5][smo
 		std::ofstream out(loaderDir / L"loader.html");
 		out << "<html><body>"
 		       "<img class=\"__SCREEN_CLASS__\" src=\"http://local.example/__FILE_URL__\" />"
-		       "<script>let isFullScreen = __IS_FULSCREEN__;</script></body></html>";
+		       "</body></html>";
 	}
 
 	TempDir td;
@@ -292,11 +292,8 @@ TEST_CASE("ImgProcessor::OpenIn substitutes FitToScreen placeholders", "[t5][smo
 	REQUIRE(webView.navigateToStringHtml.size() == 1);
 	const auto& html = webView.navigateToStringHtml[0];
 	REQUIRE(html.find(L"__SCREEN_CLASS__") == std::wstring::npos);
-	REQUIRE(html.find(L"__IS_FULSCREEN__") == std::wstring::npos);
-	// Test ini sets [Images] FitToScreen=1: the loader must start in
-	// full-screen mode with isFullScreen=true.
-	REQUIRE(html.find(L"class=\"full-screen\"") != std::wstring::npos);
-	REQUIRE(html.find(L"let isFullScreen = 1") != std::wstring::npos);
+	// Test ini sets [Images] FitToScreen=1: every image fits the window.
+	REQUIRE(html.find(L"class=\"fit-window\"") != std::wstring::npos);
 }
 
 TEST_CASE("MhtProcessor::OpenIn", "[t5][smoke]")

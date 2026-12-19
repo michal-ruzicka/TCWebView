@@ -536,6 +536,37 @@ std::filesystem::path BrowserUserDataFolder(const std::wstring& expandedUserDir,
 	return folder.is_absolute() ? folder : pluginDir / folder;
 }
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+std::string ImageFitClass(const std::string& fitToScreen)
+{
+	const auto first = fitToScreen.find_first_not_of(" \t");
+	const auto value = first == std::string::npos ? std::string() : fitToScreen.substr(first, 1);
+	if (value == "0")
+		return "real-size";
+	if (value == "1")
+		return "fit-window";
+	return "fit-large";
+}
+//------------------------------------------------------------------------
+bool SvgHasIntrinsicSize(const std::string& head)
+{
+	// The root element: the first "<svg" (or "<prefix:svg") start tag.
+	static const std::regex root(R"(<(?:[A-Za-z_][\w.-]*:)?svg[\s>/])");
+	std::smatch m;
+	if (!std::regex_search(head, m, root))
+		return false;
+	const auto start = static_cast<size_t>(m.position(0));
+	const auto end = head.find('>', start);
+	if (end == std::string::npos)
+		return false;
+	const std::string tag = head.substr(start, end - start);
+	// width="12", height='3.5cm', width="10px" - not "100%" or "auto".
+	static const std::regex sized(
+		R"([\s](?:width|height)\s*=\s*["']\s*[0-9]*\.?[0-9]+\s*(?:px|pt|pc|cm|mm|in|em|ex)?\s*["'])");
+	return std::regex_search(tag, sized);
+}
+//------------------------------------------------------------------------
 bool IsReservedDeviceName(std::wstring_view name)
 {
 	std::wstring_view base = name.substr(0, name.find(L'.'));

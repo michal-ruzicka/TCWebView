@@ -73,7 +73,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	// Substitute placeholders. The loader reads the inlined content
 	// via `atob(window.__FILE_CONTENT__)` instead of fetch()ing from
 	// the virtual host. Subclass-specific tokens (e.g. the image
-	// viewer's FitToScreen __SCREEN_CLASS__ / __IS_FULSCREEN__) are
+	// viewer's FitToScreen __SCREEN_CLASS__) are
 	// appended via extraPlaceholders().
 	auto pairs = std::vector<WStrPair>{
 		{ L"__FILE_URL__",       rootUrlPathW(mPath, root) },

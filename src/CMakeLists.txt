@@ -97,6 +97,7 @@ add_library(webviewcore OBJECT
     plugin/Processors/ImgProcessor.cpp
     plugin/Processors/MdProcessor.cpp
     plugin/Processors/MhtProcessor.cpp
+    plugin/Processors/NotebookProcessor.cpp
     plugin/Processors/OtherProcessor.cpp
     plugin/Processors/ProcessorInterface.cpp
     plugin/Processors/ProcessorRegistry.cpp

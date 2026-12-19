@@ -17,8 +17,9 @@
 > so anyone can check that a published binary was built from the
 > published source — see [Reproducible Builds](#reproducible-builds).
 > It grew from there into a plugin of its own: a data viewer for JSON,
-> XML, YAML, INI and diffs, CSV tables, and more, Total Commander only
-> (EdgeViewer also runs in Double Commander on Linux).
+> XML, YAML, INI and diffs, CSV tables, Jupyter notebooks and more,
+> Total Commander only (EdgeViewer also runs in Double Commander on
+> Linux).
 >
 > The **full list** of differences, with notes for EdgeViewer users, is
 > **in the [CHANGELOG.md](CHANGELOG.md)**.
@@ -30,10 +31,10 @@ the Chromium engine of Microsoft Edge, instead of as plain text:**
 Markdown, AsciiDoc and reStructuredText rendered with highlighted code,
 maths and diagrams; HTML, MHTML and e-mails; JSON, XML, YAML, INI, TOML
 and diffs highlighted, foldable and wrapped as Lister's "Wrap text" says;
-CSV tables to sort and filter; PDF, images and folders. Dark mode, zoom,
-find and print work as in Lister. Documents cannot run script in the
-viewer, and in offline mode (the default) nothing is fetched from the
-network.
+CSV tables to sort and filter; Jupyter notebooks; PDF, images and folders.
+Dark mode, zoom, find and print work as in Lister. Documents cannot run
+script in the viewer, and in offline mode (the default) nothing is
+fetched from the network.
 
 ## Why “TCWebView“
 
@@ -59,6 +60,7 @@ network.
 | JSON Lines, TOML, INI, Java properties, `.env` (`.jsonl`, `.ndjson`, `.toml`, `.ini`, `.properties`, `.env`) | highlighted source as written, with line numbers; every JSON Lines record is checked and the first invalid one named; INI and TOML sections fold |
 | Diffs and patches (`.diff`, `.patch`) | unified (`diff -u`, `git diff`), context (`diff -c`) and normal `diff` output, as written with line numbers; added and removed lines, hunk and file headers highlighted, and for `git format-patch` files the mail headers, subject and diffstat (read by the hunk headers' line counts, so a commit message's `- item` is not a removed line); code highlighted in its file's language, changed words marked, a list of the files and diffstat paths that lead to them, and every file collapsible |
 | CSV, TSV (`.csv`, `.tsv`) | a table with [PapaParse](https://www.papaparse.com): encoding, separator and header row are detected and can be changed in the bar above it; a click on a column header sorts by its values (numbers with decimal point or comma, dates, text); Filter keeps the rows that contain a text, and the box under each column header filters by that column (`text` contains, `=text` equals, `!text` does not contain, `!=text` differs, `=` alone empty cells, `!` alone non-empty ones, `>x` `>=x` `<x` `<=x` compare as the column's numbers or dates, `a|b` either of them; the ▾ beside a box lists the column's values to check the ones to keep; ✕ clears them); dragging a column header's right edge sets the column's width, a double click there fits it to the content; a value wider than its column wraps, so every value is shown whole; a click on a row's number marks it for Copy (Shift+click marks the rows between, a click on `#` marks all rows shown or, when they all are, none; Esc clears the marks). Large files show only the rows near the view |
+| Jupyter notebooks (`.ipynb`) | Markdown cells with [marked.js](https://github.com/markedjs/marked) and [MathJax](https://www.mathjax.org), code highlighted with [highlight.js](https://highlightjs.org), and the outputs saved in the notebook: text, tables, images, errors (without terminal colour codes). Nothing is run, and HTML outputs are sanitised like every document |
 | MHT / MHTML | [mhtml2html](https://github.com/rg-contributions/mhtml2html) |
 | EML email files | [postal-mime](https://github.com/postalsys/postal-mime); a click on an attachment saves it, "Save all" saves every attachment into one folder |
 | Images | built-in `<img>` rendering with the [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) (zoom, pan, fullscreen); `[Images] FitToScreen` chooses actual size, shrinking only images larger than the window (default), or fitting every image to the window; F switches between actual size and filling the window |
@@ -66,7 +68,7 @@ network.
 | `.url` internet shortcuts | navigates to the target page; in offline mode, and for a target the viewer does not open, a page with the address (host, path, decoded query parameters) and the shortcut's details |
 | Everything else (incl. PDF) | loaded directly by the web engine (Chromium's built-in PDF viewer handles PDF) |
 
-Markdown, AsciiDoc, reStructuredText, MHT and HTML e-mail bodies are rendered to HTML and passed through [DOMPurify](https://github.com/cure53/DOMPurify) before they are shown, so a viewed file cannot run script in the viewer. Pages viewed as HTML files run their own scripts as before.
+Markdown, AsciiDoc, reStructuredText, Jupyter notebooks, MHT and HTML e-mail bodies are rendered to HTML and passed through [DOMPurify](https://github.com/cure53/DOMPurify) before they are shown, so a viewed file cannot run script in the viewer. Pages viewed as HTML files run their own scripts as before.
 
 CHM files can be opened with [Multidoc Viewer](https://github.com/rg-software/wlx-multidoc-viewer).
 
@@ -180,6 +182,7 @@ Highlights:
 - `[Extensions] Data`: extensions shown by the data viewer (default `JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH,JSONL,NDJSON,TOML,INI,PROPERTIES,ENV`, also when an older `TCWebView.ini` lacks the key). When you pick TCWebView for a file by hand, the extensions of `TCWebView.sample.ini` count too, so a type your own ini predates still opens; add it to your ini to have it open automatically. `[Data] FontSize` sets the font size of the source text in pixels (6 to 72, default 13). An extension listed here and under `HTML` goes to the data viewer. `Data=` turns the viewer off.
 - `[Data] IndentGuides`: faint vertical lines at each level of indentation, as in VS Code (default `1`; `0` turns them off). The step is the file's own, the most frequent increase in indentation.
 - `[Data] ShowWhitespace`: spaces as dots, tabs as lines and trailing whitespace tinted, as in Notepad++ (default `0`). Both are drawn only: copying and find-in-page see the file's text.
+- `[Extensions] Notebook`: extensions shown as a Jupyter notebook (default `IPYNB`, also when an older `TCWebView.ini` lacks the key; empty turns it off).
 - `[Extensions] CSV`: extensions shown as a table (default `CSV,TSV`, also when an older `TCWebView.ini` lacks the key); any other delimited text can be added. `[CSV] Encoding` sets the code page of files that are neither UTF-8 nor carry a BOM (default: Windows' ANSI code page, as Excel uses), `Delimiter` (`,` `;` `|` or `tab`; default: detect) and `Header` (`1`, `0`, `auto`) the defaults for the bar.
 - `[Extensions] ForcedHtmlExt`: extensions whose content should be treated as HTML even when their extension says otherwise (e.g., `xml`, `xhtml`).
 - `[QuickView] PassTabToTC`: in quick view (`Ctrl+Q`), `Tab` is forwarded to Total Commander for panel switching instead of cycling page links. The standalone F3 lister always keeps in-page `Tab` navigation.

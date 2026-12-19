@@ -19,12 +19,13 @@ TEST_CASE("BuildDetectString matches full shipped ini format", "[t4][smoke]") {
         .with("Extensions", "Other", "PDF")
         .with("Extensions", "Data", "JSON,YAML,YML")
         .with("Extensions", "CSV", "CSV,TSV")
+        .with("Extensions", "Notebook", "IPYNB")
         .with("Extensions", "Dirs", "1")
         .build();
 
     auto expected = std::string(
         "EXT=\"ADOC\"|EXT=\"ASCIIDOC\"|EXT=\"CSV\"|EXT=\"EML\""
-        "|EXT=\"HTM\"|EXT=\"HTML\"|EXT=\"ICO\"|EXT=\"JSON\""
+        "|EXT=\"HTM\"|EXT=\"HTML\"|EXT=\"ICO\"|EXT=\"IPYNB\"|EXT=\"JSON\""
         "|EXT=\"MARKDOWN\"|EXT=\"MD\"|EXT=\"MHT\"|EXT=\"MHTML\"|EXT=\"PDF\""
         "|EXT=\"RST\"|EXT=\"SVG\"|EXT=\"TSV\"|EXT=\"URL\"|EXT=\"WEBP\"|EXT=\"XHTML\""
         "|EXT=\"XML\"|EXT=\"YAML\"|EXT=\"YML\""
@@ -55,18 +56,20 @@ TEST_CASE("BuildDetectString Dirs controls trailing empty ext", "[t4][smoke]") {
 
 TEST_CASE("BuildDetectString sorts, upper-cases and merges extensions", "[t4][smoke]") {
     auto ini = IniBuilder().with("Extensions", "HTML", "htm, XML").with("Extensions", "Data", "json,xml,,")
-        .with("Extensions", "CSV", "").with("Extensions", "Dirs", "0").build();
+        .with("Extensions", "CSV", "").with("Extensions", "Notebook", "").with("Extensions", "Dirs", "0").build();
     REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"JSON\"|EXT=\"XML\"");
 }
 
 TEST_CASE("BuildDetectString: Data defaults, missing types add nothing", "[t4][smoke]") {
     SECTION("an ini without a Data key gets the built-in data extensions") {
         auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Dirs", "0").build();
-        REQUIRE(BuildDetectString(ini) == "EXT=\"CSV\"|EXT=\"DIFF\"|EXT=\"ENV\"|EXT=\"HTM\"|EXT=\"INI\"|EXT=\"JSON\"|EXT=\"JSONL\"|EXT=\"NDJSON\"|EXT=\"PATCH\"|EXT=\"PROPERTIES\"|EXT=\"TOML\"|EXT=\"TSV\"|EXT=\"XML\"|EXT=\"XSD\"|EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"YAML\"|EXT=\"YML\"");
+        REQUIRE(BuildDetectString(ini) == "EXT=\"CSV\"|EXT=\"DIFF\"|EXT=\"ENV\"|EXT=\"HTM\"|EXT=\"INI\"|EXT=\"IPYNB\"|EXT=\"JSON\"|EXT=\"JSONL\"|"
+            "EXT=\"NDJSON\"|EXT=\"PATCH\"|EXT=\"PROPERTIES\"|EXT=\"TOML\"|EXT=\"TSV\"|EXT=\"XML\"|EXT=\"XSD\"|"
+            "EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"YAML\"|EXT=\"YML\"");
     }
     SECTION("an empty Data key turns the data viewer off; no empty token for directories") {
         auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Data", "").with("Extensions", "CSV", "")
-            .with("Extensions", "Dirs", "0").build();
+            .with("Extensions", "Notebook", "").with("Extensions", "Dirs", "0").build();
         REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"");
     }
 }
@@ -254,7 +257,8 @@ TEST_CASE("CopyDetectStringBounded never writes a partial extension", "[t4][smok
 TEST_CASE("BuildDetectString for Total Commander lists only [Images] InsteadOfTC", "[t4][smoke]") {
     auto base = [] {
         return IniBuilder().with("Extensions", "Images", "PNG,GIF,ICO,SVG,WEBP").with("Extensions", "HTML", "HTM")
-            .with("Extensions", "Data", "").with("Extensions", "CSV", "").with("Extensions", "Dirs", "0");
+            .with("Extensions", "Data", "").with("Extensions", "CSV", "").with("Extensions", "Notebook", "")
+            .with("Extensions", "Dirs", "0");
     };
     SECTION("without the key: ICO, SVG and WebP") {
         auto ini = base().build();

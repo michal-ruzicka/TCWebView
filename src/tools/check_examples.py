@@ -38,6 +38,10 @@ def check(path, ext):
         data.decode("utf-8")
     elif ext == "json":
         json.loads(data.decode("utf-8-sig"))
+    elif ext == "ipynb":
+        nb = json.loads(data.decode("utf-8"))
+        if not isinstance(nb.get("cells"), list) or nb.get("nbformat") != 4:
+            raise ValueError("not an nbformat 4 notebook")
     elif ext in ("eml", "mht", "mhtml"):
         msg = email.message_from_bytes(data)
         if not msg.get("Content-Type"):

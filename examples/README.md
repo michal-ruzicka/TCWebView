@@ -16,6 +16,7 @@ shows the folder view.
 | XSLT | `sample.xslt` | highlighted source as written, with line numbers (also `.xsl`, `.xsd`) |
 | Patch | `sample.patch` | a `git format-patch` file: mail headers, commit message, diffstat and hunks; the message's `- ` and `-- ` lines stay plain (also `.diff`) |
 | CSV, TSV | `sample.csv` (Windows-1250, semicolons, Czech numbers and dates), `sample.tsv` (UTF-8, tabs) | encoding, separator and header row detected and changeable in the bar; click a column header to sort by numbers, dates or text; Filter |
+| Jupyter notebook | `sample.ipynb` | Markdown with maths, highlighted code, saved outputs: text, a table, a chart, an error |
 | MHT / MHTML | `decoo.mhtml`, `fileformatinfo.mht`, `large-page.mht`, `encoding-wrong-charset.mht` | saved web pages with their images; a page larger than 1 MB; a wrong declared charset |
 | E-mail | `multipart-sample.eml`, `encoding-*.eml` | headers, HTML body, attachments (save with a click); Windows-1251 and wrong declared charsets |
 | Images | `images/` (PNG, GIF, JPG, JPEG, BMP, ICO, WebP), `Genaille_division_rods.svg` | zoom, pan, full screen |

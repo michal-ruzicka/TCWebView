@@ -175,6 +175,12 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   `CsvLoaderSetting`. Headless Chromium throttles timers on its hidden
   page: test the scroll window through `resize`, not `scroll`.
 
+- The notebook viewer (`assets/notebook`) never runs anything: code is
+  text, HTML outputs and Markdown go through `evSanitize`, images only
+  become `data:` URLs from strict base64. Maths is lifted out before
+  marked (`protectMath`, Private Use placeholders: marked turns NUL
+  into U+FFFD).
+
 ## Versions
 
 `X.Y.Z` (TCWebView's own numbering, from 1.0.0), with `-devel` on

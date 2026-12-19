@@ -81,6 +81,14 @@ detect string, so the file types listed are the current ones.
   both). The ▾ beside a box lists the column's values with their counts
   to check the ones to keep. A box widens while it is typed in. All of
   them and the Filter box apply together.
+- **Jupyter notebooks (`.ipynb`)** open in a notebook view: Markdown
+  cells (with maths), code highlighted in the kernel's language, and the
+  outputs saved with it (text, streams, tables, images, errors without
+  terminal colour codes). Nothing in a notebook is run; HTML outputs and
+  Markdown are sanitised like every other document. `[Extensions]
+  Notebook` (default `IPYNB`, also for an existing `TCWebView.ini`)
+  turns it off. nbformat 3 notebooks open too.
+
 - **Diffs and patches (`.diff`, `.patch`) are shown highlighted** in the
   data viewer, as written and with line numbers: added and removed lines
   on a green and red tint, hunk and file headers marked, file names in

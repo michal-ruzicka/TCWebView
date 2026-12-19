@@ -28,7 +28,7 @@ std::string BuildDetectString(const mINI::INIStructure& ini)
 	// so a user can find one in Total Commander's plugin settings.
 
 	// NOTE(mm): all type sections should be listed here!
-	static const std::vector<std::string> secs = { "HTML", "Markdown", "AsciiDoc", "URL", "MHTML", "EML", "RST", "Images", "Other", "Data", "CSV" };
+	static const std::vector<std::string> secs = { "HTML", "Markdown", "AsciiDoc", "URL", "MHTML", "EML", "RST", "Images", "Other", "Data", "CSV", "Notebook" };
 
 	std::set<std::string> exts;
 	for (const auto& sec : secs)
@@ -67,6 +67,8 @@ std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type
 		return "JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH,JSONL,NDJSON,TOML,INI,PROPERTIES,ENV";
 	if (!extIni.has(type) && type == "CSV")
 		return "CSV,TSV";
+	if (!extIni.has(type) && type == "Notebook")
+		return "IPYNB";
 	return extIni.get(type);
 }
 //------------------------------------------------------------------------

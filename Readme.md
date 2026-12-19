@@ -93,7 +93,15 @@ When a single image is opened via F3 (ImgProcessor), Double Commander intercepts
 
 ### Windows build
 
-[MS Visual Studio 2022](https://visualstudio.microsoft.com/) (with the "Desktop development with C++" workload) and [vcpkg](https://vcpkg.io) with MSBuild integration are required. Run `BuildMakeSetup.bat` from the `MSVS 2022 Developer Command Prompt` to build the project.
+Install [MS Visual Studio 2026](https://visualstudio.microsoft.com/) (any edition or the Build Tools, with the components in `.vsconfig`: the "Desktop development with C++" workload, the MSVC 14.51 toolset, Windows SDK 10.0.26100.0 and CMake) and Git, then run
+
+```
+build.cmd
+```
+
+It finds Visual Studio with `vswhere`, builds both bitnesses with CMake (NMake) into `build\x86` and `build\x64`, runs the tests and writes the release ZIP to `dist\`. The build folders are kept, so the next run compiles only what changed. It downloads and installs nothing: the C++ libraries (WIL, WebView2 SDK, mINI, Catch2) are committed in `src/third_party/`, the JavaScript libraries in `src/assets`, each exactly as its release ships it and pinned by hash in `src/third_party/manifest.json` and `src/third-party-assets.json`. `src/tools/fetch_native_deps.py` and `src/tools/fetch_assets.py` (Python, for maintainers only) update them.
+
+Releases are built by the same `build.cmd` on a pinned toolchain and can be rebuilt bit for bit; see [docs/reproducible-builds.md](docs/reproducible-builds.md).
 
 ### Linux build
 
@@ -103,11 +111,6 @@ Run `./BuildMakeSetup.sh` to build the project.
 
 ### Tests (Windows-only)
 
-The solution includes a [Catch2](https://github.com/catchorg/Catch2)-backed test project`EdgeViewer.Tests`. Build and run from the Developer Command Prompt:
+The C++ tests (`src/tests`, [Catch2](https://github.com/catchorg/Catch2)) build into `evtests.exe` next to the plugin; `build.cmd` runs them with `ctest`. After a build, run them alone with `build\x64\evtests.exe` (add `"[smoke]"` for the quick subset).
 
-```
-msbuild EdgeViewer.sln /p:Configuration=Release /p:Platform=x64
-winbuild\EdgeViewer.Tests_x64_Release\EdgeViewer.Tests.exe
-```
-
-See `EdgeViewer.Tests/readme.md` for the full tier model and coverage details. The autotests cover the pure/config/script layer; rendering and interactive behaviour are verified by hand against [`docs/manual-testing-checklist.md`](docs/manual-testing-checklist.md).
+See `src/tests/readme.md` for the full tier model and coverage details. The autotests cover the pure/config/script layer; rendering and interactive behaviour are verified by hand against [`docs/manual-testing-checklist.md`](docs/manual-testing-checklist.md).

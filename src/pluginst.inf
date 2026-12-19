@@ -1,0 +1,7 @@
+[plugininstall]
+description=Shows documents and pictures in Lister and Quick View with the WebView2 runtime: Markdown, AsciiDoc, reStructuredText, HTML, MHTML and e-mails, PDF, images and folders. Offline by default.
+type=wlx
+file=EdgeViewer.wlx
+defaultdir=plugins\wlx\EdgeViewer
+version=1.2.13.hardened-1-devel
+release-date=2026-12-16

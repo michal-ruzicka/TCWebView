@@ -1,7 +1,7 @@
 # Manual testing checklist
 
 Human verification matrix for the parts of the plugin that the autotests do not
-reach. The Catch2 suite (`EdgeViewer.Tests`, see `EdgeViewer.Tests/readme.md`)
+reach. The Catch2 suite (`src/tests`, see `src/tests/readme.md`)
 covers only pure/mock-testable units — character conversion, ini parsing, path
 helpers, `window.find()`/zoom/print script builders, the `BaseFileProcessor`
 loader substitution and the `OfflineMode` URI classifier. **Every row below
@@ -9,7 +9,7 @@ requires a real file manager + a real web engine**, so it must be exercised by
 hand against a freshly built plugin.
 
 Each row records what to do, the expected result and, where it helps, a note
-on how it works. Most rows reference a fixture under the `Examples/` folder
+on how it works. Most rows reference a fixture under the `examples/` folder
 that ships with the repo.
 
 Test in Total Commander with both the 32-bit `EdgeViewer.wlx` **and** the
@@ -26,29 +26,29 @@ displays a correct document.
 
 | # | Action (F3 the file) | Expected | Notes |
 |---|----------------------|----------|-------|
-| 1.1 | `Examples/tutorial #1.md` | Headings, fenced code blocks highlighted by highlight.js, GitHub-flavoured tables via marked.js, in-viewer same-folder navigation UI if `[Markdown] NavigationUI=1` | covers link nav debug; keep `NavigationUI` at shipped `0` for baseline |
+| 1.1 | `examples/tutorial #1.md` | Headings, fenced code blocks highlighted by highlight.js, GitHub-flavoured tables via marked.js, in-viewer same-folder navigation UI if `[Markdown] NavigationUI=1` | covers link nav debug; keep `NavigationUI` at shipped `0` for baseline |
 | 1.2 | A `.md` with a fenced code block containing `##`-style headings | `highlight.js` does not mis-parse the code as markdown headings | |
-| 1.3 | `Examples/asciidoc.adoc` | Rendered AsciiDoc (Asciidoctor.js) | |
-| 1.4 | `Examples/ReStructuredText.rst` | Rendered RST (rst-compiler) with any in-file `.. _anchor:` links, KaTeX maths, and a link to a sibling `.rst` | |
-| 1.5 | `Examples/RstNavTarget.rst` | The sibling-navigation target from 1.4 opens | |
-| 1.6 | `Examples/encoding-windows1251.html` | Cyrillic **auto-detected** to windows-1251 (see §5 for the full encoding matrix) | |
-| 1.7 | `Examples/Ôàéë-hoedown.html` | Renders; check the declared charset is honoured (see §5.6) | |
-| 1.8 | `Examples/sample.xhtml` | Rendered as a styled HTML page (red `<h1>`, sans-serif body) — **not** an XML tree | served in place via `evh://` custom scheme handler (no temp copy) |
-| 1.9 | `Examples/sample.xml` | Rendered as HTML, per `[Extensions] ForcedHtmlExt=xml\|xhtml` | |
-| 1.10 | `Examples/fileformatinfo.mht` | Rendered MHT (mhtml2html), layout preserved | |
-| 1.11 | `Examples/encoding-wrong-charset.mht` | Cyrillic auto-corrected over the transfer-decoded payload (see §5.3) | |
-| 1.12 | `Examples/multipart-sample.eml` | EML body rendered (postal-mime); HTML part preferred over plain | |
-| 1.13 | `Examples/encoding-windows1251.eml` | Cyrillic EML body decodes correctly (see §5.5) | |
-| 1.14 | `Examples/google.url` | Browser-safe: generic `.url` targeting a public site; on a network-restricted host the page may not load — the **plugin contract** is "navigates to the URL line, not blank/error of its own doing". See Row 5.7 for the offline interaction | |
-| 1.15 | `Examples/sample-local.url` | Navigates to the local file target | |
-| 1.16 | `Examples/sample.pdf` | Chromium's built-in PDF viewer chrome + rendered first page | |
+| 1.3 | `examples/asciidoc.adoc` | Rendered AsciiDoc (Asciidoctor.js) | |
+| 1.4 | `examples/ReStructuredText.rst` | Rendered RST (rst-compiler) with any in-file `.. _anchor:` links, KaTeX maths, and a link to a sibling `.rst` | |
+| 1.5 | `examples/RstNavTarget.rst` | The sibling-navigation target from 1.4 opens | |
+| 1.6 | `examples/encoding-windows1251.html` | Cyrillic **auto-detected** to windows-1251 (see §5 for the full encoding matrix) | |
+| 1.7 | `examples/Ôàéë-hoedown.html` | Renders; check the declared charset is honoured (see §5.6) | |
+| 1.8 | `examples/sample.xhtml` | Rendered as a styled HTML page (red `<h1>`, sans-serif body) — **not** an XML tree | served in place via `evh://` custom scheme handler (no temp copy) |
+| 1.9 | `examples/sample.xml` | Rendered as HTML, per `[Extensions] ForcedHtmlExt=xml\|xhtml` | |
+| 1.10 | `examples/fileformatinfo.mht` | Rendered MHT (mhtml2html), layout preserved | |
+| 1.11 | `examples/encoding-wrong-charset.mht` | Cyrillic auto-corrected over the transfer-decoded payload (see §5.3) | |
+| 1.12 | `examples/multipart-sample.eml` | EML body rendered (postal-mime); HTML part preferred over plain | |
+| 1.13 | `examples/encoding-windows1251.eml` | Cyrillic EML body decodes correctly (see §5.5) | |
+| 1.14 | `examples/google.url` | Browser-safe: generic `.url` targeting a public site; on a network-restricted host the page may not load — the **plugin contract** is "navigates to the URL line, not blank/error of its own doing". See Row 5.7 for the offline interaction | |
+| 1.15 | `examples/sample-local.url` | Navigates to the local file target | |
+| 1.16 | `examples/sample.pdf` | Chromium's built-in PDF viewer chrome + rendered first page | |
 | 1.17 | A `.docx`, `.xlsx`, `.odt`, `.epub`, `.zip` | Chromium attempts native treatment (viewer/download) rather than raw binary | |
 
 ## 2. Images (`imgview`)
 
 | # | Action | Expected | Notes |
 |---|--------|----------|-------|
-| 2.1 | F3 `Examples/Genaille_division_rods.svg` | SVG renders via thumbnail-viewer, zoom + pan work, `[Images] FitToScreen=1` starts it fitted | |
+| 2.1 | F3 `examples/Genaille_division_rods.svg` | SVG renders via thumbnail-viewer, zoom + pan work, `[Images] FitToScreen=1` starts it fitted | |
 | 2.2 | A large `.png`/`.jpg` | Renders fitted; wheel / buttons zoom and pan | |
 | 2.3 | Press `F` while the image has focus | Toggles between `full-screen` and `real-size`, host zoom synchronizes | |
 | 2.4 | Press `Esc` after toggling fullscreen | Lister closes, focus back to file panel | |
@@ -58,7 +58,7 @@ displays a correct document.
 
 | # | Action | Expected | Notes |
 |---|--------|----------|-------|
-| 3.1 | F3 a folder with subdirectories and `Examples/images/*.jpg` + a `.txt` | Subdirs listed before files, alphabetical; image files shown as clickable image thumbnails; `.txt` uses the static `file.png`; a `.docx` (matches neither `DirImageExt` nor `DirOtherExt`) is hidden | |
+| 3.1 | F3 a folder with subdirectories and `examples/images/*.jpg` + a `.txt` | Subdirs listed before files, alphabetical; image files shown as clickable image thumbnails; `.txt` uses the static `file.png`; a `.docx` (matches neither `DirImageExt` nor `DirOtherExt`) is hidden | |
 | 3.2 | Click an image thumbnail | That image opens in the Lister | |
 | 3.3 | `Ctrl+H` | Toggles `ShowNames` (hide/unhide names) | |
 | 3.4 | `Ctrl+G` | Toggles `ShowFolders` (hide/unhide folders) | |
@@ -87,12 +87,12 @@ is manual.
 
 | # | Action | Expected | Notes |
 |---|--------|----------|-------|
-| 5.1 | F3 `Examples/encoding-windows1251.html` (no declaration) | jschardet corrects to windows-1251 (no mojibake); Encoding submenu checks "Auto: windows-1251" | host-side `MultiByteToWideChar` |
-| 5.2 | F3 `Examples/encoding-windows1251-wrongmeta.html` (declares utf-8) | With shipped `[HTML] ForceDetectEncoding=1`, still auto-corrected to windows-1251; with `ForceDetectEncoding=0`, left at the wrong utf-8 decode | |
-| 5.3 | F3 `Examples/encoding-wrong-charset.mht` | Auto-corrected to windows-1251 over the transfer-decoded payload; "Auto: windows-1251" checked | |
+| 5.1 | F3 `examples/encoding-windows1251.html` (no declaration) | jschardet corrects to windows-1251 (no mojibake); Encoding submenu checks "Auto: windows-1251" | host-side `MultiByteToWideChar` |
+| 5.2 | F3 `examples/encoding-windows1251-wrongmeta.html` (declares utf-8) | With shipped `[HTML] ForceDetectEncoding=1`, still auto-corrected to windows-1251; with `ForceDetectEncoding=0`, left at the wrong utf-8 decode | |
+| 5.3 | F3 `examples/encoding-wrong-charset.mht` | Auto-corrected to windows-1251 over the transfer-decoded payload; "Auto: windows-1251" checked | |
 | 5.4 | Right-click an HTML or MHT view → **Encoding** submenu | Submenu present with "Auto-detect" + curated code pages; picking one re-renders; submenu **absent** on markdown/image/dir/PDF views | |
-| 5.5 | F3 `Examples/encoding-windows1251.eml` | Cyrillic body decodes (single-byte label via `assets/charset/singlebyte.js` tables) | |
-| 5.6 | F3 `Examples/Ôàéë-hoedown.html` (declared charset) | Renders per its declared charset; auto-detect agrees so no re-render | |
+| 5.5 | F3 `examples/encoding-windows1251.eml` | Cyrillic body decodes (single-byte label via `assets/charset/singlebyte.js` tables) | |
+| 5.6 | F3 `examples/Ôàéë-hoedown.html` (declared charset) | Renders per its declared charset; auto-detect agrees so no re-render | |
 | 5.7 | With `[WebView] OfflineMode=1`, F3 an `.html` embedding a remote image | Remote image blocked (renders as broken/empty), local content still loads | WebResourceRequested 403 |
 | 5.8 | Pick an unappliable encoding ("UTF-16LE") on a UTF-8 `.html` | Pick fails, view reverts to engine sniffing, menu re-arms to "Auto:" state — never blank | |
 | 5.9 | Pick an unappliable encoding on an MHT view | Previous render kept, `CMD_ENCODING_APPLY_FAILED` → re-runs detector, Auto-detect re-checked | |
@@ -164,15 +164,15 @@ manual.
 ## Suggested run order
 
 1. Smoke: §1.1, §1.8, §1.16, §2.1, §3.1 — confirm the five loader families + image + dir + PDF all open.
-2. Encoding: §5 (the highest regression surface after the charset changes; pairs with the `Examples/encoding-*` fixtures).
+2. Encoding: §5 (the highest regression surface after the charset changes; pairs with the `examples/encoding-*` fixtures).
 3. Keyboard/lifecycle: §6, §7, §9, §10.
 4. Config toggles: §11.
 
-Use a fresh `edgeviewer.ini` from `Resources/` for the baseline pass; only
+Use a fresh `edgeviewer.ini` from `src/edgeviewer.sample.ini` for the baseline pass; only
 introduce the key tweaks listed in §11 as their own pass so default behaviour
 is verified first.
 
 ## See also
 
-- `EdgeViewer.Tests/readme.md` — what the autotests DO cover (read this first to
+- `src/tests/readme.md` — what the autotests DO cover (read this first to
   avoid re-testing covered units).

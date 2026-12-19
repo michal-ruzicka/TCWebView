@@ -5,7 +5,7 @@
 #include "WebView/WebView2Backend.h"
 
 #include <ShlObj.h>
-#include <atlbase.h>
+#include <wrl/client.h>
 #include <windows.h>
 #include <string>
 #include <shlwapi.h>
@@ -106,8 +106,8 @@ void showPopupMenu(HWND hWnd, const std::wstring& filename)
 	HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
 	if (SUCCEEDED(hr))
 	{
-		CComPtr<IShellFolder> pDesktopFolder;
-		hr = SHGetDesktopFolder(&pDesktopFolder);
+		Microsoft::WRL::ComPtr<IShellFolder> pDesktopFolder;
+		hr = SHGetDesktopFolder(pDesktopFolder.GetAddressOf());
 		if (SUCCEEDED(hr))
 		{
 			std::wstring parentPath = filename.substr(0, filename.find_last_of(L'\\'));
@@ -116,8 +116,8 @@ void showPopupMenu(HWND hWnd, const std::wstring& filename)
 			hr = pDesktopFolder->ParseDisplayName(hWnd, NULL, (LPWSTR)parentPath.c_str(), NULL, &pidlParent, NULL);
 			if (SUCCEEDED(hr))
 			{
-				CComPtr<IShellFolder> pParentFolder;
-				hr = pDesktopFolder->BindToObject(pidlParent, NULL, IID_IShellFolder, (void**)&pParentFolder);
+				Microsoft::WRL::ComPtr<IShellFolder> pParentFolder;
+				hr = pDesktopFolder->BindToObject(pidlParent, NULL, IID_PPV_ARGS(&pParentFolder));
 				if (SUCCEEDED(hr))
 				{
 					LPITEMIDLIST pidlFile = NULL;
@@ -126,8 +126,8 @@ void showPopupMenu(HWND hWnd, const std::wstring& filename)
 					if (SUCCEEDED(hr))
 					{
 						LPCITEMIDLIST aPidls[] = { pidlFile };
-						CComPtr<IContextMenu> pContextMenu;
-						hr = pParentFolder->GetUIObjectOf(hWnd, 1, aPidls, IID_IContextMenu, NULL, (void**)&pContextMenu);
+						Microsoft::WRL::ComPtr<IContextMenu> pContextMenu;
+						hr = pParentFolder->GetUIObjectOf(hWnd, 1, aPidls, IID_IContextMenu, NULL, reinterpret_cast<void**>(pContextMenu.GetAddressOf()));
 						if (SUCCEEDED(hr))
 						{
 							HMENU hMenu = CreatePopupMenu();

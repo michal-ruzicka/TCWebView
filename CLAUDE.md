@@ -212,6 +212,13 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   are an empty span (`::after` is the mark plus `\A`) and an empty
   indent box, computed in font columns (tabs, wide characters as the
   loader's widest-line count); rewrapped when `#content`'s width changes.
+- Every charset guess goes through `assets/charset/guess.js`
+  (`evCharset`: HTML, e-mail, MHT, CSV; the text loaders and the data
+  viewer through `textEncoding`, with the ANSI code page every loader
+  gets as `__ANSI_CODEPAGE__`); never call jschardet directly.
+  jschardet 4's confidence is not a gate (right answers score below
+  0.05); the guess must decode without error, and the caller's current
+  or ANSI encoding wins where it gives the same text.
 - The CSV viewer (`assets/csv`) shows cells with `textContent` only and
   virtualises tables above 3,000 rows (100k rows take ~13 s to lay out
   in full). Values are never cut off (the user's rule): they wrap within
@@ -241,8 +248,7 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   fictional Meadow Hill weather station; `sample.<ext>` per format,
   feature files named after the feature. No pages copied from real
   sites. The non-Latin script is Japanese (Shift_JIS, EUC-JP), never
-  Cyrillic (the user's choice); a no-charset sample must be long enough
-  for jschardet's 0.90 confidence gate (check it with the bundled copy). `src/tools/check_examples.py` (CI) requires a valid sample for
+  Cyrillic (the user's choice). `src/tools/check_examples.py` (CI) requires a valid sample for
   every `[Extensions]` type; a new format needs one, and a line in
   `examples/README.md`. Code pages, MIME, PDF and derived data come from
   `src/tools/make_examples.py` (CI `--check`): edit it, not its output. It

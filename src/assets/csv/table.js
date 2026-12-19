@@ -10,30 +10,12 @@
   // ---- Encoding ------------------------------------------------------
   // A BOM decides; otherwise text that is valid UTF-8 is UTF-8 (legacy
   // code pages almost never are by accident); otherwise the code page set
-  // in [CSV] Encoding; otherwise the system's ANSI code page, as Excel
-  // reads such a file (jschardet cannot tell Central from Western
-  // European text apart), unless jschardet is sure of a script outside
-  // the Latin ones (Cyrillic, Greek, Hebrew, East Asian); Windows-1252
-  // when nothing else applies.
-  var CHARDET_TO_LABEL = {
-    'windows-1250': 'windows-1250', 'iso-8859-2': 'iso-8859-2', 'windows-1251': 'windows-1251',
-    'windows-1252': 'windows-1252', 'iso-8859-1': 'windows-1252', 'iso-8859-15': 'iso-8859-15',
-    'koi8-r': 'koi8-r', 'iso-8859-5': 'iso-8859-5', 'x-mac-cyrillic': 'x-mac-cyrillic',
-    'ibm866': 'ibm866', 'windows-1253': 'windows-1253', 'iso-8859-7': 'iso-8859-7',
-    'windows-1255': 'windows-1255', 'iso-8859-8': 'iso-8859-8', 'shift_jis': 'shift_jis',
-    'euc-jp': 'euc-jp', 'gb2312': 'gbk', 'gb18030': 'gb18030', 'big5': 'big5', 'euc-kr': 'euc-kr',
-    'utf-16le': 'utf-16le', 'utf-16be': 'utf-16be'
-  };
-
-  function bomEncoding(b) {
-    if (b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) return 'utf-8';
-    if (b[0] === 0xFF && b[1] === 0xFE) return 'utf-16le';
-    if (b[0] === 0xFE && b[1] === 0xFF) return 'utf-16be';
-    return null;
-  }
-
+  // in [CSV] Encoding; otherwise the detected one (evCharset.guess,
+  // charset/guess.js), with the system's ANSI code page kept wherever it
+  // gives the same text, as Excel reads such a file; otherwise the ANSI
+  // code page; Windows-1252 when nothing else applies.
   function detectEncoding(bytes, fallback, ansi) {
-    var bom = bomEncoding(bytes);
+    var bom = global.evCharset.bomEncoding(bytes);
     if (bom) return { encoding: bom, how: 'BOM' };
     try {
       new TextDecoder('utf-8', { fatal: true }).decode(bytes);
@@ -43,18 +25,9 @@
       try { new TextDecoder(fallback); return { encoding: fallback, how: 'setting' }; }
       catch (e) { /* unknown label: detect */ }
     }
-    if (global.jschardet) {
-      // jschardet takes a binary string; 64 KB is plenty for a guess.
-      var sample = bytes.subarray(0, 65536), bin = '';
-      for (var i = 0; i < sample.length; i += 8192)
-        bin += String.fromCharCode.apply(null, sample.subarray(i, i + 8192));
-      var res = null;
-      try { res = global.jschardet.detect(bin); } catch (e) { res = null; }
-      var label = res && res.encoding && CHARDET_TO_LABEL[res.encoding.toLowerCase()];
-      var latin = /^(windows-125[02]|iso-8859-(1|2|15))$/.test(label || '');
-      if (label && !latin && res.confidence >= 0.9) return { encoding: label, how: 'detected' };
-      if (!ansi && label && res.confidence >= 0.5) return { encoding: label, how: 'detected' };
-    }
+    var guessed = global.evCharset && global.evCharset.guess(bytes, ansi);
+    if (guessed)
+      return { encoding: guessed.encoding, how: guessed.encoding === guessed.guessed ? 'detected' : 'system code page' };
     if (ansi) return { encoding: ansi, how: 'system code page' };
     return { encoding: 'windows-1252', how: 'default' };
   }

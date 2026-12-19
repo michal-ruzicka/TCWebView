@@ -717,11 +717,7 @@
 
   function decode(bytes, kind, detectCharset) {
     var label = detectCharset(bytes);
-    var b = bytes;
-    var hasBom = (b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) ||
-      (b[0] === 0xFE && b[1] === 0xFF) || (b[0] === 0xFF && b[1] === 0xFE) ||
-      (b[0] === 0 && b[1] === 0 && b[2] === 0xFE && b[3] === 0xFF);
-    if ((kind === 'xml' || kind === 'xml-source') && !hasBom) label = xmlDeclaredEncoding(bytes) || label;
+    if ((kind === 'xml' || kind === 'xml-source') && !global.evCharset.bomEncoding(bytes)) label = xmlDeclaredEncoding(bytes) || label;
     return new TextDecoder(label).decode(bytes);
   }
 

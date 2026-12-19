@@ -44,12 +44,12 @@ SHA-512 integrity; license texts are next to the files that use them.
 - Integrity: `sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw==`
 - Files: `highlight_js/LICENSE`, `highlight_js/highlight.js`
 
-## jschardet 3.1.4
+## jschardet 4.1.0
 
-- License: LGPL-2.1-or-later
+- License: 0BSD
 - Source: https://github.com/aadsm/jschardet
-- Tarball: https://registry.npmjs.org/jschardet/-/jschardet-3.1.4.tgz
-- Integrity: `sha512-/kmVISmrwVwtyYU40iQUOp3SUPk2dhNCMsZBQX0R1/jZ8maaXJ/oZIzUOiyOqcgtLnETFKYChbJ5iDC/eWmFHg==`
+- Tarball: https://registry.npmjs.org/jschardet/-/jschardet-4.1.0.tgz
+- Integrity: `sha512-ighRZ11mb6l4m+xSKoivuqNj44qkObODXsAnnkkfYcY4JfYRnEgAe/w1c3mbnJtTQmLtfebAUfXGsUGUJImexg==`
 - Files: `charset/LICENSE-jschardet.txt`, `charset/jschardet.js`
 
 ## marked 18.4.2

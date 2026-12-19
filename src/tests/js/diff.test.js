@@ -12,7 +12,7 @@
     div.innerHTML = evSanitize(evPretty.diffHtml(text + '\n', k, chunk, highlight, highlight && 'x.js'));
     return div;
   }
-  function view(text) { return evPretty.format(bytes(text), 'x.diff', detect_charset); }
+  function view(text) { return evPretty.format(bytes(text), 'x.diff', evCharset.textEncoding); }
 
   var PATCH = [
     'From 48d19c7b25b8256eccd1670ffcfa62a1f84906cf Mon Sep 17 00:00:00 2001',

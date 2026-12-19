@@ -2,6 +2,7 @@
 #include "../Globals.h"
 #include "../IWebView.h"
 #include "../WlxDetect.h"
+#include "../WebPolicy.h"
 
 #include <fstream>
 #include <iterator>
@@ -30,7 +31,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 
 	// Read the actual file content as raw bytes (no charset conversion
 	// at this layer — the loader's JS handles the charset via
-	// detect_charset).
+	// evCharset, assets/charset/guess.js).
 	std::vector<uint8_t> fileBytes;
 	{
 		std::ifstream f(ForFileApi(mPath), std::ios::binary);
@@ -88,6 +89,9 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 		{ L"__FILE_CONTENT__",   fileContentB64 },
 		{ L"__MD_NAV_FLAG__",    navEnabled ? L"true" : L"false" },
 		{ L"__TOC_FLAG__",       tocOpen ? L"true" : L"false" },
+		// The system's ANSI code page, which wins over a detected encoding
+		// that reads the same or nearly as well (assets/charset/guess.js).
+		{ L"__ANSI_CODEPAGE__",  to_utf16(AnsiCodePageLabel(GetACP())) },
 	};
 	for (const auto& pair : extraPlaceholders())
 		pairs.push_back(pair);

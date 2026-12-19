@@ -7,6 +7,7 @@
     <script src="http://assets.example/eml/postal-mime.js"></script>
     <script src="http://assets.example/eml/eml.js"></script>
     <script src="http://assets.example/charset/singlebyte.js"></script>
+    <script src="http://assets.example/charset/guess.js"></script>
     <script src="http://assets.example/richcopy.js"></script>
   </head>
   <body>
@@ -79,21 +80,6 @@
       // Mirror of mhtml/loader.html: the detector never sees the raw MIME
       // envelope's transfer-encoding, so EML detection runs here over the
       // pristine payload bytes of the displayed body part.
-      const TAG_NORMALIZE = {
-        'utf-8': 'utf-8', 'utf8': 'utf-8',
-        'windows-1252': 'windows-1252', 'iso-8859-1': 'windows-1252',
-        'iso-8859-15': 'iso-8859-15', 'windows-1250': 'windows-1250',
-        'iso-8859-2': 'iso-8859-2', 'windows-1251': 'windows-1251',
-        'koi8-r': 'koi8-r', 'x-mac-cyrillic': 'windows-1251',
-        'iso-8859-5': 'iso-8859-5', 'windows-1253': 'windows-1253',
-        'windows-1254': 'windows-1254', 'windows-1255': 'windows-1255',
-        'windows-1256': 'windows-1256', 'windows-1257': 'windows-1257',
-        'windows-1258': 'windows-1258', 'windows-874': 'windows-874',
-        'shift_jis': 'shift_jis', 'shift-jis': 'shift_jis',
-        'euc-jp': 'euc-jp', 'gbk': 'gbk', 'gb2312': 'gb2312',
-        'big5': 'big5', 'euc-kr': 'euc-kr'
-      };
-      const normalizeMhtName = n => TAG_NORMALIZE[String(n).toLowerCase()] || null;
 
       // Undo the part's Content-Transfer-Encoding so the payload is the
       // pristine bytes again. Returns a base64 string for 'base64' (atob'd
@@ -203,20 +189,18 @@
       // tag in charge. Returns { bin, isHtml, detected, declaredTag,
       // declaredFits } or null when there is nothing to report.
       const analyzePayload = (bin, declared, isHtml) => {
-        const declaredTag = normalizeMhtName(declared);
-        let res;
-        try { res = window.jschardet.detect(bin); } catch (e) { return null; }
-        if (!res || !res.encoding) return null;
-        if (typeof res.confidence === 'number' && res.confidence < 0.90) return null;
-        const detected = normalizeMhtName(res.encoding);
+        const declaredTag = evCharset.menuTag(declared);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        // The declared charset is preferred where it gives the same text.
+        const res = evCharset.guess(bytes, declared);
+        const detected = res && evCharset.menuTag(res.encoding);
         if (!detected) return null;
 
         let declaredFits = false;
         if (declaredTag) {
           try {
-            const buf = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-            window.__evTextDecode(declaredTag, buf, true);
+            window.__evTextDecode(declaredTag, bytes, true);
             declaredFits = true;
           } catch (e) { declaredFits = false; }
         }

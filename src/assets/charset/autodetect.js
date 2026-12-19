@@ -8,13 +8,13 @@
  *     detection is skipped, but the charset the engine actually
  *     decoded with (document.characterSet) is REPORTED so the Encoding submenu
  *     can show "Auto: <codepage>".
- *   - Otherwise it statistically detects an encoding (jschardet) and:
+ *   - Otherwise it detects the encoding (evCharset.guess, charset/guess.js) and:
  *     - DISAGREES with what the engine chose (document.characterSet): posts a
  *       single CMD_AUTO_ENCODING|<tag> JS->host message, which the host turns
  *       into a provisional host-side re-decode (ApplyAutoDetectedEncoding).
- *     - AGREES with the engine, or yields no recognizable high-confidence code
- *       page (e.g. pure ASCII): posts a single CMD_AUTO_ENCODING_REPORT|<tag> so
- *       the host can surface "Auto: <tag>" in the Encoding submenu without
+ *     - AGREES with the engine (gives the same text), or yields no code page
+ *       the menu can apply (e.g. plain ASCII): posts a single
+ *       CMD_AUTO_ENCODING_REPORT|<tag> so the host can surface "Auto: <tag>" in the Encoding submenu without
  *       re-decoding anything (zero flicker).
  *   Both report paths feed the same display-only host handler; only the
  *   disagreement path ever re-renders.
@@ -30,48 +30,20 @@
 	// via a <script> tag.
 	var ASSET_BASE = window.__evAssetBase || '';
 
-	// jschardet's returned names -> EncodingList tag (lowercase). Anything not
-	// offered by the plugin's Encoding menu is ignored so we never request a
-	// code page the host cannot apply.
-	var TAG_NORMALIZE = {
-		'utf-8': 'utf-8',
-		'utf8': 'utf-8',
-		'windows-1252': 'windows-1252',
-		'iso-8859-1': 'windows-1252',
-		'iso-8859-15': 'iso-8859-15',
-		'windows-1250': 'windows-1250',
-		'iso-8859-2': 'iso-8859-2',
-		'windows-1251': 'windows-1251',
-		'koi8-r': 'koi8-r',
-		'x-mac-cyrillic': 'windows-1251',
-		'iso-8859-5': 'iso-8859-5',
-		'windows-1253': 'windows-1253',
-		'windows-1254': 'windows-1254',
-		'windows-1255': 'windows-1255',
-		'windows-1256': 'windows-1256',
-		'windows-1257': 'windows-1257',
-		'windows-1258': 'windows-1258',
-		'windows-874': 'windows-874',
-		'shift_jis': 'shift_jis',
-		'shift-jis': 'shift_jis',
-		'euc-jp': 'euc-jp',
-		'gbk': 'gbk',
-		'gb2312': 'gb2312',
-		'big5': 'big5',
-		'euc-kr': 'euc-kr'
-	};
-
-	function normalizeName(name) {
-		var n = String(name).toLowerCase();
-		return TAG_NORMALIZE[n] || null;
+	// Loads an asset script, then calls back (not on failure: nothing to do).
+	function loadScript(path, then) {
+		var s = document.createElement('script');
+		s.src = ASSET_BASE + path;
+		s.onload = then;
+		(document.head || document.documentElement).appendChild(s);
 	}
 
-	// The charset the engine actually decoded the page with (document.characterSet
-	// contains the name it used). Null if it is not one we can represent in the
-	// Encoding submenu. Any 'utf'-prefixed value maps to utf-8.
+	// The Encoding menu's tag for the charset the engine actually decoded the
+	// page with (document.characterSet), or null if the menu has none. Any
+	// 'utf'-prefixed value maps to utf-8.
 	function engineTag() {
 		var cs = String(document.characterSet || '').toLowerCase();
-		return normalizeName(cs) || (cs.indexOf('utf') === 0 ? 'utf-8' : null);
+		return window.evCharset.menuTag(cs) || (cs.indexOf('utf') === 0 ? 'utf-8' : null);
 	}
 
 	// True if the first bytes declare an encoding the engine is authoritative
@@ -102,11 +74,9 @@
 	if (!b64 || window.__evAutoDetectDone) return;
 	window.__evAutoDetectDone = true;
 
-	// Decode to a Latin-1 binary string. jschardet.detect expects a string
-	// (it slices/.split()/charCodeAt over it), NOT a Uint8Array.
-	var bin, bytes;
+	var bytes;
 	try {
-		bin = atob(b64);
+		var bin = atob(b64);
 		bytes = new Uint8Array(bin.length);
 		for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 	} catch (e) { return; }
@@ -115,39 +85,37 @@
 	// encoding is authoritative" gate so a WRONG declared charset is corrected;
 	// a genuine declared file is still untouched because the engine agrees below.
 	var force = !!window.__evForceDetect;
-	if (!force && hasEncodingDeclaration(bytes)) {
-		// Declared encoding is authoritative: no statistical
-		// detection. Still surface the charset the engine actually decoded
-		// with (document.characterSet) so the Encoding submenu shows
-		// "Auto: <codepage>" instead of a bare "Auto-detect".
-		var declaredTag = engineTag();
-		if (declaredTag) post('CMD_AUTO_ENCODING_REPORT|' + declaredTag);
-		return;
-	}
 
-	// Lazily load the detector asset; wait for it before deciding.
-	var s = document.createElement('script');
-	s.src = ASSET_BASE + '/charset/jschardet.js';
-	s.onload = function () {
-		if (!window.jschardet) return;
-		var currentTag = engineTag();
-		var res;
-		try { res = window.jschardet.detect(bin); } catch (e) { return; }
-		if (!res || !res.encoding) return;
-		if (typeof res.confidence === 'number' && res.confidence < 0.90) return; // high-confidence gate
-		var tag = normalizeName(res.encoding);
-		// No recognized high-confidence code page (e.g. pure ASCII reports
-		// "ascii", which the menu cannot represent) or it matches what the
-		// engine already used: nothing to re-decode. Surface the charset the
-		// engine actually used so the menu shows "Auto: <codepage>" (zero
-		// flicker, no re-render).
-		if (!tag || tag === currentTag) {
-			if (currentTag) post('CMD_AUTO_ENCODING_REPORT|' + currentTag);
+	loadScript('/charset/guess.js', function () {
+		if (!window.evCharset) return;
+		if (!force && hasEncodingDeclaration(bytes)) {
+			// Declared encoding is authoritative: no statistical detection.
+			// Still surface the charset the engine actually decoded with so
+			// the Encoding submenu shows "Auto: <codepage>" instead of a bare
+			// "Auto-detect".
+			var declaredTag = engineTag();
+			if (declaredTag) post('CMD_AUTO_ENCODING_REPORT|' + declaredTag);
 			return;
 		}
-		// Disagreement: post one provisional correction request to the host.
-		post('CMD_AUTO_ENCODING|' + tag);
-	};
+		// The detector is large: loaded only when there is something to decide.
+		loadScript('/charset/jschardet.js', function () {
+			var currentTag = engineTag();
+			// The engine's charset is preferred where it gives the same text.
+			var res = window.evCharset.guess(bytes, document.characterSet);
+			var tag = res && window.evCharset.menuTag(res.encoding);
+			// Nothing to detect (plain ASCII), a charset the menu cannot apply,
+			// or the one the engine already used: nothing to re-decode. Surface
+			// the engine's charset so the menu shows "Auto: <codepage>" (zero
+			// flicker, no re-render).
+			if (!tag || tag === currentTag) {
+				if (currentTag) post('CMD_AUTO_ENCODING_REPORT|' + currentTag);
+				return;
+			}
+			// Disagreement: post one provisional correction request to the host.
+			post('CMD_AUTO_ENCODING|' + tag);
+		});
+	});
+
 	// Route a message to whichever JS<->host bridge this platform exposes.
 	function post(msg) {
 		try {
@@ -155,5 +123,4 @@
 				window.chrome.webview.postMessage(msg);
 		} catch (e) {}
 	}
-	(document.head || document.documentElement).appendChild(s);
 })();

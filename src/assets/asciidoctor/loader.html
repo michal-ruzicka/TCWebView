@@ -9,7 +9,9 @@
     <script src="http://assets.example/sanitize.js"></script>
     <script src="http://assets.example/history.js"></script>
     <script src="http://assets.example/asciidoctor/asciidoctor.js"></script>
-    <script src="http://assets.example/detect-charset.js"></script>
+    <script src="http://assets.example/charset/jschardet.js"></script>
+    <script src="http://assets.example/charset/guess.js"></script>
+    <script>evCharset.systemCodePage = "__ANSI_CODEPAGE__";</script>
     <script src="http://assets.example/highlight_js/highlight.js"></script>
     <script src="http://assets.example/toc.js"></script>
     <script src="http://assets.example/richcopy.js"></script>
@@ -25,7 +27,7 @@
       const getContent = Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)));
 
       getContent.then(async content => {
-        const text = new TextDecoder(detect_charset(content)).decode(content);
+        const text = new TextDecoder(evCharset.textEncoding(content)).decode(content);
         // Asciidoctor.js 4 converts asynchronously; a body, never a standalone page.
         const html = await Asciidoctor.convert(text, {'safe': 'unsafe', 'attributes': {'allow-uri-read': ''}});
         document.getElementById('target').innerHTML = evSanitize(html);

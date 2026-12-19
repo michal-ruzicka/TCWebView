@@ -43,11 +43,11 @@
       "integrity": "sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw=="
     },
     "jschardet": {
-      "version": "3.1.4",
-      "license": "LGPL-2.1-or-later",
+      "version": "4.1.0",
+      "license": "0BSD",
       "source": "https://github.com/aadsm/jschardet",
-      "tarball": "https://registry.npmjs.org/jschardet/-/jschardet-3.1.4.tgz",
-      "integrity": "sha512-/kmVISmrwVwtyYU40iQUOp3SUPk2dhNCMsZBQX0R1/jZ8maaXJ/oZIzUOiyOqcgtLnETFKYChbJ5iDC/eWmFHg=="
+      "tarball": "https://registry.npmjs.org/jschardet/-/jschardet-4.1.0.tgz",
+      "integrity": "sha512-ighRZ11mb6l4m+xSKoivuqNj44qkObODXsAnnkkfYcY4JfYRnEgAe/w1c3mbnJtTQmLtfebAUfXGsUGUJImexg=="
     },
     "marked": {
       "version": "18.4.2",
@@ -167,13 +167,13 @@
       "dest": "charset/jschardet.js",
       "package": "jschardet",
       "path": "dist/jschardet.js",
-      "sha256": "6c936f9660c766fd18292f9cd60824abd4ac4c2c79b9bec12b9d790e0a71d4af"
+      "sha256": "3cbc7ba9b21a91c96869f5e31bf4037ea00fde2d0f56e90cc8bbdea277778561"
     },
     {
       "dest": "charset/LICENSE-jschardet.txt",
       "package": "jschardet",
       "path": "LICENSE",
-      "sha256": "9b872a8a070b8ad329c4bd380fb1bf0000f564c75023ec8e1e6803f15364b9e9"
+      "sha256": "f9f1bd85d271eb98a79a06bee01576140bbe0695739013856c580dc905e88dcd"
     },
     {
       "dest": "highlight_js/highlight.js",
@@ -286,7 +286,7 @@
   ],
   "notice": {
     "dest": "THIRD-PARTY.md",
-    "sha256": "932953f5e00e5b80aa583eab162af5d37947a8a0f7177992b0d70aa7a2ac0d15"
+    "sha256": "d93086501661050d06667c526659481bda3b4046f1a0ea54186467469cdc80ba"
   },
   "committed": [
     {

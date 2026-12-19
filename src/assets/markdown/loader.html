@@ -22,7 +22,9 @@
     <script src="http://assets.example/dompurify/purify.js"></script>
     <script src="http://assets.example/sanitize.js"></script>
     <script src="http://assets.example/history.js"></script>
-    <script src="http://assets.example/detect-charset.js"></script>
+    <script src="http://assets.example/charset/jschardet.js"></script>
+    <script src="http://assets.example/charset/guess.js"></script>
+    <script>evCharset.systemCodePage = "__ANSI_CODEPAGE__";</script>
     <script src="http://assets.example/markdown/marked.umd.js"></script>
     <script src="http://assets.example/markdown/marked-footnote.js"></script>
     <script src="http://assets.example/markdown/markdownExtension.js"></script>
@@ -46,7 +48,7 @@
 
       getBytes.then(async t =>
         {
-          const decoder = new TextDecoder(detect_charset(new Uint8Array(t)));
+          const decoder = new TextDecoder(evCharset.textEncoding(new Uint8Array(t)));
 
           marked.use({
             extensions: [markdownAlertExtension, markdownMathExtension],

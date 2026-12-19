@@ -52,7 +52,7 @@ fetched from the network: web links open in your browser.
 
 | Format | Rendered with |
 |--------|---------------|
-| Markdown (`.md`, `.markdown`) | [marked.js](https://github.com/markedjs/marked), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org), [Mermaid](https://mermaid.js.org), [detect-charset](https://github.com/treyhunner/detect-charset) |
+| Markdown (`.md`, `.markdown`) | [marked.js](https://github.com/markedjs/marked), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org), [Mermaid](https://mermaid.js.org) |
 | AsciiDoc | [Asciidoctor.js](https://docs.asciidoctor.org/asciidoctor.js/latest/) |
 | reStructuredText (`.rst`) | [rst-compiler](https://github.com/Trinovantes/rst-compiler), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org) |
 | HTML / XHTML (`.html`, `.htm`, `.xhtml`) | rendered natively by the web engine |
@@ -159,7 +159,7 @@ another file in the panel shows it in the same Lister window.
 
 ### Encoding
 
-Codepage of legacy HTML is autodetected with [jschardet](https://github.com/aadsm/jschardet). It is always possible to right-click inside an HTML or MHT view and choose another code page from the **Encoding** submenu. Set `[HTML] ForceDetectEncoding=1` to also correct HTML files that *declare* a wrong charset (overrides Chromium detection functionality).
+The code page of legacy text is autodetected with [jschardet](https://github.com/aadsm/jschardet): HTML and e-mails without a usable charset, MHT files, CSV tables, Markdown, AsciiDoc, reStructuredText and the data formats. A file with a BOM, or one that is valid UTF-8, is read as such; otherwise the system's ANSI code page wins where it reads the same or is nearly as likely as the guess. It is always possible to right-click inside an HTML or MHT view and choose another code page from the **Encoding** submenu. Set `[HTML] ForceDetectEncoding=1` to also correct HTML files that *declare* a wrong charset (overrides Chromium detection functionality).
 
 ### Links to Other Files
 

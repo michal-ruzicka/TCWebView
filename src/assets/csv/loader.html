@@ -3,6 +3,7 @@
     <meta charset="utf-8"/>
     <link rel="stylesheet" href="http://assets.example/csv/__CSS_NAME__">
     <script src="http://assets.example/charset/jschardet.js"></script>
+    <script src="http://assets.example/charset/guess.js"></script>
     <script src="http://assets.example/csv/papaparse.js"></script>
     <script src="http://assets.example/csv/table.js"></script>
     <script src="http://assets.example/richcopy.js"></script>
@@ -35,7 +36,7 @@
         const fileName = decodeURIComponent("__FILE_URL__");
         // [CSV] settings from TCWebView.ini (empty = detect).
         const settings = { encoding: "__CSV_ENCODING__", delimiter: "__CSV_DELIMITER__", header: "__CSV_HEADER__",
-                           ansi: "__CSV_ANSI__" };
+                           ansi: "__ANSI_CODEPAGE__" };
         const bytes = Uint8Array.from(atob(fileContent), c => c.charCodeAt(0));
 
         const ENCODINGS = ['utf-8', 'utf-16le', 'utf-16be', 'windows-1250', 'iso-8859-2', 'windows-1252',

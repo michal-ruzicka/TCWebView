@@ -2,7 +2,7 @@
 // never changes what a file says.
 (function () {
   'use strict';
-  function view(text, name) { return evPretty.format(bytes(text), name, detect_charset); }
+  function view(text, name) { return evPretty.format(bytes(text), name, evCharset.textEncoding); }
   function shown(v) { return v.chunks.map(function (c) { return c.text; }).join(''); }
 
   test('JSON is re-indented token by token: numbers, order and duplicate keys stay', function () {
@@ -47,7 +47,7 @@
   test('An XML declaration names the encoding of a file without a BOM', function () {
     var b = new Uint8Array([].concat(Array.from(bytes('<?xml version="1.0" encoding="windows-1250"?><r>')),
                                      [0x9E, 0x6C, 0x75, 0x9D], Array.from(bytes('</r>'))));
-    eq(shown(evPretty.format(b, 'x.xml', detect_charset)), '<?xml version="1.0" encoding="windows-1250"?>\n<r>\u017elu\u0165</r>\n');
+    eq(shown(evPretty.format(b, 'x.xml', evCharset.textEncoding)), '<?xml version="1.0" encoding="windows-1250"?>\n<r>\u017elu\u0165</r>\n');
   });
 
   test('The extension decides the kind; without one the text does', function () {

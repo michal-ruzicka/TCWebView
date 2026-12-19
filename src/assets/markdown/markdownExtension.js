@@ -282,7 +282,7 @@ function _mdEvFetch(url) {
 function _mdNavigate(href) {
   const url = new URL(href, document.baseURI);
   return _mdEvFetch(url.href).then(async t => {
-    const decoder = new TextDecoder(detect_charset(t));
+    const decoder = new TextDecoder(evCharset.textEncoding(t));
     const source = decoder.decode(t);
     const html = marked.parse(source.replace(/^---\r?\n[\s\S]*?\n---\r?\n?/, ''));
     document.getElementById('content').innerHTML = evSanitize(html);

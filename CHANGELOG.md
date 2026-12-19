@@ -297,6 +297,22 @@ detect string, so the file types listed are the current ones.
   beyond 3,000 rows only the rows in view are laid out.
 
 ### Fixed
+- **Legacy code pages are detected far more reliably** (jschardet 4).
+  HTML, e-mails and MHT files without a usable charset, and CSV files,
+  are now recognised in Central European, Cyrillic, Greek, Turkish,
+  Hebrew, Arabic, Baltic, Thai and East Asian code pages, including
+  short texts. The old detector refused many of them and read Czech,
+  Polish, Turkish and Baltic text as Western European (Windows-1252)
+  even when it claimed to be sure.
+  A CSV file is read in the detected code page; the system's ANSI code
+  page is kept only where it gives the same text.
+
+- **Markdown, AsciiDoc and reStructuredText files and the data formats
+  in a legacy code page are readable.** Any byte above ASCII made them
+  read as UTF-8, so a Windows-1250 or Shift_JIS document showed
+  replacement characters. They are now read like the other formats: BOM, valid
+  UTF-8, otherwise the detected code page, with the system's own where
+  it is a close second.
 
 - **INI keys are coloured whole.** The data viewer coloured INI files
   with highlight.js's TOML grammar, so a key such as
@@ -403,8 +419,8 @@ detect string, so the file types listed are the current ones.
 - Updated libraries linked into the plugin: WebView2 SDK 1.0.4402.50,
   WIL 1.0.260126.7, mINI 0.9.20.
 - Updated JavaScript libraries: postal-mime 4.2.1, Mermaid 13.0.0,
-  KaTeX 0.19.1, highlight.js 11.13.0, MathJax 4.1.3,
-  PapaParse 5.7.2, marked 18.4.2.
+  highlight.js 11.13.0, MathJax 4.1.3, PapaParse 5.7.2, marked
+  18.4.2, jschardet 4.1.0, Asciidoctor.js 4.4.0.
 - **The plugin is TCWebView** (`TCWebView.wlx` / `.wlx64`,
   `TCWebView.ini`, version 1.0.0), developed independently of
   EdgeViewer; see *Upgrading from EdgeViewer* above.

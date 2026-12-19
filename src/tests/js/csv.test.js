@@ -2,10 +2,16 @@
 (function () {
   'use strict';
 
-  test('Encoding: BOM, then valid UTF-8, then the setting, then the ANSI code page', function () {
+  test('Encoding: BOM, then valid UTF-8, then the setting, then detection, then the ANSI code page', function () {
     eq(evCsv.detectEncoding(new Uint8Array([0xEF, 0xBB, 0xBF, 0x61]), '', 'windows-1250').how, 'BOM');
     eq(evCsv.detectEncoding(bytes('žluť'), '', 'windows-1250').encoding, 'utf-8');
     eq(evCsv.detectEncoding(new Uint8Array([0x9E, 0x6C]), 'windows-1251', 'windows-1250').encoding, 'windows-1251');
+    // Russian in Windows-1251 on a Central European system: detected.
+    var ru = 'c4e0f2e03bd2e5ecefe5f0e0f2f3f0e03bc2e5f2e5f00a323032362d31322d31343b362c353bf1e5e2e5f0edfbe92c20f1e8ebfcedfbe90a323032362d31322d31353b342c303bf1e5e2e5f0ee2de7e0efe0e4edfbe90a323032362d31322d31363b372c353bfee6edfbe92c20f1ebe0e1fbe90a', b = new Uint8Array(ru.length / 2);
+    for (var i = 0; i < b.length; i++) b[i] = parseInt(ru.substr(i * 2, 2), 16);
+    eq(evCsv.detectEncoding(b, '', 'windows-1250'), { encoding: 'windows-1251', how: 'detected' });
+    // Too little to tell apart from the ANSI code page, which gives the
+    // same text: the ANSI code page.
     eq(evCsv.detectEncoding(new Uint8Array([0x9E, 0x6C]), '', 'windows-1250').encoding, 'windows-1250');
   });
 

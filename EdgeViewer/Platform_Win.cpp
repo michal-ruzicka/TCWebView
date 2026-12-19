@@ -124,18 +124,62 @@ bool IsNetworkPath(const fs::path& path)
 	return s.starts_with(L"\\\\");
 }
 //------------------------------------------------------------------------
+namespace
+{
+// 128 random bits as 32 hex digits (a version 4 GUID comes from the
+// system's cryptographic random number generator).
+std::wstring RandomName()
+{
+    GUID g{};
+    if (FAILED(CoCreateGuid(&g)))
+        return L"";
+    return std::format(L"{:08x}{:04x}{:04x}{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+        g.Data1, g.Data2, g.Data3, g.Data4[0], g.Data4[1], g.Data4[2], g.Data4[3],
+        g.Data4[4], g.Data4[5], g.Data4[6], g.Data4[7]);
+}
+
+// A folder that did not exist before: CreateDirectoryW fails on an
+// existing one, so nothing planted under a guessed name is ever used.
+bool CreateFreshFolder(const fs::path& folder)
+{
+    return CreateDirectoryW(ForFileApi(folder).c_str(), nullptr) != FALSE;
+}
+} // namespace
+//------------------------------------------------------------------------
+fs::path NewTempFolder()
+{
+    static fs::path session;
+    // RemoveTempFiles deletes it; a later file gets a new one.
+    std::error_code ec;
+    if (!session.empty() && !fs::is_directory(session, ec))
+        session.clear();
+    if (session.empty())
+    {
+        wchar_t tempPath[MAX_PATH + 1];
+        const DWORD n = GetTempPathW(MAX_PATH + 1, tempPath);
+        const auto name = RandomName();
+        if (n == 0 || n > MAX_PATH || name.empty())
+            return {};
+        const fs::path candidate = fs::path(tempPath) / (L"EdgeViewer-" + name);
+        if (!CreateFreshFolder(candidate))
+            return {};
+        session = candidate;
+        gs_tempFiles.push_back(session.wstring());
+    }
+    const auto name = RandomName();
+    if (name.empty())
+        return {};
+    const fs::path folder = session / name;
+    return CreateFreshFolder(folder) ? folder : fs::path();
+}
+//------------------------------------------------------------------------
 std::wstring GenTempFile(const fs::path& path, const std::wstring& ext)
 {
-    // GetTempPathW returns at most MAX_PATH + 1 characters; GetTempFileNameW
-    // writes at most MAX_PATH. Only the source can be long.
-    wchar_t tempPath[MAX_PATH + 1], tempFile[MAX_PATH];
-    if (!GetTempPathW(MAX_PATH + 1, tempPath) || !GetTempFileNameW(tempPath, L"UNC", 0, tempFile))
+    const auto folder = NewTempFolder();
+    if (folder.empty())
         return L"";
-    std::wstring target = std::wstring(tempFile) + ext;
-    gs_tempFiles.push_back(tempFile);
-    gs_tempFiles.push_back(target);
-
-    return CopyFileW(ForFileApi(path).c_str(), target.c_str(), FALSE) ? target : L"";
+    const auto target = (folder / (path.stem().wstring() + ext)).wstring();
+    return CopyFileW(ForFileApi(path).c_str(), ForFileApi(target).c_str(), FALSE) ? target : L"";
 }
 //------------------------------------------------------------------------
 // Resolve symlinks/junctions, then normalize the result for rendering.

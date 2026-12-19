@@ -71,6 +71,26 @@ TEST_CASE("GenTempFile + RemoveTempFiles lifecycle", "[t3]") {
     REQUIRE_FALSE(fs::exists(temp));  // temp file was removed
 }
 
+TEST_CASE("NewTempFolder gives each temporary file a fresh random folder", "[t3]") {
+    const auto a = NewTempFolder();
+    const auto b = NewTempFolder();
+    REQUIRE_FALSE(a.empty());
+    REQUIRE_FALSE(b.empty());
+    REQUIRE(a != b);
+    REQUIRE(fs::is_empty(a));
+    REQUIRE(a.parent_path() == b.parent_path());
+    REQUIRE(a.parent_path().filename().wstring().starts_with(L"EdgeViewer-"));
+    REQUIRE(a.filename().wstring().size() == 32);
+    REQUIRE(fs::equivalent(a.parent_path().parent_path(), fs::temp_directory_path()));
+
+    RemoveTempFiles();
+    REQUIRE_FALSE(fs::exists(a.parent_path()));
+    // After the session's folder is gone, a new one is made.
+    const auto c = NewTempFolder();
+    REQUIRE(fs::is_directory(c));
+    RemoveTempFiles();
+}
+
 TEST_CASE("IsNetworkPath classifies UNC vs local paths", "[t3]") {
     SECTION("plain UNC share path is a network path") {
         REQUIRE(IsNetworkPath(LR"(\\server\share\folder\file.md)"));

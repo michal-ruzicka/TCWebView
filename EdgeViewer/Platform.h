@@ -40,6 +40,14 @@ bool NeedsHostSideServing(const fs::path& path);
 // `limit` characters; \\?\ and \\.\ paths and relative ones unchanged.
 std::wstring ExtendedLengthForm(const std::wstring& absolute, size_t limit);
 std::wstring GenTempFile(const fs::path& path, const std::wstring& ext);
+#ifdef _WIN32
+// A new, empty folder with a random name inside this process's own folder
+// below %TEMP% (EdgeViewer-<random>), which RemoveTempFiles deletes with
+// everything in it. One per temporary file: a folder given to the web
+// engine (a virtual host mapping) then holds that file only, never other
+// documents or other programs' files. Empty path on failure.
+fs::path NewTempFolder();
+#endif
 void RemoveTempFiles();
 std::wstring PickFolder(const void* parentWindow, const std::wstring& defaultFolder = L"");	// empty string = user cancelled
 //------------------------------------------------------------------------

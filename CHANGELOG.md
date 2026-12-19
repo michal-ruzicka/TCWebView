@@ -98,6 +98,13 @@ detect string, so the file types listed are the current ones.
   guides stay off for diffs. Like the other data types, an existing
   `TCWebView.ini` with its own `Data` list needs `DIFF,PATCH` added.
 
+- **An internet shortcut shows its address in offline mode** instead of
+  a blank page: the address (as a link to copy or send to VirusTotal from
+  the context menu), its host, path and decoded query parameters, the
+  shortcut's modification time, icon and hotkey, and the file as
+  written. A target the viewer does not open (another scheme, a network
+  path) gets the same page.
+
 - **ICO, SVG and WebP files open in TCWebView**, other images stay in Total
   Commander's own viewer. Total Commander showed every image it claims
   (PNG, JPG, ICO, ...) in its own viewer and never asked the plugin, so

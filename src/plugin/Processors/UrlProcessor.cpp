@@ -2,7 +2,10 @@
 #include "../Globals.h"
 #include "ProcessorRegistry.h"
 #include "../WebPolicy.h"
+#include "../ShortcutCard.h"
+#include <iterator>
 #include <regex>
+#include <sstream>
 #include <filesystem>
 //------------------------------------------------------------------------
 namespace { UrlProcessor url; }
@@ -17,37 +20,30 @@ bool UrlProcessor::InitPath(const std::filesystem::path& path)
 	return isType(path.extension(), "URL");
 }
 //------------------------------------------------------------------------
-// Shown instead of a shortcut target that is not followed; the target is
-// displayed as text only.
-std::wstring UrlProcessor::refusedPage(const std::string& url)
+// The card shown instead of a target that is not loaded (ShortcutCard.h).
+std::wstring UrlProcessor::cardPage(const std::string& fileText, const std::string& url, bool offline) const
 {
-	std::wstring text;
-	for (wchar_t c : to_utf16(url))
-	{
-		switch (c)
-		{
-		case L'&': text += L"&amp;"; break;
-		case L'<': text += L"&lt;"; break;
-		case L'>': text += L"&gt;"; break;
-		case L'"': text += L"&quot;"; break;
-		default: text += c;
-		}
-	}
-	return L"<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head>"
-	       L"<body style=\"font-family:sans-serif\"><p>This internet shortcut points to</p>"
-	       L"<pre style=\"white-space:pre-wrap\">" + text + L"</pre>"
-	       L"<p>Only web pages (http, https) and local files are opened in the viewer.</p></body></html>";
+	return to_utf16(ShortcutCardHtml(to_utf8(mPath.stem().wstring()), fileText, url,
+		offline ? ShortcutCardReason::Offline : ShortcutCardReason::Refused, gs_IsDarkMode));
 }
 //------------------------------------------------------------------------
 void UrlProcessor::OpenIn(IWebView& webView) const
 { 
 	if (!std::filesystem::exists(ForFileApi(mPath)) || !std::filesystem::is_regular_file(ForFileApi(mPath)))
 		return;
-	std::ifstream file(ForFileApi(mPath));
+	std::ifstream file(ForFileApi(mPath), std::ios::binary);
 	if (!file.good())
 		return;
-	
-	for(std::string line; std::getline(file, line); )
+	// A shortcut is a few lines; anything past 64 KiB is not shown.
+	std::string text;
+	text.resize(64 * 1024);
+	file.read(text.data(), static_cast<std::streamsize>(text.size()));
+	text.resize(static_cast<size_t>(file.gcount()));
+	if (text.starts_with("\xEF\xBB\xBF"))
+		text.erase(0, 3);
+
+	std::istringstream lines(text);
+	for(std::string line; std::getline(lines, line); )
 		if (line.starts_with("URL="))
 		{
 			auto url = line.substr(4);
@@ -66,11 +62,18 @@ void UrlProcessor::OpenIn(IWebView& webView) const
 				gsProcRegistry().LoadAndOpen(std::filesystem::path(to_utf16(localPath)), webView);
 				break;
 			case ShortcutTarget::Web:
+				// Offline mode would cancel the navigation and leave a
+				// blank view: say so, and show the address instead.
+				if (to_int(GlobalSettings()["WebView"]["OfflineMode"]))
+				{
+					webView.NavigateToString(cardPage(text, url, true));
+					break;
+				}
 				mapDomains(webView, documentRoot(mPath.parent_path()));
 				webView.Navigate(to_utf16(url).c_str());
 				break;
 			case ShortcutTarget::Refused:
-				webView.NavigateToString(refusedPage(url));
+				webView.NavigateToString(cardPage(text, url, false));
 				break;
 			}
 

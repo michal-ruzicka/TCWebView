@@ -9,8 +9,9 @@
 // 
 // Find the URL target, then:
 // - open it as a local file if it is a file: URL naming a local path
-// - navigate to it if it is an http/https URL
-// - otherwise show the target as text (see ClassifyShortcutUrl)
+// - navigate to it if it is an http/https URL, unless OfflineMode is on
+// - otherwise show a card with the target and the shortcut's details
+//   (ShortcutCard.h, ClassifyShortcutUrl)
 //------------------------------------------------------------------------
 class UrlProcessor : public ProcessorInterface
 {
@@ -19,7 +20,7 @@ public:
 	virtual void OpenIn(IWebView& webView) const;
 
 private:
-	static std::wstring refusedPage(const std::string& url);
+	std::wstring cardPage(const std::string& fileText, const std::string& url, bool offline) const;
 	std::filesystem::path mPath;
 };
 //------------------------------------------------------------------------

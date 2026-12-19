@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "WebPolicy.h"
+#include "ShortcutCard.h"
 
 #include <filesystem>
 #include <fstream>
@@ -269,6 +270,51 @@ TEST_CASE("evh:// content types: XML is a tree unless ForcedHtmlExt lists it", "
     REQUIRE_FALSE(MatchesExtensionMask(L".xml", "x(ml"));
     REQUIRE_FALSE(MatchesExtensionMask(L".xml", ""));
     REQUIRE_FALSE(MatchesExtensionMask(L".xmlx", "xml"));
+}
+
+TEST_CASE("Shortcut card: offline web address, parts and details", "[t6][url]")
+{
+    const std::string file =
+        "[InternetShortcut]\r\n"
+        "URL=https://example.com/a%20b/?q=caf%C3%A9&x=1+2#top\r\n"
+        "Modified=20F06BA06D07BD014D\r\n"
+        "IconFile=C:\\icons\\site.ico\r\n"
+        "IconIndex=0\r\n"
+        "HotKey=1603\r\n";
+    const auto html = ShortcutCardHtml("Example", file, "https://example.com/a%20b/?q=caf%C3%A9&x=1+2#top",
+                                       ShortcutCardReason::Offline, false);
+    REQUIRE(html.find("Offline mode is on") != std::string::npos);
+    REQUIRE(html.find("<a class=\"url\" href=\"https://example.com/a%20b/?q=caf%C3%A9&amp;x=1+2#top\">") != std::string::npos);
+    REQUIRE(html.find("<code>example.com</code>") != std::string::npos);
+    REQUIRE(html.find("<code>/a b/</code>") != std::string::npos);
+    REQUIRE(html.find("<th>q</th><td><code>caf\xC3\xA9</code>") != std::string::npos);
+    REQUIRE(html.find("<th>x</th><td><code>1 2</code>") != std::string::npos);
+    REQUIRE(html.find("<code>top</code>") != std::string::npos);
+    REQUIRE(html.find("Icon index") == std::string::npos);      // 0: the default
+    REQUIRE(html.find("Ctrl+Alt+C") != std::string::npos);      // 1603 = 0x0643
+    REQUIRE(html.find("<script") == std::string::npos);
+}
+
+TEST_CASE("Shortcut card: a refused target is text, never a link", "[t6][url]")
+{
+    const std::string url = "javascript:alert(\"<x>\")";
+    const auto html = ShortcutCardHtml("<evil>", "[InternetShortcut]\nURL=" + url + "\n", url,
+                                       ShortcutCardReason::Refused, true);
+    REQUIRE(html.find("Not opened") != std::string::npos);
+    REQUIRE(html.find("href=") == std::string::npos);
+    REQUIRE(html.find("<x>") == std::string::npos);
+    REQUIRE(html.find("<evil>") == std::string::npos);
+    REQUIRE(html.find("javascript:alert(&quot;&lt;x&gt;&quot;)") != std::string::npos);
+    REQUIRE(html.find("<script") == std::string::npos);
+}
+
+TEST_CASE("Shortcut Modified time is a FILETIME in hex", "[t6][url]")
+{
+    // 0x01D4E4F1A0000000 FILETIME, least significant byte first.
+    REQUIRE(ShortcutModifiedTime("000000A0F1E4D401") == "2019-03-27 23:05 UTC");
+    REQUIRE(ShortcutModifiedTime("0000000000000000") == "");
+    REQUIRE(ShortcutModifiedTime("12") == "");
+    REQUIRE(ShortcutModifiedTime("ZZ00000000000000") == "");
 }
 
 TEST_CASE("CleanupOnExit is on unless set to 0", "[t6][cleanup]")

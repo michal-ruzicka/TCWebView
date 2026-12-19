@@ -82,6 +82,7 @@ add_library(webviewcore OBJECT
     plugin/Globals.cpp
     plugin/Navigator.cpp
     plugin/Platform.cpp
+    plugin/ShortcutCard.cpp
     plugin/WebPolicy.cpp
     plugin/WlxDetect.cpp
     plugin/ZoomHotkey.cpp

@@ -63,7 +63,7 @@ network.
 | EML email files | [postal-mime](https://github.com/postalsys/postal-mime) |
 | Images | built-in `<img>` rendering with the [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) (zoom, pan, fullscreen) |
 | Directories | thumbnail listing with the shell's thumbnails (`[Directory] GenDirThumbs`; static icons with `0`); off unless `[Extensions] Dirs=1` |
-| `.url` internet shortcuts | navigates to the target page |
+| `.url` internet shortcuts | navigates to the target page; in offline mode, and for a target the viewer does not open, a page with the address (host, path, decoded query parameters) and the shortcut's details |
 | Everything else (incl. PDF) | loaded directly by the web engine (Chromium's built-in PDF viewer handles PDF) |
 
 Markdown, AsciiDoc, reStructuredText, MHT and HTML e-mail bodies are rendered to HTML and passed through [DOMPurify](https://github.com/cure53/DOMPurify) before they are shown, so a viewed file cannot run script in the viewer. Pages viewed as HTML files run their own scripts as before.

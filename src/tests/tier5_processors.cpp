@@ -387,6 +387,62 @@ TEST_CASE("OtherProcessor::OpenIn issues Navigate to local.example", "[t5][smoke
 	REQUIRE(webView.navigateUris[0].find(L"doc.pdf") != std::wstring::npos);
 }
 
+TEST_CASE("UrlProcessor shows a card for a web shortcut in offline mode", "[t5][smoke]")
+{
+	TempDir td;
+	auto urlFile = td.path() / "site.url";
+	{
+		std::ofstream os(urlFile);
+		os << "[InternetShortcut]\r\nURL=https://example.com/page?id=7\r\n";
+	}
+
+	auto& offline = GlobalSettings()["WebView"]["OfflineMode"];
+	const auto saved = offline;
+	UrlProcessor p;
+	REQUIRE(p.InitPath(urlFile));
+
+	SECTION("offline: no navigation, the address on a page")
+	{
+		offline = "1";
+		MockWebView webView;
+		p.OpenIn(webView);
+		offline = saved;
+		REQUIRE(webView.navigateUris.empty());
+		REQUIRE(webView.navigateToStringHtml.size() == 1);
+		REQUIRE(webView.navigateToStringHtml[0].find(L"Offline mode is on") != std::wstring::npos);
+		REQUIRE(webView.navigateToStringHtml[0].find(L"https://example.com/page?id=7") != std::wstring::npos);
+	}
+	SECTION("online: the page itself")
+	{
+		offline = "0";
+		MockWebView webView;
+		p.OpenIn(webView);
+		offline = saved;
+		REQUIRE(webView.navigateUris.size() == 1);
+		REQUIRE(webView.navigateUris[0] == L"https://example.com/page?id=7");
+	}
+}
+
+TEST_CASE("UrlProcessor shows a refused target as text", "[t5][smoke]")
+{
+	TempDir td;
+	auto urlFile = td.path() / "run.url";
+	{
+		std::ofstream os(urlFile);
+		os << "[InternetShortcut]\nURL=javascript:alert(1)\n";
+	}
+
+	UrlProcessor p;
+	REQUIRE(p.InitPath(urlFile));
+	MockWebView webView;
+	p.OpenIn(webView);
+
+	REQUIRE(webView.navigateUris.empty());
+	REQUIRE(webView.navigateToStringHtml.size() == 1);
+	REQUIRE(webView.navigateToStringHtml[0].find(L"Not opened") != std::wstring::npos);
+	REQUIRE(webView.navigateToStringHtml[0].find(L"href=") == std::wstring::npos);
+}
+
 TEST_CASE("UrlProcessor rejects unknown URL lines", "[t5][smoke]")
 {
 	TempDir td;

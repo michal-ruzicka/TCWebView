@@ -102,7 +102,7 @@ void HtmlProcessor::OpenIn(IWebView& webView) const
 	// (it cannot map UNC folders); route them through the host-side evh://
 	// scheme whose handler reads the share in the plugin process, exactly
 	// like a forced .xml/.xhtml file. Relative subresources then resolve
-	// against the real share directory (issue #77).
+	// against the real share directory (EdgeViewer issue #77).
 	const bool network = NeedsHostSideServing(mPath);
 	const std::wstring scheme = (forced || network) ? L"evh://local.example/" : L"http://local.example/";
 

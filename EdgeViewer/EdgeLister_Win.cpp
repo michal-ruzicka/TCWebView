@@ -53,7 +53,7 @@ LRESULT CALLBACK pluginWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
 			break;
 
 		case WM_COPYDATA:
-			// Decision 7 (Spike 2 result): TC's WLX callbacks
+			// TC's WLX callbacks
 			// (ListLoadNextW/ListSearchTextW/ListPrintW) all fire on
 			// the same thread that owns the lister HWND. We removed
 			// the Navigator::Open/Print/Search dispatch from this

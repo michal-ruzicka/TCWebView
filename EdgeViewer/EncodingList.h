@@ -5,7 +5,7 @@
 
 //------------------------------------------------------------------------
 // EncodingList - single source of truth for the manual-encoding context
-// menu (issue #66).
+// menu (EdgeViewer issue #66).
 //
 // Each entry pairs a display label with a TextDecoder tag. An empty tag
 // marks the "Auto-detect" entry, which resets to engine sniffing

@@ -74,7 +74,7 @@ private:
 	wil::com_ptr<ICoreWebView2Controller> mController;
 	wil::com_ptr<ICoreWebView2> mWebView;
 
-	// Host-side charset override state (html-charset-override change):
+	// Host-side charset override state:
 	// pristine source bytes cached by SetRawFileBytes (set by the HTML
 	// processor before render) and the base URI used by the last embedded
 	// render, reused to rebuild relative-ref resolution on re-decode.
@@ -82,7 +82,7 @@ private:
 	std::string m_baseUri;
 	std::wstring m_lastNavigateUri;    // last real Navigate() target (HTML file)
 	std::filesystem::path m_currentFileDir; // opened file (EML save folder default)
-	bool m_encodingOverrideSupported = false; // true for HTML and MHT (issue #66)
+	bool m_encodingOverrideSupported = false; // true for HTML and MHT (EdgeViewer issue #66)
 	bool m_encodingOverrideHtml = false;
 	std::wstring m_activeEncodingTag;  // "" = auto-detect (default)
 	bool m_userPicked = false;         // a manual menu pick was made

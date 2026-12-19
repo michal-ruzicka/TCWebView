@@ -93,7 +93,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	// Rewrite the loader's local.example references to the host-side evh:// scheme,
 	// whose WebResourceRequested handler reads every file in the plugin process, so
 	// relative images/CSS and in-viewer cross-file navigation resolve against the
-	// REAL share directory (issue #77).
+	// REAL share directory (EdgeViewer issue #77).
 	if (NeedsHostSideServing(mPath))
 		loader = ReplaceAll(loader, L"http://local.example", L"evh://local.example");
 
@@ -109,7 +109,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	// on a reused backend.
 	webView.SetEncodingOverrideHtml(false);
 
-	// EML save-folder defaulting (eml-save-default-folder): report the
+	// EML save-folder defaulting: report the
 	// opened file's directory so the host's attachment save flow can
 	// open the folder picker on this file's folder. Harmless for the
 	// other loader-based processors, which have no save action.

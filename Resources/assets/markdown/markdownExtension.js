@@ -116,7 +116,7 @@ const _mdNav = { stack: [], pos: -1 };
 // XHR-based fetch of http://local.example files, for in-viewer cross-file
 // navigation.
 //
-// Page-requested host file read (issue #86, Option B): on Windows network
+// Page-requested host file read (EdgeViewer issue #86, Option B): on Windows network
 // shares the loader is served through evh://, which XHR cannot reach from
 // the opaque NavigateToString origin. For evh: URLs the host reads the file
 // (postMessage CMD_READFILE, same mapping + containment as the scheme

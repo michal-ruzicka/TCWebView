@@ -110,12 +110,4 @@ msbuild EdgeViewer.sln /p:Configuration=Release /p:Platform=x64
 winbuild\EdgeViewer.Tests_x64_Release\EdgeViewer.Tests.exe
 ```
 
-See `EdgeViewer.Tests/readme.md` for the full tier model and coverage details. The autotests cover the pure/config/script layer; rendering and interactive behaviour are verified by hand against [`openspec/notes/manual-testing-checklist.md`](openspec/notes/manual-testing-checklist.md).
-
-## Project documentation
-
-Developer-facing design records live under [`openspec/`](openspec/config.yaml).
-
-- [`openspec/specs/`](openspec/specs/): capability specifications (the behavioral contract of the plugin).
-- [`openspec/notes/rendering-pipeline.md`](openspec/notes/rendering-pipeline.md): how loaders receive file content (pre-fetch/base64) and the Linux `ev://` scheme rewrite.
-- [`openspec/notes/future-work.md`](openspec/notes/future-work.md): deliberately deferred features with re-introduction criteria.
+See `EdgeViewer.Tests/readme.md` for the full tier model and coverage details. The autotests cover the pure/config/script layer; rendering and interactive behaviour are verified by hand against [`docs/manual-testing-checklist.md`](docs/manual-testing-checklist.md).

@@ -37,13 +37,13 @@ public:
 
 	// The directory of the file currently being viewed, reported by the
 	// processor during OpenIn and read back by the host at save time
-	// (EML attachment folder defaulting -- eml-save-default-folder). The
+	// (EML attachment folder defaulting). The
 	// backend retains it as-is; the save handlers use it directly as the
 	// picker's default folder. Default no-op / empty = no default.
 	virtual void SetCurrentFileDirectory(const std::filesystem::path&) {}
 	virtual std::filesystem::path GetCurrentFileDirectory() const { return {}; }
 
-	// Page-requested host-side file read (issue #86, Option B): in-viewer
+	// Page-requested host-side file read (EdgeViewer issue #86, Option B): in-viewer
 	// cross-file navigation on Windows network shares, where XHR from the
 	// opaque NavigateToString origin cannot reach the evh:// custom scheme.
 	// The page posts CMD_READFILE|<id>|<url>; the backend reads the file
@@ -52,7 +52,7 @@ public:
 	// Default no-op.
 	virtual void ServeHostFileRead(const std::wstring&, const std::wstring&) {}
 
-	// Manual encoding selection (issue #66): the host-side native
+	// Manual encoding selection (EdgeViewer issue #66): the host-side native
 	// "Encoding" submenu is only meaningful on views whose processor can
 	// re-decode its source bytes (HTML, MHT). The processor reports this
 	// through supportsEncodingOverride() during OpenIn so the backend can
@@ -66,7 +66,7 @@ public:
 	virtual bool SupportsEncodingOverride() const { return false; }
 
 	// Distinguishes the TWO host-visible re-decode schemes under the
-	// single Encoding submenu (issue #66 / html-charset-override):
+	// single Encoding submenu (EdgeViewer issue #66):
 	//   - HTML views re-decode HOST-SIDE: ApplyCharsetOverride splices a
 	//     <meta charset> into the pristine cached bytes and re-renders.
 	//   - MHT views re-decode PAGE-SIDE: the mhtml loader defines
@@ -77,8 +77,7 @@ public:
 	// BaseFileProcessor/MHT -> false). Default no-op.
 	virtual void SetEncodingOverrideHtml(bool) {}
 
-	// Host-side HTML charset override (html-charset-override change,
-	// design D3/D4): the backend re-splices `<meta charset="<tag>">` plus
+	// Host-side HTML charset override: the backend re-splices `<meta charset="<tag>">` plus
 	// the same `<base href>` the processor used into its cached pristine
 	// source bytes and performs a fresh embedded-string render, so the
 	// engine's own HTML parser does the decoding. Empty `tag` = "Auto-detect"
@@ -93,7 +92,7 @@ public:
 	// Navigate/NavigateToString. Default returns empty.
 	virtual std::wstring GetActiveEncodingTag() const { return L""; }
 
-	// Provisional auto-detected encoding (charset-autodetect change): called
+	// Provisional auto-detected encoding: called
 	// by the host when the page posts CMD_AUTO_ENCODING (<tag>). Applies the
 	// same host-side transcode as ApplyCharsetOverride but marks the result
 	// as AUTO (not user-picked), so a later explicit menu pick still wins and

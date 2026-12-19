@@ -50,7 +50,7 @@ BOOL APIENTRY DllMain(HINSTANCE hinst, unsigned long reason, void* lpReserved)
 //------------------------------------------------------------------------
 // Returns the IWebView* registered for a lister handle, or nullptr if
 // the lister has been closed (its entry already erased from gs_Views).
-// Decision 7 (Spike 2 — confirmed): TC's WLX callbacks fire on the
+// TC's WLX callbacks fire on the
 // same thread that owns the lister — we can call Navigator directly
 // without the WM_COPYDATA indirection.
 static IWebView* FindBackend(void* ListWin)

@@ -51,7 +51,7 @@ std::wstring MimeForPath(const std::filesystem::path& p)
 // UTF-8 form), so reassemble the escapes into UTF-8 bytes and decode the
 // whole string to wide — a naive byte->wchar mapping would turn a two-byte
 // sequence (e.g. %D0%96 = Ж) into two Latin-1 code units and the file open
-// would fail (issue #77, Unicode names on SMB shares). Returns false on any
+// would fail (EdgeViewer issue #77, Unicode names on SMB shares). Returns false on any
 // malformed escape, non-ASCII literal, or invalid UTF-8.
 bool UrlDecodeInto(std::wstring& out, const std::wstring& in)
 {
@@ -413,7 +413,7 @@ void WebView2Backend::SetRawFileBytes(const std::vector<uint8_t>& bytes)
 	// HTML file gets one auto-detection pass again.
 	m_autoAlreadyApplied = false;
 
-	// Expose the pristine bytes to the page (charset-autodetect glue reads
+	// Expose the pristine bytes to the page (the charset auto-detection reads
 	// window.__evRawFileBytesB64 to run the statistical detector), inlined
 	// as a base64 string literal (safe charset).
 	if (!bytes.empty())

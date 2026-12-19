@@ -148,7 +148,7 @@ void AddApplyStyleScript(const wil::com_ptr<ICoreWebView2>& webview)
 							}});)", cssUrl).c_str(), nullptr);
 }
 
-// Manual encoding selection (issue #66): extends the engine's BUILT-IN
+// Manual encoding selection (EdgeViewer issue #66): extends the engine's BUILT-IN
 // right-click menu with an "Encoding" submenu instead of replacing it
 // with a DOM overlay (user-requested pivot; the old DOM menu also died
 // after the first forced rewrite). The submenu SHALL only appear on
@@ -161,14 +161,13 @@ void AddApplyStyleScript(const wil::com_ptr<ICoreWebView2>& webview)
 // ApplyCharsetOverride: the backend re-splices <meta charset> into its
 // cached pristine HTML bytes and re-renders a fresh embedded document
 // (HTML views), or forwards the tag to the MHT loader's own page-side
-// executor - no fetch(), no JS->host round-trip (html-charset-override
-// change).
+// executor - no fetch(), no JS->host round-trip.
 //
 // SDK note: put_Handled(true) makes WebView2 show the modified default
 // menu itself; per-item picks arrive through add_CustomItemSelected.
 // (This SDK revision exposes add_ContextMenuRequested on _11 and item
 // creation on ICoreWebView2Environment9.)
-// Provisional HTML charset auto-detection (charset-autodetect change):
+// Provisional HTML charset auto-detection:
 // injects a bootstrap that sets the asset host and loads autodetect.js /
 // jschardet.min.js. The glue itself guards on __evRawFileBytesB64 (HTML-
 // only) and on _evAutoDetectDone, so it is a harmless no-op on non-HTML
@@ -197,7 +196,7 @@ void AddAutoDetectScript(const wil::com_ptr<ICoreWebView2>& webview)
 //   - "Send link to VirusTotal" — a command item shown only when the
 //     user right-clicks a WEB link (http/https, IsScannableWebLink).
 //     Selecting it opens the VirusTotal URL-analysis page in the OS
-//     default browser (virustotal-link-scan change).
+//     default browser.
 //   - "Encoding" submenu — per-view, gated on the current view's
 //     encoding-override capability (HTML/MHT only).
 // The hook is registered unconditionally (QueueConfigureWebView2), so
@@ -360,7 +359,7 @@ void AddAccleratorKeyHandler(ICoreWebView2Controller* controller, HWND hWnd)
 			{
 				UINT key;
 				args->get_VirtualKey(&key);
-				// NOTE (quick-view-tab-forward): Tab is deliberately NOT
+				// NOTE: Tab is deliberately NOT
 				// handled here. WebView2 never fires AcceleratorKeyPressed
 				// for focus-navigation keys (confirmed via debug logging —
 				// Tab reaches the page with no host event), so a
@@ -380,7 +379,7 @@ void HandleSaveAttachment(ICoreWebView2* webview, HWND hWnd, const std::vector<s
 
 void ForwardTabToParent(HWND hWnd)
 {
-	// Quick-view Tab forwarding (quick-view-tab-forward): the page already
+	// Quick-view Tab forwarding: the page already
 	// called preventDefault, so in-page navigation is suppressed. A posted
 	// WM_KEYDOWN is NOT enough here — TC ignores synthetic key messages for
 	// Tab (verified live: Tab did nothing) — so focus is moved out of the
@@ -720,7 +719,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 									return S_OK;
 								}).Get(), &token);
 
-							// Quick-view Tab policy (quick-view-tab-forward): bake the
+							// Quick-view Tab policy: bake the
 							// per-view forwarding flag into every document. The bridge
 							// suppresses in-page Tab navigation (preventDefault) and
 							// reports CMD_TAB to the host only for WS_CHILD-hosted

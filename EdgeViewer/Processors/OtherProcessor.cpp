@@ -25,7 +25,7 @@ void OtherProcessor::OpenIn(IWebView& webView) const
 	// Network shares cannot be served through the local.example virtual host
 	// (local folders only); route them through the host-side evh:// scheme
 	// whose WebResourceRequested handler reads the share in the plugin process
-	// (issue #77).
+	// (EdgeViewer issue #77).
 	auto urlNoHost = rootUrlPath(mPath, root);
 
 	const std::wstring scheme = NeedsHostSideServing(mPath)

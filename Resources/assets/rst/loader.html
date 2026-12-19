@@ -28,7 +28,7 @@
       // evFetch: XHR-based fetch of http://local.example files (WebView2
       // WebResourceRequested), for in-viewer cross-file navigation.
       //
-      // Page-requested host file read (issue #86, Option B): on Windows
+      // Page-requested host file read (EdgeViewer issue #86, Option B): on Windows
       // network shares the loader is served through evh://, which XHR
       // cannot reach from the opaque NavigateToString origin. For evh: URLs
       // the host reads the file (postMessage CMD_READFILE) and replies via

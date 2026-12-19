@@ -5,7 +5,7 @@
  * window.__evRawFileBytesB64). It never mutates the live DOM; it reads the
  * pristine bytes already in the page and:
  *   - DECLARED charset (BOM / <meta charset> / http-equiv, ForceDetect off):
- *     detection is skipped (design D5), but the charset the engine actually
+ *     detection is skipped, but the charset the engine actually
  *     decoded with (document.characterSet) is REPORTED so the Encoding submenu
  *     can show "Auto: <codepage>".
  *   - Otherwise it statistically detects an encoding (jschardet) and:
@@ -76,7 +76,7 @@
 
 	// True if the first bytes declare an encoding the engine is authoritative
 	// about (BOM or an explicit <meta charset>/http-equiv). We then never
-	// second-guess them (design D5).
+	// second-guess them.
 	function hasEncodingDeclaration(bytes) {
 		var i, n = bytes.length, head = [];
 		for (i = 0; i < n && i < 1024; i++) head.push(String.fromCharCode(bytes[i]));
@@ -116,7 +116,7 @@
 	// a genuine declared file is still untouched because the engine agrees below.
 	var force = !!window.__evForceDetect;
 	if (!force && hasEncodingDeclaration(bytes)) {
-		// Declared encoding is authoritative (design D5): no statistical
+		// Declared encoding is authoritative: no statistical
 		// detection. Still surface the charset the engine actually decoded
 		// with (document.characterSet) so the Encoding submenu shows
 		// "Auto: <codepage>" instead of a bare "Auto-detect".

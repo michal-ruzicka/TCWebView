@@ -11,11 +11,12 @@
     <script src="http://assets.example/rst/rst-compiler.js"></script>
     <script src="http://assets.example/mathjax/tex-svg.js"></script>
     <script src="http://assets.example/highlight_js/highlight.js"></script>
+    <script src="http://assets.example/toc.js"></script>
   </head>
   <body>
     <div id="content"></div>
 
-    <script>window.__RST_NAVIGATION__ = __MD_NAV_FLAG__;</script>
+    <script>window.__RST_NAVIGATION__ = __MD_NAV_FLAG__; window.__EV_TOC__ = __TOC_FLAG__;</script>
     <script>
       // The plugin pre-fetches the file and base64-encodes it. The
       // inlined value is a base64 string literal (RFC 4648 charset is
@@ -161,6 +162,7 @@
           evRstMath(content);
           applyLanguages(content, codeLanguages(text));
           try { hljs.highlightAll(); } catch (err) { console.log("highlight.js error:", err); }
+          evToc.build(content);
           window.scrollTo(0, 0);
           const hash = url.hash;
           if (hash) {
@@ -263,6 +265,7 @@
           console.log("highlight.js error:", e);
         }
 
+        evToc.build(content);
         if (window.__RST_NAVIGATION__) _rstPushNav(document.baseURI + currentFileName);
       });
     </script>

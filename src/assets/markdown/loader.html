@@ -28,11 +28,12 @@
     <script src="http://assets.example/highlight_js/highlight.js"></script>
     <script src="http://assets.example/mermaid/mermaid.js"></script>
     <script src="http://assets.example/mathjax/tex-svg.js"></script>
+    <script src="http://assets.example/toc.js"></script>
   </head>
   <body>
     <div id="content"></div>
     
-    <script>window.__MD_NAVIGATION__ = __MD_NAV_FLAG__; window.__IS_DARK__ = __IS_DARK__;</script>
+    <script>window.__MD_NAVIGATION__ = __MD_NAV_FLAG__; window.__IS_DARK__ = __IS_DARK__; window.__EV_TOC__ = __TOC_FLAG__;</script>
     <script src="http://assets.example/markdown/codeCopy.js"></script>
     <script>
       // The plugin pre-fetches the file and base64-encodes it. The
@@ -77,6 +78,8 @@
           } catch(e) {
               console.log("highlight.js error:", e);
           }
+
+          evToc.build(document.getElementById('content'));
 
           if (window.__MD_NAVIGATION__) _mdPushNav(document.baseURI + "__MD_FILENAME__".split('/').pop());
         });

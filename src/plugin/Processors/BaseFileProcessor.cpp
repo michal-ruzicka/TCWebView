@@ -70,6 +70,9 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 
 	// NavigationUI toggle (markdown only; other processors ignore it).
 	const auto navEnabled = sectionIni.get("NavigationUI") == "1";
+	// Contents sidebar (Markdown, AsciiDoc, RST loaders): TOC=0 starts it
+	// closed; missing or anything else opens it in a wide enough window.
+	const auto tocOpen = sectionIni.get("TOC") != "0";
 
 	// Substitute placeholders. The loader reads the inlined content
 	// via `atob(window.__FILE_CONTENT__)` instead of fetch()ing from
@@ -84,6 +87,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 		{ L"__IS_DARK__",        gs_IsDarkMode ? L"true" : L"false" },
 		{ L"__FILE_CONTENT__",   fileContentB64 },
 		{ L"__MD_NAV_FLAG__",    navEnabled ? L"true" : L"false" },
+		{ L"__TOC_FLAG__",       tocOpen ? L"true" : L"false" },
 	};
 	for (const auto& pair : extraPlaceholders())
 		pairs.push_back(pair);

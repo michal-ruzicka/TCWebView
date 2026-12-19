@@ -81,6 +81,14 @@ detect string, so the file types listed are the current ones.
   both). The ▾ beside a box lists the column's values with their counts
   to check the ones to keep. A box widens while it is typed in. All of
   them and the Filter box apply together.
+- **Contents sidebar for Markdown, AsciiDoc and reStructuredText**: the
+  document's headings (three levels) in a sidebar that marks the section
+  being read and scrolls to one on a click, also after following a link
+  to another document in the viewer. The button at the top left shows
+  and hides it; it opens by itself in a window at least 900 pixels wide
+  (`[Markdown]`, `[AsciiDoc]`, `[RST]` `TOC=0` starts it closed). It is
+  left out of printing and copying.
+
 - **Jupyter notebooks (`.ipynb`)** open in a notebook view: Markdown
   cells (with maths), code highlighted in the kernel's language, and the
   outputs saved with it (text, streams, tables, images, errors without

@@ -9,9 +9,9 @@
 std::string BuildDetectString(const mINI::INIStructure& ini);
 
 // The comma-separated extensions of one [Extensions] type. A type added
-// after edgeviewer.ini files were already in use (Data) has a built-in
+// after edgeviewer.ini files were already in use (Data, CSV) has a built-in
 // default for an ini that lacks its key, so an update enables it without
-// an edit; "Data=" (empty) still turns it off.
+// an edit; an empty value ("Data=") still turns it off.
 std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type);
 
 // The extension Total Commander gives a file: like path::extension(), but

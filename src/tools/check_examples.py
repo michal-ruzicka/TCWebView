@@ -7,7 +7,9 @@ extension says. The release ZIP ships examples/ as examples/, so a broken
 sample would reach users. Standard library only; CI runs it.
 """
 import configparser
+import csv
 import email
+import io
 import json
 import os
 import re
@@ -48,6 +50,17 @@ def check(path, ext):
         ini.read_string(data.decode("utf-8"))
         if not ini.get("InternetShortcut", "URL", fallback=""):
             raise ValueError("no [InternetShortcut] URL")
+    elif ext in ("csv", "tsv"):
+        # Legacy code pages are part of what the sample shows; any
+        # single-byte decoding keeps the separators and quotes in place.
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = data.decode("latin-1")
+        delimiter = "\t" if ext == "tsv" else csv.Sniffer().sniff(text[:4096], ",;|\t").delimiter
+        widths = {len(row) for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)}
+        if len(widths) != 1 or widths == {1}:
+            raise ValueError(f"rows of {sorted(widths)} fields with {delimiter!r}")
     elif ext == "webp":
         if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
             raise ValueError("not a WebP file")

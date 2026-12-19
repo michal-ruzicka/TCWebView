@@ -18,6 +18,7 @@ TEST_CASE("BuildDetectString matches full shipped ini format", "[t4][smoke]") {
         .with("Extensions", "Images", "PNG,GIF,BMP,JPG,JPEG,ICO,WEBP,SVG")
         .with("Extensions", "Other", "PDF")
         .with("Extensions", "Data", "JSON,YAML,YML")
+        .with("Extensions", "CSV", "CSV,TSV")
         .with("Extensions", "Dirs", "1")
         .build();
 
@@ -32,6 +33,7 @@ TEST_CASE("BuildDetectString matches full shipped ini format", "[t4][smoke]") {
         "|EXT=\"PNG\"|EXT=\"GIF\"|EXT=\"BMP\"|EXT=\"JPG\"|EXT=\"JPEG\"|EXT=\"ICO\"|EXT=\"WEBP\"|EXT=\"SVG\""
         "|EXT=\"PDF\""
         "|EXT=\"JSON\"|EXT=\"YAML\"|EXT=\"YML\""
+        "|EXT=\"CSV\"|EXT=\"TSV\""
         "|EXT=\"\""
     );
 
@@ -60,10 +62,10 @@ TEST_CASE("BuildDetectString Dirs controls trailing empty ext", "[t4][smoke]") {
 TEST_CASE("BuildDetectString: Data defaults, missing types add nothing", "[t4][smoke]") {
     SECTION("an ini without a Data key gets the built-in data extensions") {
         auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Dirs", "0").build();
-        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"JSON\"|EXT=\"XML\"|EXT=\"YAML\"|EXT=\"YML\"|EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"XSD\"|EXT=\"DIFF\"|EXT=\"PATCH\"|EXT=\"JSONL\"|EXT=\"NDJSON\"|EXT=\"TOML\"|EXT=\"INI\"|EXT=\"PROPERTIES\"|EXT=\"ENV\"");
+        REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"|EXT=\"JSON\"|EXT=\"XML\"|EXT=\"YAML\"|EXT=\"YML\"|EXT=\"XSL\"|EXT=\"XSLT\"|EXT=\"XSD\"|EXT=\"DIFF\"|EXT=\"PATCH\"|EXT=\"JSONL\"|EXT=\"NDJSON\"|EXT=\"TOML\"|EXT=\"INI\"|EXT=\"PROPERTIES\"|EXT=\"ENV\"|EXT=\"CSV\"|EXT=\"TSV\"");
     }
     SECTION("an empty Data key turns the data viewer off; no empty token for directories") {
-        auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Data", "")
+        auto ini = IniBuilder().with("Extensions", "HTML", "HTM").with("Extensions", "Data", "").with("Extensions", "CSV", "")
             .with("Extensions", "Dirs", "0").build();
         REQUIRE(BuildDetectString(ini) == "EXT=\"HTM\"");
     }

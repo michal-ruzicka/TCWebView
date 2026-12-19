@@ -17,8 +17,8 @@
 > so anyone can check that a published binary was built from the
 > published source — see [Reproducible Builds](#reproducible-builds).
 > It grew from there into a plugin of its own: a data viewer for JSON,
-> XML, YAML, INI and diffs, and more, Total Commander only (EdgeViewer
-> also runs in Double Commander on Linux).
+> XML, YAML, INI and diffs, CSV tables, and more, Total Commander only
+> (EdgeViewer also runs in Double Commander on Linux).
 >
 > The **full list** of differences, with notes for EdgeViewer users, is
 > **in the [CHANGELOG.md](CHANGELOG.md)**.
@@ -30,9 +30,10 @@ the Chromium engine of Microsoft Edge, instead of as plain text:**
 Markdown, AsciiDoc and reStructuredText rendered with highlighted code,
 maths and diagrams; HTML, MHTML and e-mails; JSON, XML, YAML, INI, TOML
 and diffs highlighted, foldable and wrapped as Lister's "Wrap text" says;
-PDF, images and folders. Dark mode, zoom, find and print work as in
-Lister. Documents cannot run script in the viewer, and in offline mode
-(the default) nothing is fetched from the network.
+CSV tables to sort and filter; PDF, images and folders. Dark mode, zoom,
+find and print work as in Lister. Documents cannot run script in the
+viewer, and in offline mode (the default) nothing is fetched from the
+network.
 
 ## Why “TCWebView“
 
@@ -57,6 +58,7 @@ Lister. Documents cannot run script in the viewer, and in offline mode
 | JSON, XML, YAML, XSLT, XML Schema (`.json`, `.xml`, `.yaml`, `.yml`, `.xsl`, `.xslt`, `.xsd`) | highlighted source with [highlight.js](https://highlightjs.org) and line numbers: JSON and XML re-indented without changing their content; YAML, XSLT and XSD as written (numbered as in the file); blocks fold with the marker next to their line number; a file that does not parse is shown as is with the parser's message. XML listed under `HTML` instead of `Data` shows as the web engine's collapsible XML tree (or as HTML with `ForcedHtmlExt`) |
 | JSON Lines, TOML, INI, Java properties, `.env` (`.jsonl`, `.ndjson`, `.toml`, `.ini`, `.properties`, `.env`) | highlighted source as written, with line numbers; every JSON Lines record is checked and the first invalid one named; INI and TOML sections fold |
 | Diffs and patches (`.diff`, `.patch`) | unified (`diff -u`, `git diff`), context (`diff -c`) and normal `diff` output, as written with line numbers; added and removed lines, hunk and file headers highlighted, and for `git format-patch` files the mail headers, subject and diffstat (read by the hunk headers' line counts, so a commit message's `- item` is not a removed line); code highlighted in its file's language, changed words marked, a list of the files and diffstat paths that lead to them, and every file collapsible |
+| CSV, TSV (`.csv`, `.tsv`) | a table with [PapaParse](https://www.papaparse.com): encoding, separator and header row are detected and can be changed in the bar above it; a click on a column header sorts by its values (numbers with decimal point or comma, dates, text); Filter keeps the rows that contain a text, and the box under each column header filters by that column (`text` contains, `=text` equals, `!text` does not contain, `!=text` differs, `=` alone empty cells, `!` alone non-empty ones, `>x` `>=x` `<x` `<=x` compare as the column's numbers or dates, `a|b` either of them; the ▾ beside a box lists the column's values to check the ones to keep; ✕ clears them); dragging a column header's right edge sets the column's width, a double click there fits it to the content; a value wider than its column wraps, so every value is shown whole; a click on a row's number marks it for Copy (Shift+click marks the rows between, a click on `#` marks all rows shown or, when they all are, none; Esc clears the marks). Large files show only the rows near the view |
 | MHT / MHTML | [mhtml2html](https://github.com/rg-contributions/mhtml2html) |
 | EML email files | [postal-mime](https://github.com/postalsys/postal-mime) |
 | Images | built-in `<img>` rendering with the [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) (zoom, pan, fullscreen) |
@@ -175,6 +177,7 @@ Highlights:
 - `[Extensions] Data`: extensions shown by the data viewer (default `JSON,YAML,YML,XSL,XSLT,XSD`, also when an older `edgeviewer.ini` lacks the key; `XML` may be added). An extension listed here and under `HTML` goes to the data viewer. `Data=` turns the viewer off.
 - `[Data] IndentGuides`: faint vertical lines at each level of indentation, as in VS Code (default `1`; `0` turns them off). The step is the file's own, the most frequent increase in indentation.
 - `[Data] ShowWhitespace`: spaces as dots, tabs as lines and trailing whitespace tinted, as in Notepad++ (default `0`). Both are drawn only: copying and find-in-page see the file's text.
+- `[Extensions] CSV`: extensions shown as a table (default `CSV,TSV`, also when an older `TCWebView.ini` lacks the key); any other delimited text can be added. `[CSV] Encoding` sets the code page of files that are neither UTF-8 nor carry a BOM (default: Windows' ANSI code page, as Excel uses), `Delimiter` (`,` `;` `|` or `tab`; default: detect) and `Header` (`1`, `0`, `auto`) the defaults for the bar.
 - `[Extensions] ForcedHtmlExt`: extensions whose content should be treated as HTML even when their extension says otherwise (e.g., `xml`, `xhtml`).
 - `[QuickView] PassTabToTC`: in quick view (`Ctrl+Q`), `Tab` is forwarded to Total Commander for panel switching instead of cycling page links. The standalone F3 lister always keeps in-page `Tab` navigation.
 

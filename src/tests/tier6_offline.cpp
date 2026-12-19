@@ -360,6 +360,24 @@ TEST_CASE("Data viewer font size is a number of pixels within bounds", "[t6][dat
     REQUIRE(DataFontSize("12;}</style><script>") == 13);
 }
 
+TEST_CASE("CSV loader settings cannot break out of their string literal", "[t6][csv]")
+{
+    REQUIRE(CsvLoaderSetting("Encoding", "windows-1250") == "windows-1250");
+    REQUIRE(CsvLoaderSetting("Encoding", "x\"; alert(1); \"") == "");
+    REQUIRE(CsvLoaderSetting("Encoding", std::string(33, 'a')) == "");
+    REQUIRE(CsvLoaderSetting("Delimiter", ";") == ";");
+    REQUIRE(CsvLoaderSetting("Delimiter", "TAB") == "tab");
+    REQUIRE(CsvLoaderSetting("Delimiter", "\t") == "tab");
+    REQUIRE(CsvLoaderSetting("Delimiter", "\"") == "");
+    REQUIRE(CsvLoaderSetting("Header", "1") == "1");
+    REQUIRE(CsvLoaderSetting("Header", "yes") == "auto");
+    REQUIRE(CsvLoaderSetting("Other", "x") == "");
+    REQUIRE(AnsiCodePageLabel(1250) == "windows-1250");
+    REQUIRE(AnsiCodePageLabel(932) == "shift_jis");
+    REQUIRE(AnsiCodePageLabel(65001) == "");
+    REQUIRE(AnsiCodePageLabel(437) == "");
+}
+
 TEST_CASE("Shortcut targets: web pages are followed, other schemes refused", "[t6][url]")
 {
 	std::string path;

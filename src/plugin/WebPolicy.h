@@ -142,6 +142,16 @@ bool MatchesExtensionMask(const std::filesystem::path& ext, const std::string& m
 // shows its XML tree as it does for local files.
 std::wstring EvhContentType(const std::filesystem::path& path, const std::string& forcedHtmlMask);
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+// A [CSV] setting as the CSV loader receives it, inside a JavaScript
+// string literal: Encoding as a bare label ([A-Za-z0-9_-], at most 32
+// characters), Delimiter as one of "," ";" "|" "tab" (a literal tab
+// too), Header as "1", "0" or "auto". Anything else becomes "" (detect),
+// or "auto" for Header, so no ini value can break out of the literal.
+std::string CsvLoaderSetting(const std::string& key, const std::string& value);
+//------------------------------------------------------------------------
+
 //------------------------------------------------------------------------
 // [Data] FontSize as the data loader's CSS receives it: a whole number of
 // pixels from 6 to 72, or 13 (the default) for anything else, so no ini
@@ -156,6 +166,12 @@ std::string DataViewClasses(const std::string& indentGuides, const std::string& 
                             bool wrapText);
 //------------------------------------------------------------------------
 
+//------------------------------------------------------------------------
+// WHATWG encoding label of a Windows ANSI code page (GetACP()), the code
+// page Excel reads a CSV file without BOM in; "" when the browser has no
+// decoder for it (or it is UTF-8, which is tried anyway).
+std::string AnsiCodePageLabel(unsigned codePage);
+//------------------------------------------------------------------------
 
 //------------------------------------------------------------------------
 // [WebView] CleanupOnExit: on unless set to 0 (a missing key is on).

@@ -10,7 +10,7 @@ std::string BuildDetectString(const mINI::INIStructure& ini)
 	// convert ext1,ext2,ext3 into EXT="ext1"|EXT="ext2"|EXT="ext3"
 
 	// NOTE(mm): all type sections should be listed here!
-	static const std::vector<std::string> secs = { "HTML", "Markdown", "AsciiDoc", "URL", "MHTML", "EML", "RST", "Images", "Other", "Data" };
+	static const std::vector<std::string> secs = { "HTML", "Markdown", "AsciiDoc", "URL", "MHTML", "EML", "RST", "Images", "Other", "Data", "CSV" };
 
 	const auto& extIni = ini.get("Extensions");
 	std::string list;
@@ -38,6 +38,8 @@ std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type
 	const auto& extIni = ini.get("Extensions");
 	if (!extIni.has(type) && type == "Data")
 		return "JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH,JSONL,NDJSON,TOML,INI,PROPERTIES,ENV";
+	if (!extIni.has(type) && type == "CSV")
+		return "CSV,TSV";
 	return extIni.get(type);
 }
 //------------------------------------------------------------------------

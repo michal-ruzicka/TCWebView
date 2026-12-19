@@ -22,6 +22,8 @@ src/assets/asciidoctor/asciidoctor.js -text
 src/assets/asciidoctor/asciidoctor.css -text
 src/assets/asciidoctor/LICENSE-asciidoctor -text
 src/assets/charset/jschardet.js -text
+src/assets/csv/papaparse.js -text
+src/assets/csv/LICENSE-papaparse.txt -text
 src/assets/charset/LICENSE-jschardet.txt -text
 src/assets/markdown/marked.umd.js -text
 src/assets/markdown/marked-footnote.js -text

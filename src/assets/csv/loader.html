@@ -1,0 +1,592 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <link rel="stylesheet" href="http://assets.example/csv/__CSS_NAME__">
+    <script src="http://assets.example/charset/jschardet.js"></script>
+    <script src="http://assets.example/csv/papaparse.js"></script>
+    <script src="http://assets.example/csv/table.js"></script>
+  </head>
+  <body>
+    <div id="bar">
+      <label>Encoding <select id="encoding"></select></label>
+      <label>Separator <select id="delimiter"></select></label>
+      <label><input type="checkbox" id="header"> First row is header</label>
+      <label>Filter <input type="search" id="filter" placeholder="text in any cell"></label>
+      <span id="info"></span>
+    </div>
+    <div id="error" hidden></div>
+    <table id="table"><colgroup></colgroup><thead></thead><tbody></tbody></table>
+    <script>
+      // CSV, TSV and other delimited text as a table. Encoding, separator
+      // and header row are detected and can be changed in the bar; a click
+      // on a column header sorts by its values (ascending, descending, file
+      // order); dragging a header's right edge sets the column's width, a
+      // double click there fits it to its content; a value wider than its
+      // column wraps, so every value is always shown whole; Filter keeps
+      // the rows containing a text, the boxes under the headers filter by
+      // column (evCsv.cellFilter). A click on a row's number marks it for
+      // Copy, Shift+click marks the rows between, a click on "#" marks
+      // all rows shown or, when they all are, none; Esc clears the marks.
+      // Cells are set with textContent only.
+      (function () {
+        'use strict';
+        const fileContent = "__FILE_CONTENT__";
+        const fileName = decodeURIComponent("__FILE_URL__");
+        // [CSV] settings from TCWebView.ini (empty = detect).
+        const settings = { encoding: "__CSV_ENCODING__", delimiter: "__CSV_DELIMITER__", header: "__CSV_HEADER__",
+                           ansi: "__CSV_ANSI__" };
+        const bytes = Uint8Array.from(atob(fileContent), c => c.charCodeAt(0));
+
+        const ENCODINGS = ['utf-8', 'utf-16le', 'utf-16be', 'windows-1250', 'iso-8859-2', 'windows-1252',
+          'iso-8859-15', 'windows-1251', 'koi8-r', 'ibm866', 'windows-1253', 'windows-1257', 'shift_jis', 'gbk', 'big5'];
+        const DELIMS = { ',': 'comma ,', ';': 'semicolon ;', '\t': 'tab', '|': 'pipe |' };
+        const $ = id => document.getElementById(id);
+        // Up to this many rows the whole table is in the page (find-in-page
+        // sees it all). Above it only the rows near the view are: Chromium
+        // needs seconds to lay out 100,000 table rows.
+        const FULL_LIMIT = 3000;
+        const BUFFER = 40;
+
+        function option(sel, value, text) {
+          const o = document.createElement('option');
+          o.value = value; o.textContent = text; sel.appendChild(o);
+        }
+        option($('encoding'), '', 'Auto');
+        ENCODINGS.forEach(e => option($('encoding'), e, e));
+        option($('delimiter'), '', 'Auto');
+        Object.keys(DELIMS).forEach(d => option($('delimiter'), d, DELIMS[d]));
+
+        // The host passes a tab as "tab"; .tsv files default to tabs.
+        const iniDelim = settings.delimiter === 'tab' ? '\t' : settings.delimiter;
+        if (iniDelim in DELIMS) $('delimiter').value = iniDelim;
+        else if (/\.tsv$/i.test(fileName)) $('delimiter').value = '\t';
+
+        let rows = [], from = 0, width = 0, types = [], lower = null;
+        let sortState = { col: -1, dir: 0 }, order = [], virtual = false, rowHeight = 0, shown = [-1, -1], colsDirty = true;
+        // Virtual mode: the height of every row in `order`, measured once it
+        // has been shown (wrapped and multi-line values make rows taller),
+        // a one-line estimate before, kept in a Fenwick tree for the offset
+        // of any row in O(log n).
+        let heights = null, fenwick = null;
+        // Column widths in px, "#" first; kept while sorting and filtering,
+        // set anew by load().
+        let colWidths = [];
+        const MIN_WIDTH = 24, SAMPLE_ROWS = 1000;
+        // Rows marked for Copy (indexes into `rows`), the sorted rows before
+        // filtering (marks hidden by the filter still count), and the
+        // position in `order` a Shift+click marks from.
+        let marked = new Set(), sorted = [], anchor = -1;
+        // What each column's filter box holds (kept while the columns stay
+        // the same) and the tests made of it (evCsv.cellFilter).
+        let filterTexts = [], cellTests = [];
+
+        function load(headerChoice) {
+          const enc = $('encoding').value
+            ? { encoding: $('encoding').value, how: 'chosen' }
+            : evCsv.detectEncoding(bytes, settings.encoding, settings.ansi);
+          let text;
+          try { text = evCsv.decode(bytes, enc.encoding); }
+          catch (e) { text = evCsv.decode(bytes, 'windows-1252'); }
+          const parsed = evCsv.parse(text, $('delimiter').value);
+          rows = parsed.rows;
+          width = rows.reduce((w, r) => Math.max(w, r.length), 0);
+
+          if (headerChoice === undefined)
+            $('header').checked = settings.header === '1' ? true
+              : settings.header === '0' ? false : evCsv.looksLikeHeader(rows);
+          from = $('header').checked ? 1 : 0;
+          // A changed header keeps the parse and so the marks; another
+          // encoding or separator gives other rows.
+          if (headerChoice === true) marked.delete(0);
+          else marked = new Set();
+          anchor = -1;
+          types = [];
+          for (let c = 0; c < width; c++) types.push(evCsv.columnType(rows, c, from));
+          lower = null;
+          colsDirty = true;
+          if (filterTexts.length !== width) filterTexts = new Array(width).fill('');
+          colWidths = [];
+
+          $('info').dataset.base = `${enc.encoding} (${enc.how}) · ${DELIMS[parsed.delimiter] || JSON.stringify(parsed.delimiter)}`;
+          const errors = parsed.errors.filter(e => e.code !== 'UndetectableDelimiter');
+          $('error').hidden = !errors.length;
+          $('error').textContent = errors.slice(0, 3).map(e => `Row ${e.row + 1}: ${e.message}`).join(' · ')
+            + (errors.length > 3 ? ` · and ${errors.length - 3} more` : '');
+
+          buildHeader();
+          sortState = { col: -1, dir: 0 };
+          update();
+        }
+
+        const isRight = c => types[c] !== 'text' && types[c] !== 'date-iso';
+
+        function buildHeader() {
+          const tr = document.createElement('tr');
+          const num = document.createElement('th');
+          num.textContent = '#'; num.className = 'num'; num.dataset.col = -1;
+          num.title = 'Mark all rows shown for Copy; when they all are, clear the marks';
+          tr.appendChild(num);
+          for (let c = 0; c < width; c++) {
+            const th = document.createElement('th');
+            th.textContent = from ? (rows[0][c] || '') : String(c + 1);
+            th.dataset.col = c;
+            th.title = 'Sort (' + types[c].replace('-', ', ') + ')';
+            if (isRight(c)) th.classList.add('right');
+            const grip = document.createElement('span');
+            grip.className = 'grip';
+            grip.title = 'Drag to set the width, double-click to fit the content';
+            th.appendChild(grip);
+            tr.appendChild(th);
+          }
+          // A filter box under each column header; ✕ under "#" empties them.
+          const ftr = document.createElement('tr');
+          ftr.className = 'filters';
+          const clear = document.createElement('th');
+          clear.className = 'num';
+          const x = document.createElement('button');
+          x.type = 'button'; x.textContent = '✕'; x.title = 'Clear the column filters';
+          x.addEventListener('click', () => {
+            filterTexts.fill('');
+            for (const input of ftr.querySelectorAll('input')) input.value = '';
+            columnFiltersChanged();
+          });
+          clear.appendChild(x);
+          ftr.appendChild(clear);
+          for (let c = 0; c < width; c++) {
+            const th = document.createElement('th');
+            const input = document.createElement('input');
+            input.type = 'search'; input.dataset.col = c; input.value = filterTexts[c] || '';
+            input.placeholder = 'filter';
+            const pickButton = document.createElement('button');
+            pickButton.type = 'button'; pickButton.className = 'pick'; pickButton.textContent = '▾';
+            pickButton.title = 'Pick values to keep';
+            pickButton.addEventListener('click', () => pick && pick.evCol === c ? closePick() : openPick(c, th));
+            if (evCsv.cellFilter(input.value, types[c])) input.classList.add('active');
+            input.title = 'text: contains · =text: equals (= alone: empty) · !text: does not contain'
+              + ' (! alone: not empty) · !=text: not equal · a|b: either (all "!" ones must hold) · >x >=x <x <=x: '
+              + (isRight(c) || types[c] === 'date-iso' ? 'compares as ' + types[c].replace('-', ', ') : 'compares as text');
+            th.append(input, pickButton);
+            ftr.appendChild(th);
+          }
+          closePick();
+          $('table').tHead.replaceChildren(tr, ftr);
+          cellTests = filterTexts.map((t, c) => evCsv.cellFilter(t, types[c]));
+        }
+
+        // Rows to show: sorted, then filtered.
+        function update() {
+          let base;
+          if (sortState.col < 0 || !sortState.dir) {
+            base = [];
+            for (let r = from; r < rows.length; r++) base.push(r);
+          } else {
+            base = evCsv.sortOrder(rows, from, sortState.col, types[sortState.col], sortState.dir > 0);
+          }
+          sorted = base;
+          const q = $('filter').value.trim().toLowerCase();
+          if (q) {
+            if (!lower) lower = rows.map(r => r.join('\u0001').toLowerCase());
+            base = base.filter(r => lower[r].includes(q));
+          }
+          const tests = cellTests.map((f, c) => f && [c, f]).filter(Boolean);
+          if (tests.length) base = base.filter(r => tests.every(([c, f]) => f(rows[r][c] || '')));
+          const filtered = q || tests.length;
+          order = base;
+          const total = rows.length - from;
+          $('info').textContent = $('info').dataset.base + ' · '
+            + (filtered ? `${order.length} of ${total}` : `${total}`) + ` rows × ${width} columns`
+            + (marked.size ? ` · ${marked.size} marked` : '');
+          for (const th of $('table').tHead.rows[0].cells) {
+            const on = +th.dataset.col === sortState.col && sortState.dir;
+            th.setAttribute('aria-sort', on ? (sortState.dir > 0 ? 'ascending' : 'descending') : 'none');
+          }
+          render();
+        }
+
+        // Stripes by position in the view, not by DOM position: the virtual
+        // window starts with a spacer row.
+        function makeRow(r, i) {
+          const tr = document.createElement('tr');
+          if (i % 2) tr.className = 'alt';
+          if (marked.has(r)) tr.classList.add('marked');
+          tr.dataset.row = r; tr.dataset.pos = i;
+          const n = document.createElement('td');
+          n.className = 'num'; n.textContent = String(r - from + 1);
+          n.title = 'Click to mark the row for Copy, Shift+click to mark the rows between, Esc to clear';
+          tr.appendChild(n);
+          const row = rows[r];
+          for (let c = 0; c < width; c++) {
+            const td = document.createElement('td');
+            td.textContent = row[c] === undefined ? '' : row[c];
+            if (isRight(c)) td.className = 'right';
+            tr.appendChild(td);
+          }
+          return tr;
+        }
+
+        function spacer(height) {
+          const tr = document.createElement('tr');
+          tr.className = 'spacer';
+          const td = document.createElement('td');
+          td.colSpan = width + 1; td.style.height = height + 'px';
+          tr.appendChild(td);
+          return tr;
+        }
+
+        // The table is laid out with fixed column widths (a <col> each), so
+        // they do not jump while scrolling a virtual table and the user can
+        // set them. A column starts as wide as its widest cell among the
+        // first rows, measured in the fonts the stylesheet gives, at most
+        // 60 characters; fitColumn() takes no limit.
+        const canvas = document.createElement('canvas').getContext('2d');
+        function textWidth(text, font) {
+          canvas.font = font;
+          let w = 0;
+          for (const line of String(text).split(/\r?\n|\r/)) w = Math.max(w, canvas.measureText(line).width);
+          return w;
+        }
+        function contentWidth(c, limit) {
+          const th = $('table').tHead.rows[0].cells[c + 1];
+          const thStyle = getComputedStyle(th);
+          const cellFont = getComputedStyle($('table')).font;
+          const pad = parseFloat(thStyle.paddingLeft) + parseFloat(thStyle.paddingRight) + 1;
+          let w = textWidth(th.firstChild ? th.firstChild.textContent : '', thStyle.font) + 14;  // + sort arrow
+          for (let r = from; r < Math.min(rows.length, from + SAMPLE_ROWS); r++)
+            w = Math.max(w, textWidth(rows[r][c] || '', cellFont));
+          return Math.max(MIN_WIDTH, Math.ceil(Math.min(w, limit) + pad));
+        }
+
+        function fixColumns() {
+          $('table').classList.toggle('virtual', virtual);
+          if (colWidths.length !== width + 1) {
+            const digit = textWidth('0', getComputedStyle($('table')).font);
+            colWidths = [Math.ceil(digit * (String(rows.length).length + 1) + 17)];
+            for (let c = 0; c < width; c++) colWidths.push(contentWidth(c, digit * 60));
+          }
+          const cols = $('table').querySelector('colgroup');
+          cols.replaceChildren(...colWidths.map(() => document.createElement('col')));
+          applyWidths();
+        }
+
+        function applyWidths() {
+          const cols = $('table').querySelector('colgroup').children;
+          colWidths.forEach((w, i) => { if (cols[i]) cols[i].style.width = w + 'px'; });
+          // Fixed layout needs a table width; the columns' sum keeps it
+          // from stretching them to the window.
+          $('table').style.width = colWidths.reduce((a, b) => a + b, 0) + 'px';
+          // Rows shown wrap anew: measure them again.
+          if (virtual) { shown = [-1, -1]; renderWindow(); }
+        }
+
+        function fitColumn(c) {
+          colWidths[c + 1] = contentWidth(c, Infinity);
+          applyWidths();
+        }
+
+        function render() {
+          const tbody = $('table').tBodies[0];
+          const wasVirtual = virtual;
+          virtual = order.length > FULL_LIMIT;
+          if (colsDirty || virtual !== wasVirtual) {
+            fixColumns();
+            colsDirty = false;
+            rowHeight = 0;
+          }
+          if (!virtual) {
+            const frag = document.createDocumentFragment();
+            order.forEach((r, i) => frag.appendChild(makeRow(r, i)));
+            tbody.replaceChildren(frag);
+            return;
+          }
+          if (!rowHeight) {
+            // A one-line row: the estimate for rows not shown yet.
+            const probe = makeRow(order[0], 0);
+            for (const td of probe.cells) td.textContent = '0';
+            tbody.replaceChildren(probe);
+            rowHeight = tbody.rows[0].getBoundingClientRect().height || 22;
+          }
+          heights = new Float64Array(order.length).fill(rowHeight);
+          fenwick = new Float64Array(order.length + 1);
+          for (let i = 1; i <= order.length; i++) {
+            fenwick[i] += rowHeight;
+            const j = i + (i & -i);
+            if (j <= order.length) fenwick[j] += fenwick[i];
+          }
+          shown = [-1, -1];
+          renderWindow();
+        }
+
+        // Fenwick tree over `heights`: offsetOf(i) is the height of rows
+        // 0..i-1, rowAt(y) the row that offset y falls in.
+        function addHeight(i, delta) {
+          for (let k = i + 1; k <= order.length; k += k & -k) fenwick[k] += delta;
+        }
+        function offsetOf(i) {
+          let s = 0;
+          for (let k = i; k > 0; k -= k & -k) s += fenwick[k];
+          return s;
+        }
+        function rowAt(y) {
+          let pos = 0, step = 1;
+          while (step * 2 <= order.length) step *= 2;
+          for (; step; step >>= 1)
+            if (pos + step <= order.length && fenwick[pos + step] <= y) { pos += step; y -= fenwick[pos]; }
+          return Math.min(pos, order.length - 1);
+        }
+
+        function renderWindow() {
+          // heights belong to `order`; render() sets them before this runs.
+          if (!virtual || !order.length || !heights || heights.length !== order.length) return;
+          const tbody = $('table').tBodies[0];
+          const top = tbody.getBoundingClientRect().top + window.scrollY;
+          const y = Math.max(0, window.scrollY - top);
+          const visible = rowAt(y);
+          const first = Math.max(0, visible - BUFFER);
+          const last = Math.min(order.length, rowAt(y + window.innerHeight) + 1 + BUFFER);
+          if (first === shown[0] && last === shown[1]) return;
+          shown = [first, last];
+          const frag = document.createDocumentFragment();
+          frag.appendChild(spacer(offsetOf(first)));
+          for (let i = first; i < last; i++) frag.appendChild(makeRow(order[i], i));
+          const bottom = spacer(0);
+          frag.appendChild(bottom);
+          tbody.replaceChildren(frag);
+
+          // Measure what was shown; rows above the first visible one that
+          // grew would push it down: scroll by as much to keep it in place.
+          let shift = 0;
+          for (let i = first, tr = tbody.rows[1]; i < last; i++, tr = tr.nextElementSibling) {
+            const h = tr.getBoundingClientRect().height;
+            if (h !== heights[i]) {
+              addHeight(i, h - heights[i]);
+              if (i < visible) shift += h - heights[i];
+              heights[i] = h;
+            }
+          }
+          bottom.cells[0].style.height = (offsetOf(order.length) - offsetOf(last)) + 'px';
+          if (shift) window.scrollBy(0, shift);
+        }
+
+        let pending = false;
+        window.addEventListener('scroll', () => {
+          if (pending) return;
+          pending = true;
+          setTimeout(() => { pending = false; renderWindow(); }, 16);
+        }, { passive: true });
+        window.addEventListener('resize', () => { shown = [-1, -1]; renderWindow(); });
+
+        // Column width: drag a header's right edge (the grip), double-click
+        // it to fit the content.
+        let drag = null;
+        $('table').tHead.addEventListener('pointerdown', e => {
+          if (!e.target.classList.contains('grip') || e.button !== 0) return;
+          const c = +e.target.parentElement.dataset.col;
+          drag = { c, x: e.clientX, w: colWidths[c + 1] };
+          e.target.setPointerCapture(e.pointerId);
+          document.body.classList.add('resizing');
+          e.preventDefault();
+        });
+        $('table').tHead.addEventListener('pointermove', e => {
+          if (!drag) return;
+          colWidths[drag.c + 1] = Math.max(MIN_WIDTH, Math.round(drag.w + e.clientX - drag.x));
+          applyWidths();
+        });
+        // The click that ends a drag may land on the header itself.
+        let dragged = false;
+        const endDrag = () => {
+          if (drag) { dragged = true; setTimeout(() => { dragged = false; }, 0); }
+          drag = null;
+          document.body.classList.remove('resizing');
+        };
+        $('table').tHead.addEventListener('pointerup', endDrag);
+        $('table').tHead.addEventListener('pointercancel', endDrag);
+        $('table').tHead.addEventListener('dblclick', e => {
+          if (e.target.classList.contains('grip')) fitColumn(+e.target.parentElement.dataset.col);
+        });
+
+        $('table').tHead.addEventListener('click', e => {
+          const th = e.target.closest('th');
+          // A click on the grip ends a resize, not a sort; the filter row
+          // does neither.
+          if (!th || th.parentElement.classList.contains('filters')) return;
+          if (dragged || e.target.classList.contains('grip')) return;
+          const col = +th.dataset.col;
+          // "#" marks every row shown (the filter's, if one is set), or
+          // clears all marks when they are all marked already.
+          if (col < 0) {
+            if (order.length && order.every(r => marked.has(r))) marked.clear();
+            else order.forEach(r => marked.add(r));
+            anchor = -1;
+            showMarks();
+            return;
+          }
+          // ascending -> descending -> file order -> ascending ... File
+          // order keeps the column, so its own dir (0) has to lead back to
+          // ascending.
+          if (sortState.col !== col || !sortState.dir) sortState = { col, dir: 1 };
+          else sortState = { col, dir: sortState.dir === 1 ? -1 : 0 };
+          update();
+        });
+        let filterTimer = 0;
+        $('filter').addEventListener('input', () => {
+          clearTimeout(filterTimer);
+          filterTimer = setTimeout(update, 150);
+        });
+        // Marking rows for Copy: a click on the number toggles one row,
+        // Shift+click gives the rows from the last one clicked to this one
+        // the state that one has now.
+        function showMarks() {
+          for (const tr of $('table').tBodies[0].rows)
+            if (tr.dataset.row !== undefined) tr.classList.toggle('marked', marked.has(+tr.dataset.row));
+          const info = $('info').textContent.replace(/ · \d+ marked$/, '');
+          $('info').textContent = info + (marked.size ? ` · ${marked.size} marked` : '');
+        }
+        $('table').tBodies[0].addEventListener('mousedown', e => {
+          // No text selection from clicking (and Shift+clicking) numbers.
+          if (e.target.closest('td.num')) e.preventDefault();
+        });
+        $('table').tBodies[0].addEventListener('click', e => {
+          const td = e.target.closest('td.num');
+          const tr = td && td.parentElement;
+          if (!tr || tr.dataset.row === undefined) return;
+          const pos = +tr.dataset.pos, r = +tr.dataset.row;
+          if (e.shiftKey && anchor >= 0 && anchor < order.length) {
+            const on = marked.has(order[anchor]);
+            for (let i = Math.min(anchor, pos); i <= Math.max(anchor, pos); i++)
+              on ? marked.add(order[i]) : marked.delete(order[i]);
+          } else {
+            marked.has(r) ? marked.delete(r) : marked.add(r);
+            anchor = pos;
+          }
+          showMarks();
+        });
+        document.addEventListener('keydown', e => {
+          if (e.key === 'Escape' && marked.size && e.target.tagName !== 'INPUT') {
+            marked.clear(); anchor = -1; showMarks();
+          }
+        });
+
+        // ▾ beside a column's filter box: the column's values (the first
+        // spelling of each, case ignored) with how often they occur, to
+        // check the ones to keep. The box gets the shorter of "=a|=b" and
+        // "!=c|!=d" (evCsv.valuesFilter), so it can still be edited.
+        const PICK_LIMIT = 1000;
+        let pick = null;
+        function closePick() { if (pick) { pick.remove(); pick = null; } }
+        function openPick(c, th) {
+          closePick();
+          const counts = new Map();
+          for (let r = from; r < rows.length; r++) {
+            const v = (rows[r][c] || '').trim(), key = v.toLowerCase();
+            const seen = counts.get(key);
+            if (seen) seen.n++; else counts.set(key, { v, n: 1 });
+          }
+          pick = document.createElement('div');
+          pick.id = 'pick'; pick.evCol = c;
+          const at = th.getBoundingClientRect();
+          pick.style.left = Math.max(0, Math.min(at.left, window.innerWidth - 300)) + 'px';
+          pick.style.top = at.bottom + 'px';
+          document.body.appendChild(pick);
+          if (counts.size > PICK_LIMIT) {
+            pick.textContent = `${counts.size} different values, too many to list: type a filter instead.`;
+            return;
+          }
+          const entries = [...counts.values()];
+          const values = evCsv.sortOrder(entries.map(e => [e.v]), 0, 0, types[c], true).map(i => entries[i]);
+          const input = th.querySelector('input');
+          const now = evCsv.filterValues(input.value);
+          const typed = !now && input.value.trim();
+          const on = e => !now ? true : now.keep === now.values.includes(e.v.toLowerCase());
+
+          const tools = document.createElement('div');
+          tools.className = 'tools';
+          const search = document.createElement('input');
+          search.type = 'search'; search.placeholder = 'find a value';
+          const all = document.createElement('button'), none = document.createElement('button');
+          all.type = none.type = 'button'; all.textContent = 'All'; none.textContent = 'None';
+          tools.append(search, all, none);
+          pick.appendChild(tools);
+          if (typed) {
+            const note = document.createElement('div');
+            note.className = 'note';
+            note.textContent = 'Checking values replaces the filter typed.';
+            pick.appendChild(note);
+          }
+          const list = document.createElement('div');
+          list.className = 'list';
+          const boxes = values.map(e => {
+            const label = document.createElement('label');
+            const box = document.createElement('input');
+            box.type = 'checkbox'; box.checked = on(e); box.evValue = e.v;
+            const text = document.createElement('span');
+            text.textContent = e.v || '(empty)';
+            if (!e.v) text.className = 'empty';
+            const n = document.createElement('span');
+            n.className = 'count'; n.textContent = e.n;
+            label.append(box, text, n);
+            list.appendChild(label);
+            return box;
+          });
+          pick.appendChild(list);
+          const apply = () => {
+            input.value = evCsv.valuesFilter(values.map(e => e.v), boxes.filter(b => b.checked).map(b => b.evValue));
+            filterTexts[c] = input.value;
+            columnFiltersChanged();
+          };
+          list.addEventListener('change', apply);
+          // All / None act on the values the search shows.
+          const shownBoxes = () => boxes.filter(b => !b.parentElement.hidden);
+          all.addEventListener('click', () => { shownBoxes().forEach(b => { b.checked = true; }); apply(); });
+          none.addEventListener('click', () => { shownBoxes().forEach(b => { b.checked = false; }); apply(); });
+          search.addEventListener('input', () => {
+            const q = search.value.trim().toLowerCase();
+            for (const b of boxes) b.parentElement.hidden = !!q && !b.evValue.toLowerCase().includes(q);
+          });
+          search.focus();
+        }
+        document.addEventListener('mousedown', e => {
+          if (pick && !pick.contains(e.target) && !e.target.closest('button.pick')) closePick();
+        });
+        document.addEventListener('keydown', e => {
+          if (pick && e.key === 'Escape') { closePick(); e.stopImmediatePropagation(); }
+        }, true);
+        window.addEventListener('resize', closePick);
+
+        function columnFiltersChanged() {
+          cellTests = filterTexts.map((t, c) => evCsv.cellFilter(t, types[c]));
+          for (const input of $('table').tHead.querySelectorAll('tr.filters input'))
+            input.classList.toggle('active', !!cellTests[+input.dataset.col]);
+          update();
+        }
+        // A focused filter box grows to at least 240 px (csv.css), to the
+        // left when the window has no room for that on the right.
+        $('table').tHead.addEventListener('focusin', e => {
+          const th = e.target.closest('tr.filters th');
+          if (th && e.target.tagName === 'INPUT')
+            th.classList.toggle('open-left', th.getBoundingClientRect().left + 246 > document.documentElement.clientWidth);
+        });
+        let columnTimer = 0;
+        $('table').tHead.addEventListener('input', e => {
+          if (e.target.dataset.col === undefined) return;
+          filterTexts[+e.target.dataset.col] = e.target.value;
+          clearTimeout(columnTimer);
+          columnTimer = setTimeout(columnFiltersChanged, 150);
+        });
+
+        $('encoding').addEventListener('change', () => load());
+        $('delimiter').addEventListener('change', () => load());
+        $('header').addEventListener('change', () => load(true));
+
+        // The header row sticks below the bar, whose height depends on
+        // whether it wraps.
+        new ResizeObserver(() => document.body.style.setProperty('--bar-height', $('bar').offsetHeight + 'px'))
+          .observe($('bar'));
+        load();
+        // shown (sorted, filtered), all of them even when only those in
+        // view are in the page; the header row first when there is one; as
+          const pick = marked.size ? sorted.filter(r => marked.has(r)) : order;
+          const note = marked.size ? `Copied ${pick.length} marked row${pick.length === 1 ? '' : 's'}` : undefined;
+      })();
+    </script>
+  </body>
+</html>

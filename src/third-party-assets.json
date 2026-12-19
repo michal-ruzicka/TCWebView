@@ -97,6 +97,13 @@
       "source": "https://github.com/Trinovantes/rst-compiler",
       "tarball": "https://registry.npmjs.org/rst-compiler/-/rst-compiler-0.5.9.tgz",
       "integrity": "sha512-eWHoAKYJC+b8tW6MgZQNqv/Oa+9l5npPW3EGVpTHitkRa6YvwIxQjqsA+Iotv974pdlz8DXC9ELKJ3AVtyrR3w=="
+    },
+    "papaparse": {
+      "version": "5.7.2",
+      "license": "MIT",
+      "source": "https://github.com/mholt/PapaParse",
+      "tarball": "https://registry.npmjs.org/papaparse/-/papaparse-5.7.2.tgz",
+      "integrity": "sha512-yRPSoKeuvndaxIyK7YYBQ0ZA9OvF7DkDIH4PYB5Ro7lUi3nB8hQhqELHlJ1DwyrTa25jORyhyiG0OsN1RbBdhA=="
     }
   },
   "files": [
@@ -263,11 +270,23 @@
       "package": "rst-compiler",
       "path": "LICENSE",
       "sha256": "21f37e8e61cdda416db2d5ff4ee6ea927ac82b94bb07898be0be4b023f80ed88"
+    },
+    {
+      "dest": "csv/papaparse.js",
+      "package": "papaparse",
+      "path": "papaparse.js",
+      "sha256": "b38e5af33de644665c8f8771a16cff05fc00c369bf93ef965e8a8c4776104320"
+    },
+    {
+      "dest": "csv/LICENSE-papaparse.txt",
+      "package": "papaparse",
+      "path": "LICENSE",
+      "sha256": "99aa68e4b42758b09828a46515f70369e5463458ab7a990189f641af2b8d9b4e"
     }
   ],
   "notice": {
     "dest": "THIRD-PARTY.md",
-    "sha256": "8859e067533855a8ce712dc37751c6f4019b30a72955c6f2c304b3dbb09b2b14"
+    "sha256": "932953f5e00e5b80aa583eab162af5d37947a8a0f7177992b0d70aa7a2ac0d15"
   },
   "committed": [
     {

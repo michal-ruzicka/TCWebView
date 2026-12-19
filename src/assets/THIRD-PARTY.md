@@ -92,6 +92,14 @@ SHA-512 integrity; license texts are next to the files that use them.
 - Integrity: `sha512-EygjzaKoDJqgnWXeZ97tDlzNJUo74ZG1Es1LEpuf0pDQFJrUspVTQMNVbtEfzupTuZd4uYzEJsdMGRCJN7Zh4A==`
 - Files: `mhtml/LICENSE-mhtml2html.txt`
 
+## papaparse 5.7.2
+
+- License: MIT
+- Source: https://github.com/mholt/PapaParse
+- Tarball: https://registry.npmjs.org/papaparse/-/papaparse-5.7.2.tgz
+- Integrity: `sha512-yRPSoKeuvndaxIyK7YYBQ0ZA9OvF7DkDIH4PYB5Ro7lUi3nB8hQhqELHlJ1DwyrTa25jORyhyiG0OsN1RbBdhA==`
+- Files: `csv/LICENSE-papaparse.txt`, `csv/papaparse.js`
+
 ## postal-mime 4.2.1
 
 - License: MIT-0

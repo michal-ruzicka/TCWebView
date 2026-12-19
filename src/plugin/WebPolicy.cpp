@@ -422,6 +422,33 @@ std::wstring EvhContentType(const std::filesystem::path& path, const std::string
 	return L"application/octet-stream";
 }
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+std::string CsvLoaderSetting(const std::string& key, const std::string& value)
+{
+	if (key == "Encoding")
+	{
+		if (value.size() > 32)
+			return "";
+		for (const char c : value)
+			if (!std::isalnum(static_cast<unsigned char>(c)) && c != '-' && c != '_')
+				return "";
+		return value;
+	}
+	if (key == "Delimiter")
+	{
+		if (value == "," || value == ";" || value == "|")
+			return value;
+		if (value == "\t" || asciiLower(value) == "tab")
+			return "tab";
+		return "";
+	}
+	if (key == "Header")
+		return value == "1" || value == "0" ? value : "auto";
+	return "";
+}
+//------------------------------------------------------------------------
+
 //------------------------------------------------------------------------
 int DataFontSize(const std::string& value)
 {
@@ -459,6 +486,23 @@ std::string DataViewClasses(const std::string& indentGuides, const std::string& 
 		classes += classes.empty() ? "wrap" : " wrap";
 	return classes;
 }
+//------------------------------------------------------------------------
+std::string AnsiCodePageLabel(unsigned codePage)
+{
+	switch (codePage)
+	{
+	case 874: return "windows-874";
+	case 932: return "shift_jis";
+	case 936: return "gbk";
+	case 949: return "euc-kr";
+	case 950: return "big5";
+	default:
+		if (codePage >= 1250 && codePage <= 1258)
+			return "windows-" + std::to_string(codePage);
+		return "";
+	}
+}
+//------------------------------------------------------------------------
 
 //------------------------------------------------------------------------
 bool CleanupOnExitEnabled(const std::string& value)

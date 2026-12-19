@@ -74,6 +74,13 @@ detect string, so the file types listed are the current ones.
 
 ### Added
 
+- **Column filters in tables**: a box under each CSV/TSV column header
+  filters by that column: text it contains, `=` equal, `!` not
+  containing, `!=` not equal, `>` `>=` `<` `<=` by the column's numbers
+  or dates; several joined with `|` (`=a|=b` keeps both, `!=a|!=b` drops
+  both). The ▾ beside a box lists the column's values with their counts
+  to check the ones to keep. A box widens while it is typed in. All of
+  them and the Filter box apply together.
 - **Diffs and patches (`.diff`, `.patch`) are shown highlighted** in the
   data viewer, as written and with line numbers: added and removed lines
   on a green and red tint, hunk and file headers marked, file names in
@@ -156,6 +163,20 @@ detect string, so the file types listed are the current ones.
 
 - **The release ZIP includes `examples/`:** a valid sample of every
   supported format, described in `examples/README.md`.
+
+- **CSV and TSV files are shown as a sortable table** (`[Extensions] CSV`).
+  The encoding (BOM, UTF-8, otherwise Windows' ANSI code page as in
+  Excel), the separator and the header row are detected and can be
+  switched in a bar above the table. A click on a column header sorts by
+  its values: numbers in either decimal notation, Czech and ISO dates,
+  text with numbers in natural order; empty cells last. A filter keeps
+  the rows that contain a text. Columns start as wide as their content
+  (at most 60 characters); dragging a header's right edge sets a
+  column's width, as in a spreadsheet, and a double click there fits it
+  to its content. A value wider than its column wraps: every value is
+  always shown whole, also multi-line ones in large files.
+  Files of 100,000 rows open in seconds:
+  beyond 3,000 rows only the rows in view are laid out.
 
 ### Fixed
 

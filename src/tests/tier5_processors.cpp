@@ -493,7 +493,7 @@ TEST_CASE("Every file type is recognised below a path longer than MAX_PATH", "[t
 	while (dir.native().size() < 300)
 		dir /= std::wstring(40, L'd');
 	REQUIRE(fs::create_directories(ForFileApi(dir)));
-	for (const wchar_t* name : { L"a.md", L"a.html", L"a.pdf", L"a.url", L"a.json", L"a.png", L"a.adoc" })
+	for (const wchar_t* name : { L"a.md", L"a.html", L"a.pdf", L"a.url", L"a.json", L"a.csv", L"a.png", L"a.adoc" })
 	{
 		const fs::path f = dir / name;
 		REQUIRE(f.native().size() > MAX_PATH);

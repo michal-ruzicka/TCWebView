@@ -133,6 +133,12 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   are an empty span (`::after` is the mark plus `\A`) and an empty
   indent box, computed in font columns (tabs, wide characters as the
   loader's widest-line count); rewrapped when `#content`'s width changes.
+- The CSV viewer (`assets/csv`) shows cells with `textContent` only and
+  virtualises tables above 3,000 rows (100k rows take ~13 s to lay out
+  in full). Values are never cut off (the user's rule): they wrap within
+  the column, so virtual rows have measured, variable heights. `[CSV]` ini values reach its JavaScript only through
+  `CsvLoaderSetting`. Headless Chromium throttles timers on its hidden
+  page: test the scroll window through `resize`, not `scroll`.
 
 ## Versions
 

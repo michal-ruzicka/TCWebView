@@ -4,34 +4,10 @@
 #include "../WlxDetect.h"
 #include "../WebPolicy.h"
 #include <regex>
-#include <format>
 #include <string>
-#include <locale>
-#include <cwctype>
 #include <cctype>
-#include <sstream>
 #include <algorithm>
 
-//------------------------------------------------------------------------
-namespace
-{
-// Cross-platform case-insensitive wide-string compare (replaces the
-// Win32-only _wcsicmp).
-int wcsicmp(const std::wstring& a, const std::wstring& b)
-{
-	if (a.size() != b.size())
-		return a.size() < b.size() ? -1 : 1;
-	for (size_t i = 0; i < a.size(); ++i)
-	{
-		auto ca = std::towlower(static_cast<wint_t>(a[i]));
-		auto cb = std::towlower(static_cast<wint_t>(b[i]));
-		if (ca != cb)
-			return ca < cb ? -1 : 1;
-	}
-	return 0;
-}
-
-} // anonymous namespace
 //------------------------------------------------------------------------
 ProcessorInterface::ProcessorInterface()
 {

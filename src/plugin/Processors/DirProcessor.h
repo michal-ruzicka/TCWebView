@@ -16,8 +16,8 @@
 class DirProcessor : public ProcessorInterface
 {
 public:
-	virtual bool InitPath(const std::filesystem::path& path);
-	virtual void OpenIn(IWebView& webView) const;
+	bool InitPath(const std::filesystem::path& path) override;
+	void OpenIn(IWebView& webView) const override;
 	// Right-clicking a thumbnail opens the shell menu of that entry.
 	unsigned hostCommands() const override { return HostCommand::ShellMenu; }
 	std::vector<WStrPair> themeStylesheets() const override;

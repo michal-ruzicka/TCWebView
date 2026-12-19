@@ -11,9 +11,9 @@
 class HtmlProcessor : public ProcessorInterface
 {
 public:
-	virtual bool InitPath(const std::filesystem::path& path);
-	virtual void OpenIn(IWebView& webView) const;
-	virtual bool supportsEncodingOverride() const override { return true; }
+	bool InitPath(const std::filesystem::path& path) override;
+	void OpenIn(IWebView& webView) const override;
+	bool supportsEncodingOverride() const override { return true; }
 	std::vector<WStrPair> themeStylesheets() const override;
 	// The [HTML] CSS and CSSDark URLs (CSS when CSSDark is missing) linked
 	// into pages of local files (AddApplyStyleScript).

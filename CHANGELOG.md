@@ -74,6 +74,23 @@ detect string, so the file types listed are the current ones.
 
 ### Added
 
+- **Diffs and patches (`.diff`, `.patch`) are shown highlighted** in the
+  data viewer, as written and with line numbers: added and removed lines
+  on a green and red tint, hunk and file headers marked, file names in
+  their own colour (in headers and the diffstat), and for
+  `git format-patch` files the mail headers, subject and diffstat too.
+  Unified (`diff -u`, `git diff`), context (`diff -c`) and normal
+  (`diff`) output are all understood, as are `diff -r`'s `Only in` lines.
+  Lines are read by the hunk headers' line counts, so a commit message's
+  `- item` or a `-- ` signature is not taken for a removed line. The code
+  in the hunks is highlighted in the language of its file, and the words
+  that changed between a removed line and the added line replacing it
+  are marked. With several files, a list at the top leads to each and
+  collapses or expands them all, and so does a click on a path in a
+  diffstat; every file's header collapses it. Indent
+  guides stay off for diffs. Like the other data types, an existing
+  `TCWebView.ini` with its own `Data` list needs `DIFF,PATCH` added.
+
 - **Blocks fold in the data viewer** (JSON, YAML, XML, XSLT, XSD): a
   click on the marker next to a line number folds the lines indented
   below it, and shows how many are hidden; another click unfolds them.

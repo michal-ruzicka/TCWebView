@@ -1,4 +1,4 @@
-/* Data viewer (JSON, YAML, XML, XSLT), dark theme. The code colours come
+/* Data viewer (JSON, YAML, XML, XSLT, diffs), dark theme. The code colours come
    from the highlight.js theme. */
 body { margin: 0; background: #0d1117; color: #e6edf3; }
 /* --font-size: [Data] FontSize in TCWebView.ini (set by loader.html). */
@@ -57,6 +57,7 @@ body { margin: 0; background: #0d1117; color: #e6edf3; }
 #content { --guide: transparent; --ws: transparent; --trail: transparent; }
 #content.guides { --guide: #30363d; }
 #content.ws { --ws: #484f58; --trail: rgba(248, 81, 73, 0.18); }
+
 /* Wrapped lines (Lister's "Wrap text", the W key; pretty.js wrap): a row that
    a line goes on from ends in a mark, generated content like the line
    break after it, so neither is copied or found by find-in-page. The text
@@ -67,6 +68,38 @@ body { margin: 0; background: #0d1117; color: #e6edf3; }
 #content.wrap.numbered > .chunk { grid-template-columns: var(--gutter) minmax(0, 1fr); }
 #content.wrap pre.wrap-css { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* Diffs and patches (pretty.js diffHtml); see data.css. */
+#content .dl { display: inline-block; min-width: 100%; vertical-align: top; }
+#content .d-add { background: rgba(46, 160, 67, 0.18); }
+#content .d-del { background: rgba(248, 81, 73, 0.18); }
+#content .d-hunk { background: rgba(56, 139, 253, 0.15); color: #8b949e; }
+#content .d-range { color: #79c0ff; }
+#content .d-file { font-weight: 600; }
+#content .d-path, #files .d-path { color: #d2a8ff; }
+#content .d-meta { color: #8b949e; }
+#content .d-key { color: #7ee787; font-weight: 600; }
+#content .d-subject { font-weight: 600; }
+#content .d-plus, #files .d-plus { color: #3fb950; }
+#content .d-minus, #files .d-minus { color: #f85149; }
+#content .d-note { color: #8b949e; font-style: italic; }
+
+/* Diffs: changed words, the file list and the collapse button; see data.css. */
+#content .d-add .d-word { background: rgba(46, 160, 67, 0.45); }
+#content .d-del .d-word { background: rgba(248, 81, 73, 0.45); }
+#files { padding: 6px 12px; border-bottom: 1px solid #30363d; font: 13px/1.6 "Segoe UI", sans-serif; }
+#files summary { cursor: pointer; }
+#files ul { margin: 4px 0 0; padding: 0 0 0 18px; list-style: none;
+            font: var(--font-size, 13px)/1.5 Consolas, "Cascadia Mono", monospace; }
+#files a { text-decoration: none; }
+#files a:hover { text-decoration: underline; }
+#files button, #content .head::after { font: 12px "Segoe UI", sans-serif; color: #e6edf3; background: #21262d;
+                                       border: 1px solid #30363d; border-radius: 4px; padding: 0 6px; cursor: pointer; }
+#content .chunk.head { position: relative; }
+/* A collapsed file's body: .chunk's display: grid would win over [hidden]. */
+#content.numbered > .chunk[hidden] { display: none; }
+#content .head::after { position: absolute; top: 0; right: 0; content: "\25BE  collapse"; user-select: none; }
+#content .head.folded::after { content: "\25B8  expand"; }
+#content .folded { opacity: 0.75; }
 
 /* Folding (loader.html paint): markers are part of the gutter's
    generated text; a folded line ends in an empty span whose label says
@@ -75,3 +108,6 @@ body { margin: 0; background: #0d1117; color: #e6edf3; }
 #content .fold-more::after { content: " \22EF  " attr(data-n) " lines "; margin-left: 1ch; padding: 0 4px;
                               border-radius: 4px; font-size: 85%; user-select: none;
                               color: #8b949e; background: #30363d; }
+/* Paths in a diffstat lead to their file (loader.html). */
+#content .d-jump { cursor: pointer; }
+#content .d-jump:hover { text-decoration: underline; color: #e2c5ff; }

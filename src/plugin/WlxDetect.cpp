@@ -37,7 +37,7 @@ std::string ExtensionList(const mINI::INIStructure& ini, const std::string& type
 {
 	const auto& extIni = ini.get("Extensions");
 	if (!extIni.has(type) && type == "Data")
-		return "JSON,XML,YAML,YML,XSL,XSLT,XSD";
+		return "JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH";
 	return extIni.get(type);
 }
 //------------------------------------------------------------------------

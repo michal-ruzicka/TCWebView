@@ -2,8 +2,8 @@
 
 #include "BaseFileProcessor.h"
 
-// JSON, YAML and XML ([Extensions] Data): shown as indented, highlighted
-// source by Resources/assets/data/loader.html. The loader only formats
+// JSON, YAML, XML and diffs ([Extensions] Data): shown as indented or
+// as-written, highlighted source by src/assets/data/loader.html. The loader only formats
 // text, so it gets no host commands.
 //------------------------------------------------------------------------
 class DataProcessor : public BaseFileProcessor

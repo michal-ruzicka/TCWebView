@@ -1,6 +1,6 @@
 // Formatting for the data viewer (data/loader.html): JSON and XML are
-// re-indented, YAML is shown as written. Plain functions on strings, no
-// DOM output, so they can be tested outside the viewer.
+// re-indented, YAML and diffs are shown as written. Plain functions on
+// strings, no DOM output, so they can be tested outside the viewer.
 //
 // The result comes in chunks of about CHUNK_LINES lines, cut only where
 // no multi-line token (XML comment, CDATA, text; YAML block scalar) can
@@ -200,6 +200,459 @@
     return chunks;
   }
 
+  // ---- Diffs and patches -----------------------------------------------
+  // The three formats of diff(1) and git: unified (diff -u, git diff,
+  // git format-patch, also several patches in one mailbox), context
+  // (diff -c) and normal (plain diff). Lines are classified by where they
+  // stand, not by their first character alone: every hunk header says how
+  // many lines its body has, so a commit message's "- item", a mail
+  // signature "-- " or a quoted "> " line is never taken for a change.
+  var HUNK = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/;
+  var CTX_OLD = /^\*\*\* (\d+)(?:,(\d+))? \*\*\*\*$/;
+  var CTX_NEW = /^--- (\d+)(?:,(\d+))? ----$/;
+  var NORMAL = /^(\d+)(?:,(\d+))?([acd])(\d+)(?:,(\d+))?$/;
+  var FILE_HEADER = new RegExp('^(?:diff |index [0-9a-f]|Index: |={67}$|(?:new|deleted) file mode |' +
+    'old mode |new mode |similarity index |dissimilarity index |rename (?:from|to) |copy (?:from|to) |' +
+    'Binary files |GIT binary patch$|Only in |Files .* differ$|Common subdirectories: )');
+  var MAIL_FROM = /^From [0-9a-f]{40} /;
+  var DIFF_START = /^(?:diff |Index: |From [0-9a-f]{40} |--- \S|\*\*\* \S|\d+(?:,\d+)?[acd]\d+(?:,\d+)?\r?\n)/;
+
+  // Lines a range "a,b" (or "a") covers; a context diff writes "0" for
+  // an empty side.
+  function rangeLines(a, b) {
+    return b === undefined ? (+a === 0 ? 0 : 1) : +b - +a + 1;
+  }
+
+  // One kind per line: '' plain (commit message, anything else), 'ctx'
+  // (a hunk's context), 'add', 'del', 'note' ("\ No newline at end of file"),
+  // 'hunk', 'file' (file headers), 'hdr' / 'subject' (mail headers),
+  // 'sep' (the "---" before a diffstat or between a normal diff's
+  // sides, the "***************" between context hunks), 'stat'
+  // (diffstat lines), 'sig' ("-- " and the signature after it).
+  function diffKinds(lines) {
+    var kinds = [], state = 'text';
+    var old = 0, add = 0;                    // unified hunk: lines to come
+    var cOld = 0, cFresh = false, cNew = 0;  // context hunk: its two sides
+    var nOld = 0, nSep = false, nNew = 0;    // normal hunk: <, ---, >
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i], c = l.charAt(0), k = '';
+      if (c === '\\' && (old || add || cOld || cNew || nOld || nNew || nSep)) { kinds.push('note'); continue; }
+      if (old > 0 || add > 0) {
+        if (c === '-' && old > 0) { k = 'del'; old--; }
+        else if (c === '+' && add > 0) { k = 'add'; add--; }
+        else if ((c === ' ' || l === '') && old > 0 && add > 0) { k = 'ctx'; old--; add--; }
+        else old = add = 0;  // a hunk cut short: read the line afresh
+        if (k) { kinds.push(k); continue; }
+      }
+      // A context hunk's old side is left out when it only adds lines,
+      // its new side when it only removes them.
+      if (cOld > 0) {
+        if (cFresh && CTX_NEW.test(l)) cOld = 0;
+        else if (/^[-!] /.test(l) || /^  /.test(l) || l === '' || l === ' ') {
+          kinds.push(c === '-' || c === '!' ? 'del' : 'ctx');
+          cOld--; cFresh = false;
+          continue;
+        } else cOld = 0;
+      }
+      if (cNew > 0) {
+        if (/^[+!] /.test(l) || /^  /.test(l) || l === '' || l === ' ') {
+          kinds.push(c === '+' || c === '!' ? 'add' : 'ctx');
+          cNew--;
+          continue;
+        }
+        cNew = 0;
+      }
+      if (nOld > 0) {
+        if (/^<(?:[ \t]|$)/.test(l)) { kinds.push('del'); nOld--; continue; }
+        nOld = 0; nSep = false;
+      }
+      if (nSep) {
+        nSep = false;
+        if (l === '---') { kinds.push('sep'); continue; }
+        nNew = 0;
+      }
+      if (nNew > 0) {
+        if (/^>(?:[ \t]|$)/.test(l)) { kinds.push('add'); nNew--; continue; }
+        nNew = 0;
+      }
+      var m;
+      if ((m = HUNK.exec(l))) {
+        old = m[1] === undefined ? 1 : +m[1];
+        add = m[2] === undefined ? 1 : +m[2];
+        state = 'diff';
+        k = 'hunk';
+      } else if ((m = CTX_OLD.exec(l)) && state !== 'mail' && state !== 'message') {
+        cOld = rangeLines(m[1], m[2]);
+        cFresh = true;
+        state = 'diff';
+        k = 'hunk';
+      } else if ((m = CTX_NEW.exec(l)) && state === 'diff') {
+        cNew = rangeLines(m[1], m[2]);
+        k = 'hunk';
+      } else if (l === '***************' && state === 'diff') {
+        k = 'sep';
+      } else if ((m = NORMAL.exec(l)) && (state === 'text' || state === 'diff')) {
+        // "a,bcc,d": lines a..b of the old file changed into c..d; "a"
+        // adds after line a, "d" deletes (the other side's number is
+        // only a position).
+        nOld = m[3] === 'a' ? 0 : rangeLines(m[1], m[2]);
+        nSep = m[3] === 'c';
+        nNew = m[3] === 'd' ? 0 : rangeLines(m[4], m[5]);
+        state = 'diff';
+        k = 'hunk';
+      } else if (c === '\\' && state === 'diff') {
+        // "\ No newline at end of file" after a hunk's last line
+        k = 'note';
+      } else if (MAIL_FROM.test(l)) {
+        state = 'mail';
+        k = 'hdr';
+      } else if (state === 'mail' && (/^[A-Za-z][\w-]*: /.test(l) || /^[ \t]\S/.test(l))) {
+        k = /^Subject: /.test(l) || (/^[ \t]/.test(l) && kinds[i - 1] === 'subject') ? 'subject' : 'hdr';
+      } else if (FILE_HEADER.test(l)) {
+        state = 'diff';
+        k = 'file';
+      } else if ((/^--- /.test(l) && /^\+\+\+ /.test(lines[i + 1] || '')) ||
+                 (/^\*\*\* \S/.test(l) && /^--- \S/.test(lines[i + 1] || '') && !CTX_NEW.test(lines[i + 1]))) {
+        // A unified (---, +++) or context (***, ---) pair of file names
+        kinds.push('file', 'file');
+        i++;
+        state = 'diff';
+        continue;
+      } else if (l === '-- ' && state !== 'text') {
+        state = 'sig';
+        k = 'sig';
+      } else if (state === 'sig') {
+        k = 'sig';
+      } else if (state === 'mail' || state === 'message') {
+        // Mail headers end at the first blank line; the message runs to
+        // the "---" line git puts before the diffstat.
+        state = l === '---' ? 'stat' : 'message';
+        k = l === '---' ? 'sep' : '';
+      } else if (state === 'stat' && /^ \S.* \| +(?:\d+ ?[+-]*|Bin\b.*)$/.test(l)) {
+        k = 'stat';
+      } else if (state === 'stat' && /^ (?:(?:create|delete) mode \d+ |mode change \d+ => \d+ |rename |copy )\S/.test(l)) {
+        k = 'statmode';
+      }
+      kinds.push(k);
+    }
+    return kinds;
+  }
+
+  var DIFF_CLASS = { add: 'dl d-add', del: 'dl d-del', note: 'd-note', hunk: 'dl d-hunk', file: 'd-file',
+                     subject: 'd-subject', sep: 'd-note', sig: 'd-note' };
+
+  // File headers: what comes before a path, the path(s), what follows.
+  // A pattern's groups alternate text and path, starting with text.
+  var FILE_PATHS = [
+    /^(diff(?: +-\S+)* +)(.*)()$/,                       // diff --git a/x b/x, diff -ru a/x b/x
+    /^(--- |\+\+\+ |\*\*\* )([^\t]*)(.*)$/,              // --- a/x<TAB>date
+    /^((?:rename|copy) (?:from|to) |Index: )(.*)()$/,
+    /^(Only in )(.*?)(: )(.*)()$/,
+    /^((?:Binary )?[Ff]iles )(.*?)( and )(.*?)( differ)$/,
+    /^(Common subdirectories: )(.*?)( and )(.*)()$/
+  ];
+  // File headers with no path: object names, modes, similarity.
+  var FILE_META = /^(?:index |(?:old|new|deleted|new file) mode |(?:new|deleted) file mode |(?:dis)?similarity index |GIT binary patch$|={67}$)/;
+
+  // Text and paths of a line by one of FILE_PATHS, or null.
+  function withPaths(l, patterns, outer) {
+    for (var p = 0; p < patterns.length; p++) {
+      var m = patterns[p].exec(l);
+      if (!m) continue;
+      var html = '';
+      for (var g = 1; g < m.length; g++)
+        html += g % 2 ? escText(m[g] || '') : '<span class="d-path">' + escText(m[g] || '') + '</span>';
+      return '<span class="' + outer + '">' + html + '</span>';
+    }
+    return null;
+  }
+
+  // Diffstat path of " path | 12 ++--" and of " create mode 100644 path"
+  var STAT_MODE = [/^( (?:(?:create|delete) mode \d+|mode change \d+ => \d+|rename|copy) )(.*?)( \(\d+%\))?$/];
+
+  // The file a diffstat line's path names: the first of `files` after
+  // line `after` (the patch the diffstat belongs to) with that path, else
+  // any; -1 if none. git shortens long paths to ".../tail" and writes
+  // renames as "dir/{old => new}.c" or "old => new".
+  function statFile(path, files, after) {
+    var p = path.trim(), m = /^(.*)\{(.*) => (.*)\}(.*)$/.exec(p);
+    if (m) p = (m[1] + m[3] + m[4]).replace(/\/\//g, '/');
+    else if ((m = /^.* => (.*)$/.exec(p))) p = m[1];
+    var tail = /^\.\.\.\//.test(p) ? p.slice(4) : null;
+    var fits = function (f) {
+      return tail ? f.path === tail || f.path.slice(-tail.length - 1) === '/' + tail : f.path === p;
+    };
+    var any = -1;
+    for (var i = 0; i < files.length; i++) {
+      if (!fits(files[i])) continue;
+      if (files[i].line > after) return i;
+      if (any < 0) any = i;
+    }
+    return any;
+  }
+
+  // ---- Diff layout ------------------------------------------------------
+  // Where each line of a diff stands, beyond its kind: the file it belongs
+  // to (an index into files, -1 before the first), the hunk (-1 outside
+  // hunk bodies), the side of a hunk body line ('old', 'new', or 'both'
+  // for unified context), and the width of its marker column (1 in
+  // unified diffs, "+x"; 2 in context and normal ones, "+ x", "> x").
+  // files: path (the new name; '' when the diff names none), header line,
+  // and the numbers of added and removed lines.
+  var NEW_FILE = /^(?:diff |Index: |Only in |(?:Binary )?[Ff]iles .* differ$)/;
+
+  function diffLayout(lines, kinds) {
+    var file = [], hunk = [], side = [], mark = [], files = [];
+    var f = -1, h = -1, w = 1, ctxSide = 'both', m;
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i], k = kinds[i];
+      if (k === 'file') {
+        if ((kinds[i - 1] !== 'file' || NEW_FILE.test(l)) && !/^Common subdirectories: /.test(l)) {
+          files.push({ path: '', line: i, adds: 0, dels: 0 });
+          f = files.length - 1;
+        }
+        var F = files[f];
+        if (F) {
+          // git names files a/x and b/x; other diffs give real folders.
+          if ((m = /^diff --git (?:"?a\/)?.*? "?b\/(.*?)"?$/.exec(l))) { F.path = m[1]; F.git = true; }
+          else if ((m = /^(?:\+\+\+|---|\*\*\*) ([^\t]+)/.exec(l)) && m[1] !== '/dev/null')
+            F.path = F.git ? m[1].replace(/^[ab]\//, '') : m[1];
+          else if ((m = /^(?:Index:|rename to|copy to) (.+)$/.exec(l))) F.path = m[1];
+          else if ((m = /^Only in (.*?): (.*)$/.exec(l))) F.path = m[1].replace(/\/$/, '') + '/' + m[2];
+          else if ((m = /^(?:Binary )?[Ff]iles .*? and (.*) differ$/.exec(l))) F.path = m[1];
+          else if (!F.path && (m = /^diff(?: +-\S+)* +\S+ +(.+)$/.exec(l))) F.path = m[1];
+        }
+      } else if (k === 'hdr' && MAIL_FROM.test(l)) {
+        f = -1;
+      } else if (k === 'hunk') {
+        if (CTX_NEW.test(l)) ctxSide = 'new';
+        else {
+          h++;
+          w = l.charAt(0) === '@' ? 1 : 2;
+          ctxSide = CTX_OLD.test(l) ? 'old' : 'both';
+        }
+      }
+      var body = k === 'add' || k === 'del' || k === 'ctx';
+      file.push(f);
+      hunk.push(body ? h : -1);
+      side.push(k === 'add' ? 'new' : k === 'del' ? 'old' : k === 'ctx' ? ctxSide : '');
+      mark.push(w);
+      if (f >= 0 && k === 'add') files[f].adds++;
+      if (f >= 0 && k === 'del') files[f].dels++;
+    }
+    return { file: file, hunk: hunk, side: side, mark: mark, files: files };
+  }
+
+  // A diff in chunks of at most CHUNK_LINES lines that never mix files:
+  // every file's header lines are a chunk of their own ("head"), followed
+  // by its body; mail headers and anything before the first file are
+  // chunks of no file. The viewer collapses a file by hiding its body.
+  function diffChunks(lines, kinds, layout) {
+    var chunks = [], start = 0;
+    function cut(end) {
+      if (end <= start) return;
+      var head = kinds[start] === 'file' && layout.file[start] >= 0;
+      chunks.push({
+        text: lines.slice(start, end).join('\n') + '\n', lines: end - start,
+        kinds: kinds.slice(start, end), hunks: layout.hunk.slice(start, end),
+        sides: layout.side.slice(start, end), marks: layout.mark.slice(start, end),
+        file: layout.file[start], head: head
+      });
+      start = end;
+    }
+    for (var i = 1; i < lines.length; i++) {
+      var startsFile = layout.file[i] !== layout.file[i - 1] ||
+        (kinds[i] === 'file' && layout.files[layout.file[i]] && layout.files[layout.file[i]].line === i);
+      var endsHead = kinds[i - 1] === 'file' && kinds[i] !== 'file';
+      if (startsFile || endsHead || i - start >= CHUNK_LINES) cut(i);
+    }
+    cut(lines.length);
+    return chunks;
+  }
+
+  // ---- Changes within a line --------------------------------------------
+  // Words, runs of white space, single other characters.
+  function diffTokens(s) { return s.match(/\w+|\s+|[^\w\s]/g) || []; }
+
+  // The parts of two lines that differ, as [start, end) character ranges
+  // of each, by the longest common subsequence of their tokens; null when
+  // the lines have too little in common for word marks to help (the
+  // whole line's tint says it all then).
+  function changedRanges(a, b) {
+    var ta = diffTokens(a), tb = diffTokens(b), n = ta.length, m = tb.length;
+    if (!n || !m || n * m > 250000) return null;
+    var dp = new Uint16Array((n + 1) * (m + 1)), W = m + 1, i, j;
+    for (i = n - 1; i >= 0; i--)
+      for (j = m - 1; j >= 0; j--)
+        dp[i * W + j] = ta[i] === tb[j] ? dp[(i + 1) * W + j + 1] + 1 : Math.max(dp[(i + 1) * W + j], dp[i * W + j + 1]);
+    var keepA = [], keepB = [], same = 0;
+    for (i = 0, j = 0; i < n && j < m;) {
+      if (ta[i] === tb[j]) { keepA[i] = keepB[j] = true; same += ta[i].length; i++; j++; }
+      else if (dp[(i + 1) * W + j] >= dp[i * W + j + 1]) i++;
+      else j++;
+    }
+    // Mostly different lines: no word marks. Identical ones (white space
+    // aside, which the tokens keep): nothing to mark either.
+    if (same * 2 < Math.max(a.length, b.length) || (same === a.length && same === b.length)) return null;
+    function ranges(tokens, keep) {
+      var out = [], pos = 0;
+      for (var t = 0; t < tokens.length; t++) {
+        var end = pos + tokens[t].length;
+        if (!keep[t]) {
+          var last = out[out.length - 1];
+          if (last && last[1] === pos) last[1] = end; else out.push([pos, end]);
+        }
+        pos = end;
+      }
+      return out;
+    }
+    return [ranges(ta, keepA), ranges(tb, keepB)];
+  }
+
+  // Wraps the characters in `ranges` of a line's markup (escaped text
+  // and spans) in "d-word" spans, closing and reopening them around the
+  // markup's own tags so the spans nest.
+  function markRanges(html, ranges) {
+    if (!ranges || !ranges.length) return html;
+    var out = '', pos = 0, r = 0, inWord = false, re = /<[^>]*>|&[^;]*;|[^<&]/g, t;
+    while ((t = re.exec(html))) {
+      var tok = t[0];
+      if (tok.charAt(0) === '<') {
+        out += inWord ? '</span>' + tok + '<span class="d-word">' : tok;
+        continue;
+      }
+      while (r < ranges.length && pos >= ranges[r][1]) r++;
+      var want = r < ranges.length && pos >= ranges[r][0];
+      if (want !== inWord) { out += want ? '<span class="d-word">' : '</span>'; inWord = want; }
+      out += tok;
+      pos++;
+    }
+    return out + (inWord ? '</span>' : '');
+  }
+
+  // Splits highlighted markup at its line breaks into one piece per line,
+  // closing the spans open at a break and reopening them on the next line.
+  function splitLines(html) {
+    var lines = [], cur = '', open = [], re = /<span[^>]*>|<\/span>|\n|[^<\n]+|</g, t;
+    while ((t = re.exec(html))) {
+      var tok = t[0];
+      if (tok === '\n') {
+        lines.push(cur + new Array(open.length + 1).join('</span>'));
+        cur = open.join('');
+      } else {
+        if (tok.indexOf('<span') === 0) open.push(tok);
+        else if (tok === '</span>') open.pop();
+        cur += tok;
+      }
+    }
+    lines.push(cur + new Array(open.length + 1).join('</span>'));
+    return lines;
+  }
+
+  // The markup of one chunk of a diff (pretty.js stays free of the DOM and
+  // of highlight.js: `highlight(code, path)` gives highlighted markup of a
+  // file's lines, or null). Code lines are highlighted per hunk and side,
+  // so a token running over lines keeps its colour; changed words of a
+  // removed line and the added line that replaces it are marked. Only
+  // spans around escaped text: the view's text stays the file's.
+  function diffHtml(text, kinds, chunk, highlight, path) {
+    var lines = text.replace(/\n$/, '').split('\n'), out = [], code = [];
+    chunk = chunk || {};
+    var hunks = chunk.hunks || [], sides = chunk.sides || [], marks = chunk.marks || [];
+    // Code of each line (after its marker), escaped or highlighted
+    for (var i = 0; i < lines.length; i++)
+      code[i] = hunks[i] >= 0 ? escText(lines[i].slice(marks[i])) : null;
+    if (highlight && path) {
+      var groups = {};
+      for (i = 0; i < lines.length; i++) {
+        if (!(hunks[i] >= 0)) continue;
+        var g = groups[hunks[i]] || (groups[hunks[i]] = { old: [], new: [] });
+        if (sides[i] !== 'new') g.old.push(i);
+        if (sides[i] !== 'old') g.new.push(i);
+      }
+      for (var h in groups) {
+        ['old', 'new'].forEach(function (s) {
+          var idx = groups[h][s];
+          if (!idx.length) return;
+          var html = highlight(idx.map(function (n) { return lines[n].slice(marks[n]); }).join('\n'), path);
+          if (html === null) return;
+          var parts = splitLines(html);
+          idx.forEach(function (n, q) {
+            // Context of a unified hunk is on both sides: the new one shows.
+            if (s === 'new' || sides[n] !== 'both') code[n] = parts[q];
+          });
+        });
+      }
+    }
+    // Pairs of a removed and an added line: runs of removed lines followed
+    // by as many added ones (unified, normal "c", context "!" blocks in
+    // order).
+    var words = {};
+    function pair(dels, adds) {
+      for (var q = 0; q < Math.min(dels.length, adds.length); q++) {
+        var a = dels[q], b = adds[q], r = changedRanges(lines[a].slice(marks[a]), lines[b].slice(marks[b]));
+        if (r) { words[a] = r[0]; words[b] = r[1]; }
+      }
+    }
+    var dels = [], k;
+    for (i = 0; i < lines.length; i++) {
+      k = kinds[i];
+      if (marks[i] === 2 && lines[i].charAt(0) === '!') continue;  // context "!" lines: below
+      if (k === 'del') dels.push(i);
+      else if (k === 'add') {
+        var adds = [];
+        while (i < lines.length && kinds[i] === 'add' && lines[i].charAt(0) !== '!') adds.push(i++);
+        i--;
+        pair(dels, adds);
+        dels = [];
+      } else if (k !== 'note' && k !== 'sep') dels = [];
+    }
+    var blocks = {};
+    for (i = 0; i < lines.length; i++) {
+      if (!(hunks[i] >= 0) || marks[i] !== 2 || lines[i].charAt(0) !== '!') continue;
+      var B = blocks[hunks[i]] || (blocks[hunks[i]] = { old: [], new: [] }), list = B[sides[i]];
+      if (!list.length || list[list.length - 1].end !== i) list.push({ lines: [], end: i });
+      list[list.length - 1].lines.push(i);
+      list[list.length - 1].end = i + 1;
+    }
+    for (var hb in blocks)
+      for (var c = 0; c < Math.min(blocks[hb].old.length, blocks[hb].new.length); c++)
+        pair(blocks[hb].old[c].lines, blocks[hb].new[c].lines);
+
+    for (i = 0; i < lines.length; i++) {
+      var l = lines[i], m;
+      k = kinds[i] || '';
+      if (code[i] !== null) {
+        var body = escText(l.slice(0, marks[i])) + markRanges(code[i], words[i]);
+        out.push(DIFF_CLASS[k] ? '<span class="' + DIFF_CLASS[k] + '">' + body + '</span>' : body);
+      } else if ((k === 'hdr' || k === 'subject') && (m = /^([A-Za-z][\w-]*:|From(?= ))(.*)$/.exec(l))) {
+        // A header's name, then its value (the subject's in bold)
+        out.push('<span class="d-key">' + escText(m[1]) + '</span>' +
+                 (k === 'subject' ? '<span class="d-subject">' + escText(m[2]) + '</span>' : escText(m[2])));
+      } else if (k === 'hunk') {
+        // The line range in colour; a unified hunk's function name after it
+        m = /^(@@[^@]*@@)(.*)$/.exec(l) || [l, l, ''];
+        out.push('<span class="dl d-hunk"><span class="d-range">' + escText(m[1]) + '</span>' + escText(m[2]) + '</span>');
+      } else if (k === 'stat' && (m = /^( )(.*?)( +\| +)(.*)$/.exec(l))) {
+        var n = /^(\d* ?)(\+*)(-*)$/.exec(m[4]);
+        out.push(m[1] + '<span class="d-path d-jump" title="Go to this file">' + escText(m[2]) + '</span>' + escText(m[3]) +
+                 (n ? escText(n[1]) + (n[2] ? '<span class="d-plus">' + n[2] + '</span>' : '') +
+                      (n[3] ? '<span class="d-minus">' + n[3] + '</span>' : '') : escText(m[4])));
+      } else if (k === 'statmode' && (m = withPaths(l, STAT_MODE, 'd-statmode'))) {
+        out.push(m);
+      } else if (k === 'file' && FILE_META.test(l)) {
+        out.push('<span class="d-meta">' + escText(l) + '</span>');
+      } else if (k === 'file' && (m = withPaths(l, FILE_PATHS, 'd-file'))) {
+        out.push(m);
+      } else if (DIFF_CLASS[k]) {
+        out.push('<span class="' + DIFF_CLASS[k] + '">' + escText(l) + '</span>');
+      } else {
+        out.push(escText(l));
+      }
+    }
+    return out.join('\n') + '\n';
+  }
+
   // ---- Detection and decoding ----------------------------------------
   function kindOf(fileName, text) {
     var ext = (/\.([^.\/\\]+)$/.exec(fileName) || [])[1];
@@ -210,6 +663,8 @@
     // XSLT stylesheets and XML schemas: XML written by hand, whose tools
     // report errors by line, so they are shown as written.
     if (ext === 'xsl' || ext === 'xslt' || ext === 'xsd') return 'xml-source';
+    if (ext === 'diff' || ext === 'patch') return 'diff';
+    if (DIFF_START.test(text)) return 'diff';
     var first = (/\S/.exec(text) || [''])[0];
     if (first === '<') return 'xml';
     if (first === '{' || first === '[') return 'json';
@@ -242,6 +697,13 @@
     text = text.replace(/\r\n?/g, '\n');
     // Chunks end in a line break of their own.
     var body = text.replace(/\n$/, '');
+    if (kind === 'diff') {
+      // Kinds and layout are read from the whole file (a hunk may
+      // straddle a chunk); each chunk carries its lines' share.
+      var lines = body.split('\n'), kinds = diffKinds(lines), layout = diffLayout(lines, kinds);
+      return asWritten({ language: 'diff', chunks: diffChunks(lines, kinds, layout), numbered: true,
+                         files: layout.files }, text);
+    }
     try {
       // JSON strings cannot hold a raw line break: every line is a unit.
       // Re-indented: the line numbers count the lines shown.
@@ -526,11 +988,18 @@
     unwrap: unwrap,
     foldRanges: foldRanges,
     escText: escText,
+    diffKinds: diffKinds,
+    diffHtml: diffHtml,
+    diffLayout: diffLayout,
+    changedRanges: changedRanges,
+    splitLines: splitLines,
+    markRanges: markRanges,
     prettyJson: prettyJson,
     prettyXml: prettyXml,
     kindOf: kindOf,
     // A chunk this large (one huge line) is shown without colours:
     // highlight.js would hold up the viewer for seconds.
+    statFile: statFile,
     HIGHLIGHT_LIMIT: 500000
   };
 })(window);

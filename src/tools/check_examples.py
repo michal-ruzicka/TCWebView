@@ -10,6 +10,7 @@ import configparser
 import email
 import json
 import os
+import re
 import struct
 import sys
 import xml.dom.minidom
@@ -29,6 +30,10 @@ def check(path, ext):
         raise ValueError("empty")
     if ext in ("xml", "xhtml", "svg", "xsl", "xslt", "xsd"):
         xml.dom.minidom.parseString(data)
+    elif ext in ("diff", "patch"):
+        if not re.search(rb"^@@ -\d+(,\d+)? \+\d+(,\d+)? @@", data, re.M):
+            raise ValueError("no hunk header")
+        data.decode("utf-8")
     elif ext == "json":
         json.loads(data.decode("utf-8-sig"))
     elif ext in ("eml", "mht", "mhtml"):

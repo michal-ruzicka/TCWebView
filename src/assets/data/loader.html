@@ -13,12 +13,14 @@
   </head>
   <body>
     <div id="error" hidden></div>
+    <!-- A diff's files: a list to jump to them, collapse and expand all. -->
+    <details id="files" hidden><summary></summary><ul></ul></details>
     <!-- [Data] IndentGuides and ShowWhitespace, and Lister's "Wrap text":
          "guides", "ws", "wrap", or none of them (DataViewClasses). -->
     <div id="content" class="__DATA_VIEW_CLASSES__"></div>
     <script>
-      // JSON, YAML and XML (also XSLT, XSD): shown indented and
-      // highlighted, never executed or rendered. The plugin inlines the
+      // JSON, YAML and XML (also XSLT, XSD) and diffs: shown indented
+      // or as written, highlighted, never executed or rendered. The plugin inlines the
       // file as base64.
       (function () {
         'use strict';
@@ -41,18 +43,46 @@
         // re-indented JSON and XML. They are generated content (data.css),
         // so neither copied nor found by find-in-page.
         const content = document.getElementById('content');
+        // A diff's lines start with a marker column (+, -, space), so
+        // indent guides would sit one column off on every line: none.
+        if (view.language === 'diff') content.classList.remove('guides');
         const decorated = content.classList.contains('guides') || content.classList.contains('ws');
         // Long lines wrapped at the window's edge: Lister's "Wrap text" (its
         // W key or Options menu), which the plugin passes on (setWrap).
         let wrapping = content.classList.contains('wrap');
+
+        // The highlight.js language of a file in a diff, by its name; none
+        // for a name highlight.js does not know.
+        const NAMED = { makefile: 'makefile', gnumakefile: 'makefile', dockerfile: 'dockerfile',
+                        'cmakelists.txt': 'cmake' };
+        function languageOf(path) {
+          const name = (path || '').split('/').pop().toLowerCase();
+          if (NAMED[name]) return NAMED[name];
+          const ext = /\.([^.]+)$/.exec(name);
+          return ext && hljs.getLanguage(ext[1]) ? ext[1] : null;
+        }
+        function highlightCode(code, path) {
+          const language = languageOf(path);
+          return language ? hljs.highlight(code, { language: language, ignoreIllegals: true }).value : null;
+        }
         function highlight(pre) {
           const text = pre.textContent;
           if (text.length > evPretty.HIGHLIGHT_LIMIT)
             return;
-          // highlight.js escapes the text it is given; its markup still goes
-          // through evSanitize like every document-derived string.
-          if (hljs.getLanguage(view.language)) {
-            pre.innerHTML = evSanitize(hljs.highlight(text, { language: view.language, ignoreIllegals: true }).value);
+          // highlight.js and diffHtml escape the text they are given; their
+          // markup still goes through evSanitize like every
+          // document-derived string. Diffs are coloured by pretty.js, which
+          // follows the hunk headers (highlight.js goes by the first
+          // character of each line alone).
+          let html = null;
+          if (view.language === 'diff') {
+            const c = pre.evChunk, file = view.files[c.file];
+            html = evPretty.diffHtml(text, c.kinds, c, highlightCode, file && file.path);
+          }
+          else if (hljs.getLanguage(view.language))
+            html = hljs.highlight(text, { language: view.language, ignoreIllegals: true }).value;
+          if (html !== null) {
+            pre.innerHTML = evSanitize(html);
             if (pre.dataset.last) addFinalEmptyLine(pre);
           }
           // Indent guides and whitespace: spans of the plugin's own, added
@@ -90,6 +120,7 @@
           content.style.setProperty('--gutter', (String(total).length + (view.language === 'diff' ? 1 : 3)) + 'ch');
         }
         let line = 1;
+        const blocks = [];
         // Folding: blocks by indentation in data views, files in diffs.
         const folding = view.numbered && view.language !== 'diff';
         let allLines, ends, hiddenDepth;
@@ -112,6 +143,7 @@
           const pre = document.createElement('pre');
           pre.className = 'hljs';
           pre.textContent = c.text;
+          pre.evChunk = c;
           let block = pre;
           if (view.numbered) {
             block = document.createElement('div');
@@ -138,6 +170,8 @@
           block.style.containIntrinsicSize = 'auto ' + (c.lines * 1.45) + 'em';
           content.appendChild(block);
           observer.observe(pre);
+          blocks.push(block);
+        }
         if (folding) setUpFolding();
 
         // content-visibility: auto (data.css) contains each chunk's paint, so
@@ -308,6 +342,80 @@
           c.block.hidden = !numbers.length;
           c.block.style.containIntrinsicSize = 'auto ' + (numbers.length * 1.45) + 'em';
         }
+        if (view.files) diffFiles(view.files);
+
+        // A diff's files: the header of each collapses its body, and with
+        // more than one file a list at the top leads to them. The collapse
+        // button is the header block's ::after (data.css), not an element:
+        // an element there adds a line break to copied text. A click on it
+        // reaches the block itself, which the gutter and the text
+        // otherwise cover.
+        function diffFiles(files) {
+          const bodies = files.map(() => []), heads = [];
+          view.chunks.forEach((c, i) => {
+            if (c.file < 0) return;
+            if (c.head) heads[c.file] = blocks[i]; else bodies[c.file].push(blocks[i]);
+          });
+          function fold(f, folded) {
+            heads[f].classList.toggle('folded', folded);
+            for (const b of bodies[f]) b.hidden = folded;
+          }
+          // A path in a diffstat (" path | 12 ++--") leads to its file:
+          // evPretty.statFile picks the one after the diffstat's line.
+          content.addEventListener('click', e => {
+            const span = e.target.closest && e.target.closest('.d-jump');
+            const pre = span && span.closest('pre');
+            if (!pre || !pre.evChunk || !getSelection().isCollapsed) return;
+            const range = document.createRange();
+            range.setStart(pre, 0);
+            range.setEnd(span, 0);
+            const at = pre.evChunk.start + range.toString().split('\n').length - 1;
+            const f = evPretty.statFile(span.textContent, files, at);
+            if (f < 0 || !heads[f]) return;
+            if (bodies[f].length) fold(f, false);
+            heads[f].scrollIntoView();
+          });
+          heads.forEach((head, f) => {
+            if (!head || !bodies[f].length) return;
+            head.classList.add('head');
+            head.addEventListener('click', e => {
+              const r = head.getBoundingClientRect();
+              if (e.target === head && e.clientX > r.right - 120 && e.clientY < r.top + 24)
+                fold(f, !head.classList.contains('folded'));
+            });
+          });
+          if (files.length < 2) return;
+          const list = document.getElementById('files');
+          const adds = files.reduce((n, f) => n + f.adds, 0), dels = files.reduce((n, f) => n + f.dels, 0);
+          const summary = list.querySelector('summary');
+          summary.append(files.length + ' files, ', count('d-plus', '+' + adds), ' ', count('d-minus', '\u2212' + dels));
+          for (const [label, folded] of [['Collapse all', true], ['Expand all', false]]) {
+            const b = document.createElement('button');
+            b.textContent = label;
+            b.addEventListener('click', e => { e.preventDefault(); heads.forEach((h, f) => h && bodies[f].length && fold(f, folded)); });
+            summary.append(' ', b);
+          }
+          const ul = list.querySelector('ul');
+          files.forEach((file, f) => {
+            const li = document.createElement('li'), a = document.createElement('a');
+            a.href = '#';
+            a.className = 'd-path';
+            a.textContent = file.path || '(unnamed)';
+            a.addEventListener('click', e => {
+              e.preventDefault();
+              if (heads[f]) { fold(f, false); heads[f].scrollIntoView(); }
+            });
+            li.append(a, ' ', count('d-plus', '+' + file.adds), ' ', count('d-minus', '\u2212' + file.dels));
+            ul.appendChild(li);
+          });
+          list.open = files.length <= 30;
+          list.hidden = false;
+        }
+        function count(cls, text) {
+          const s = document.createElement('span');
+          s.className = cls;
+          s.textContent = text;
+          return s;
         }
       })();
     </script>

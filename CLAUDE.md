@@ -114,6 +114,12 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   (empty last line, indent guides, whitespace) is spans or empty boxes
   added around text nodes after `evSanitize`, never extra characters:
   the view's `textContent` and copied text must equal the file.
+  Diffs are coloured by `diffKinds`/`diffHtml`, not highlight.js: its
+  diff grammar goes by each line's first character, so a format-patch
+  commit message's `- item` would show as a removed line. A diff's
+  chunks never mix files (`diffChunks`): a file collapses by hiding its
+  body chunks. Nothing but text may sit inside `#content` (the collapse
+  button is a `::after`): any element adds a line break to copied text.
   Data views fold by indentation (`foldRanges`): folded lines are left
   out of the chunk's text and the chunk is drawn again (`paint`); the
   gutter's generated text carries the markers. Unfolded, the view is

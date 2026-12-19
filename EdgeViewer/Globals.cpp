@@ -151,9 +151,20 @@ mINI::INIStructure& GlobalSettings()
     return ini;
 }
 //------------------------------------------------------------------------
+std::wstring ExtendedLengthForm(const std::wstring& absolute, size_t limit)
+{
+	if (absolute.size() < limit || absolute.starts_with(L"\\\\?\\") || absolute.starts_with(L"\\\\.\\"))
+		return absolute;
+	if (absolute.starts_with(L"\\\\"))                 // \\server\share\...
+		return L"\\\\?\\UNC\\" + absolute.substr(2);
+	if (absolute.size() >= 3 && absolute[1] == L':' && absolute[2] == L'\\')
+		return L"\\\\?\\" + absolute;               // C:\...
+	return absolute;
+}
+//------------------------------------------------------------------------
 std::string ReadFile(const fs::path& path)  // presumed to be utf-8
 {
-    std::ifstream t(path);
+    std::ifstream t(ForFileApi(path));
     std::stringstream buffer;
     buffer << t.rdbuf();
     return buffer.str();
@@ -245,7 +256,7 @@ std::string ZoneIdentifierInternet()
 bool MarkAsFromInternet(const fs::path& path)
 {
 #ifdef _WIN32
-	fs::path stream = path;
+	fs::path stream = ForFileApi(path);
 	stream += L":Zone.Identifier";
 	std::ofstream zone(stream, std::ios::binary | std::ios::trunc);
 	if (!zone)
@@ -272,7 +283,7 @@ std::optional<fs::path> SaveAttachmentToFolder(const std::wstring& folder, const
 	for (int n = 2;; ++n)
 	{
 		std::error_code ec;
-		if (!fs::exists(target, ec) && !ec)
+		if (!fs::exists(ForFileApi(target), ec) && !ec)
 			break;
 		if (ec || n > 999)
 			return std::nullopt;
@@ -281,7 +292,7 @@ std::optional<fs::path> SaveAttachmentToFolder(const std::wstring& folder, const
 	}
 
 	{
-		std::ofstream out(target, std::ios::binary | std::ios::trunc);
+		std::ofstream out(ForFileApi(target), std::ios::binary | std::ios::trunc);
 		if (!out)
 			return std::nullopt;
 		out.write(reinterpret_cast<const char*>(bytes.data()),

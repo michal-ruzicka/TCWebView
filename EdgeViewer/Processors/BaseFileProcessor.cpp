@@ -11,9 +11,9 @@
 bool BaseFileProcessor::InitPath(const std::filesystem::path& path)
 {
 	mPath = GetPhysicalPath(path);
-	if (!std::filesystem::exists(mPath))
+	if (!std::filesystem::exists(ForFileApi(mPath)))
 		return false;
-	if (!std::filesystem::is_regular_file(mPath))
+	if (!std::filesystem::is_regular_file(ForFileApi(mPath)))
 		return false;
 	return isType(path.extension(), to_utf8(cssSection()));
 }
@@ -32,7 +32,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	// detect_charset).
 	std::vector<uint8_t> fileBytes;
 	{
-		std::ifstream f(mPath, std::ios::binary);
+		std::ifstream f(ForFileApi(mPath), std::ios::binary);
 		if (!f.good())
 			return;
 		f.seekg(0, std::ios::end);
@@ -96,7 +96,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	// REAL share directory (issue #77). Linux needs no rewrite (ev:// serves all
 	// files host-side and WebEngine gets http:// rewritten in NavigateToString).
 #ifdef _WIN32
-	if (IsNetworkPath(mPath))
+	if (NeedsHostSideServing(mPath))
 		loader = ReplaceAll(loader, L"http://local.example", L"evh://local.example");
 #endif
 

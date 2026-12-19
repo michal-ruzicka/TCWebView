@@ -238,6 +238,11 @@ detect string, so the file types listed are the current ones.
   before the first `=`, and a value is coloured as a number or a literal
   only as a whole; quoted parts stay strings. TOML keeps its grammar.
 
+- **Typing digits or Q into a text field stays in the page.** The keys
+  1–8 (Lister's view modes) and Q (close) were passed on to Total
+  Commander even from a text field, so a 3 typed into a table filter
+  switched Lister to hex. They are passed on only when no text field,
+  list box or editable area has the focus.
 - **Files whose names contain `&`, `'` or `?` open correctly.**
   A name like `a&amp;b.png` reached the viewer as `a&b.png`, and a `?`
   (possible on Linux) cut the file name short. These characters are now

@@ -147,6 +147,11 @@ detect string, so the file types listed are the current ones.
   XSD file (or one that does not parse) that ends in a line break, as an
   editor does. Copying still gives the file's text.
 
+- **"Save all" saves every attachment of an e-mail** into one folder,
+  chosen once. As with a single attachment, an existing file is never
+  replaced (`name (2).ext`), and every file is marked as downloaded from
+  the internet.
+
 - **The browser profile is removed when Total Commander exits**
   (`[WebView] CleanupOnExit=1`, now the default, also when the key is
   missing): the cache, cookies and storage of the pages viewed do not

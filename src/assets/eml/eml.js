@@ -161,6 +161,24 @@
     }
   }
 
+  // Every attachment into one folder, picked once (host: CMD_SAVEALL).
+  function saveAll(atts) {
+    var withContent = atts.filter(function (a) { return a.content && attachmentSize(a); });
+    if (!withContent.length) return;
+    var msg = 'CMD_SAVEALL';
+    withContent.forEach(function (a) { msg += '|' + attachmentName(a) + '|' + bytesToUrlSafeBase64(a.content); });
+    try {
+      if (window.chrome && window.chrome.webview) {
+        setSaveStatus('info', 'Choose a folder for ' + withContent.length + ' attachments...');
+        window.chrome.webview.postMessage(msg);
+      } else {
+        setSaveStatus('error', 'Cannot save: host bridge unavailable.');
+      }
+    } catch (e) {
+      setSaveStatus('error', 'Cannot save from this view.');
+    }
+  }
+
   function attListItem(att, index) {
     var name = attachmentName(att);
     var size = formatSize(attachmentSize(att));
@@ -174,7 +192,9 @@
   function attachmentList(atts) {
     if (!atts.length) return '';
     var items = atts.map(attListItem).join('');
-    return '<div class="attachments"><h3>Attachments</h3><ul>' + items +
+    var all = atts.length > 1
+      ? ' <button type="button" class="save-all" id="save-all">Save all ' + atts.length + '\u2026</button>' : '';
+    return '<div class="attachments"><h3>Attachments' + all + '</h3><ul>' + items +
            '</ul><div class="save-status" id="save-status"></div></div>';
   }
 
@@ -220,6 +240,8 @@
   }
 
   function wireAttachmentButtons(atts) {
+    var all = document.getElementById('save-all');
+    if (all) all.addEventListener('click', function () { saveAll(atts); });
     var saveEls = document.querySelectorAll('.save-link');
     for (var i = 0; i < saveEls.length; i++) {
       var idx = parseInt(saveEls[i].getAttribute('data-index'), 10);

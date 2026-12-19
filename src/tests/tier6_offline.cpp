@@ -128,6 +128,9 @@ TEST_CASE("Privileged bridge commands need the view's grant", "[t6][bridge]")
 	REQUIRE_FALSE(IsHostCommandAllowed(L"CMD_SAVE", L"about:blank", HostCommand::ReadFile));
 
 	REQUIRE(IsHostCommandGranted(L"CMD_SAVE", HostCommand::SaveAttachment));
+	REQUIRE(IsHostCommandGranted(L"CMD_SAVEALL", HostCommand::SaveAttachment));
+	REQUIRE_FALSE(IsHostCommandGranted(L"CMD_SAVEALL", HostCommand::ReadFile));
+	REQUIRE_FALSE(IsHostCommandAllowed(L"CMD_SAVEALL", L"https://example.com/", HostCommand::SaveAttachment));
 	REQUIRE(IsHostCommandGranted(L"CMD_ZOOM", HostCommand::None));
 	REQUIRE_FALSE(IsHostCommandGranted(L"CMD_SAVE", HostCommand::None));
 	REQUIRE_FALSE(IsHostCommandGranted(L"CMD_UNKNOWN", ~0u));

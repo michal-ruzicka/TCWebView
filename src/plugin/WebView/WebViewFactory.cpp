@@ -376,6 +376,7 @@ void AddAccleratorKeyHandler(ICoreWebView2Controller* controller, HWND hWnd)
 }
 
 void HandleSaveAttachment(ICoreWebView2* webview, HWND hWnd, const std::vector<std::wstring>& tokens);
+void HandleSaveAllAttachments(ICoreWebView2* webview, HWND hWnd, const std::vector<std::wstring>& tokens);
 
 void ForwardTabToParent(HWND hWnd)
 {
@@ -417,10 +418,21 @@ void ParseAndPostMessage(ICoreWebView2Controller* controller, ICoreWebView2* web
 	// loader document as sender (IsHostCommandAllowed, WebPolicy.h).
 	if (message == nullptr)
 		return;
-	std::wstring message_wstr(message.get());
-	std::wregex regex(L"\\|");
-	std::wsregex_token_iterator first{message_wstr.begin(), message_wstr.end(), regex, -1}, last;
-	std::vector<std::wstring> tokens{first, last};
+	// Split on '|' by hand: std::wregex takes seconds over the megabytes of
+	// an attachment save. A trailing empty token is dropped, as
+	// std::wsregex_token_iterator did.
+	const std::wstring_view message_view(message.get());
+	std::vector<std::wstring> tokens;
+	for (size_t pos = 0;;)
+	{
+		const size_t bar = message_view.find(L'|', pos);
+		tokens.emplace_back(message_view.substr(pos, bar == std::wstring_view::npos ? std::wstring_view::npos : bar - pos));
+		if (bar == std::wstring_view::npos)
+			break;
+		pos = bar + 1;
+	}
+	if (tokens.size() > 1 && tokens.back().empty())
+		tokens.pop_back();
 
 	if (tokens.size() > 1)
 	{
@@ -466,6 +478,8 @@ void ParseAndPostMessage(ICoreWebView2Controller* controller, ICoreWebView2* web
 		}
 		else if (tokens[0] == L"CMD_SAVE")
 			HandleSaveAttachment(webview, hWnd, tokens);
+		else if (tokens[0] == L"CMD_SAVEALL")
+			HandleSaveAllAttachments(webview, hWnd, tokens);
 		else if (tokens[0] == L"CMD_AUTO_ENCODING")
 		{
 			// Provisional HTML charset auto-detection: the page suggests a
@@ -511,6 +525,16 @@ void ParseAndPostMessage(ICoreWebView2Controller* controller, ICoreWebView2* web
 }
 
 //------------------------------------------------------------------------
+// Where the folder picker of an attachment save starts: the viewed EML
+// file's folder; empty when unknown.
+std::wstring DefaultSaveFolder(HWND hWnd)
+{
+	if (auto it = gs_Views.find(static_cast<void*>(hWnd)); it != gs_Views.end())
+		return it->second->GetCurrentFileDirectory().wstring();
+	return {};
+}
+
+//------------------------------------------------------------------------
 // Save an EML attachment on Windows. Message format (already split on
 // '|' by ParseAndPostMessage): tokens[1] = sanitized filename,
 // tokens[2] = URL-safe base64 attachment bytes. Runs the native folder
@@ -538,17 +562,7 @@ void HandleSaveAttachment(ICoreWebView2* webview, HWND hWnd, const std::vector<s
 		return;
 	}
 
-	// Default the picker to the currently-viewed EML file's directory
-	// (eml-save-default-folder). Empty default keeps today's behavior.
-	std::wstring defaultDir;
-	if (auto it = gs_Views.find(static_cast<void*>(hWnd)); it != gs_Views.end())
-	{
-		auto fileDir = it->second->GetCurrentFileDirectory();
-		if (!fileDir.empty())
-			defaultDir = fileDir.wstring();
-	}
-
-	std::wstring folder = PickFolder(hWnd, defaultDir);
+	std::wstring folder = PickFolder(hWnd, DefaultSaveFolder(hWnd));
 	if (folder.empty())
 	{
 		reply(L"cancel", L"");
@@ -559,6 +573,61 @@ void HandleSaveAttachment(ICoreWebView2* webview, HWND hWnd, const std::vector<s
 		reply(L"ok", L"Saved to " + target->wstring());
 	else
 		reply(L"error", L"Could not write the attachment to the chosen folder.");
+}
+
+//------------------------------------------------------------------------
+// Save every attachment of an e-mail into one folder, picked once.
+// Message format: CMD_SAVEALL|name1|base64-1|name2|base64-2|... (names
+// sanitized by the loader, base64 URL-safe as for CMD_SAVE). Each file
+// goes through SaveAttachmentToFolder, so an existing file is never
+// replaced ("name (2).ext") and each is marked as from the internet.
+void HandleSaveAllAttachments(ICoreWebView2* webview, HWND hWnd, const std::vector<std::wstring>& tokens)
+{
+	auto reply = [&](const std::wstring& status, const std::wstring& message)
+	{
+		webview->ExecuteScript(BuildSaveResultScript(status, message).c_str(), nullptr);
+	};
+
+	if (tokens.size() < 3 || tokens.size() % 2 == 0)
+	{
+		reply(L"error", L"Malformed save request.");
+		return;
+	}
+	// Decoded before the folder is asked for: a corrupt attachment is
+	// reported, not half of them written.
+	std::vector<std::pair<std::wstring, std::vector<uint8_t>>> files;
+	for (size_t i = 1; i + 1 < tokens.size(); i += 2)
+	{
+		auto bytes = DecodeBase64UrlSafe(to_utf8(tokens[i + 1]));
+		if (bytes.empty())
+		{
+			reply(L"error", L"Attachment " + tokens[i] + L" is empty or corrupt; nothing was saved.");
+			return;
+		}
+		files.emplace_back(tokens[i], std::move(bytes));
+	}
+
+	const std::wstring folder = PickFolder(hWnd, DefaultSaveFolder(hWnd));
+	if (folder.empty())
+	{
+		reply(L"cancel", L"");
+		return;
+	}
+
+	size_t saved = 0;
+	std::wstring failed;
+	for (auto& [name, bytes] : files)
+	{
+		if (SaveAttachmentToFolder(folder, name, bytes))
+			++saved;
+		else
+			failed += (failed.empty() ? L"" : L", ") + name;
+	}
+	if (failed.empty())
+		reply(L"ok", std::format(L"Saved {} attachments to {}", saved, folder));
+	else
+		reply(L"error", std::format(L"Saved {} of {} attachments to {}; could not write: {}",
+			saved, files.size(), folder, failed));
 }
 
 // Where the browser processes start. Every process inherits its parent's

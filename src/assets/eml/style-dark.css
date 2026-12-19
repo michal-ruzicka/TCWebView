@@ -22,3 +22,4 @@ body {
 .save-status.save-error { color: #e08a8a; }
 .save-status.save-info { color: #999; }
 pre { white-space: pre-wrap; word-break: break-word; font-family: Consolas, monospace; }
+.save-all { margin-left: 12px; font: inherit; font-weight: normal; font-size: 0.9em; padding: 1px 10px; cursor: pointer; }

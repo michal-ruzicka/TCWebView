@@ -92,7 +92,7 @@ std::optional<unsigned> RequiredHostGrant(std::wstring_view command)
 		return HostCommand::ReadFile;
 	if (command == L"CMD_MENU")
 		return HostCommand::ShellMenu;
-	if (command == L"CMD_SAVE")
+	if (command == L"CMD_SAVE" || command == L"CMD_SAVEALL")
 		return HostCommand::SaveAttachment;
 	return std::nullopt;
 }

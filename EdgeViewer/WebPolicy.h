@@ -140,6 +140,15 @@ bool CleanupOnExitEnabled(const std::string& value);
 // folder, unless a browser still uses it: Chromium holds EBWebView\lockfile
 // open while it runs, so it cannot be deleted then, and nothing else is
 // touched (another Total Commander instance may share the folder). Never
-// throws. True when no profile is left.
+// throws. True when no profile is left. A relative folder is refused: it
+// would name a folder below Total Commander's current directory.
 bool RemoveBrowserProfile(const std::filesystem::path& userDataFolder);
+
+// The WebView2 user data folder for [WebView] UserDir, already expanded:
+// the plugin's folder when it is empty, and relative to the plugin's
+// folder when it is relative. Never relative itself: WebView2 and
+// RemoveBrowserProfile would resolve it against the current directory,
+// which Total Commander keeps on the panel's folder.
+std::filesystem::path BrowserUserDataFolder(const std::wstring& expandedUserDir,
+                                            const std::filesystem::path& pluginDir);
 //------------------------------------------------------------------------

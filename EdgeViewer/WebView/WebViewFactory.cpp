@@ -626,7 +626,8 @@ void LeaveLaunchDirectory()
 // destroy the HWND so TC doesn't keep an uninitialized lister window.
 HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const ProcessorInterface* processor)
 {
-	auto userDirFinal = ExpandEnv(to_utf16(GlobalSettings()["WebView"]["UserDir"]));
+	auto userDirFinal = BrowserUserDataFolder(ExpandEnv(to_utf16(GlobalSettings()["WebView"]["UserDir"])),
+	                                         GetModulePath()).wstring();
 
 	// CleanupOnExit: a profile left by an earlier session (its browser was
 	// still running when the plugin unloaded) goes before this session's

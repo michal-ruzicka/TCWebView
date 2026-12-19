@@ -44,7 +44,8 @@ BOOL APIENTRY DllMain(HINSTANCE hinst, unsigned long reason, void* lpReserved)
 		// and keep the profile locked; it is then removed before the
 		// next session's first view (QueueConfigureWebView2).
 		if (CleanupOnExitEnabled(GlobalSettings()["WebView"]["CleanupOnExit"]))
-			RemoveBrowserProfile(ExpandEnv(to_utf16(GlobalSettings()["WebView"]["UserDir"])));
+			RemoveBrowserProfile(BrowserUserDataFolder(
+				ExpandEnv(to_utf16(GlobalSettings()["WebView"]["UserDir"])), GetModulePath()));
 	}
 
 	return TRUE;

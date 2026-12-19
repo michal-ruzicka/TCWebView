@@ -298,6 +298,32 @@ TEST_CASE("RemoveBrowserProfile removes the profile and nothing else", "[t6][cle
     fs::remove_all(root);
 }
 
+TEST_CASE("RemoveBrowserProfile never resolves against the current directory", "[t6][cleanup]")
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / "ev-t6-profile-cwd";
+    fs::remove_all(root);
+    fs::create_directories(root / "EBWebView");
+    const auto cwd = fs::current_path();
+    fs::current_path(root);
+    const bool removed = RemoveBrowserProfile(fs::path());
+    fs::current_path(cwd);
+    REQUIRE_FALSE(removed);
+    REQUIRE(fs::exists(root / "EBWebView"));
+    fs::remove_all(root);
+}
+
+TEST_CASE("Browser user data folder is never relative", "[t6][cleanup]")
+{
+    namespace fs = std::filesystem;
+    const fs::path plugin = fs::temp_directory_path() / "plugin";
+    REQUIRE(BrowserUserDataFolder(L"", plugin) == plugin);
+    REQUIRE(BrowserUserDataFolder(L"  ", plugin) == plugin);
+    REQUIRE(BrowserUserDataFolder(L"Profile", plugin) == plugin / "Profile");
+    const fs::path absolute = fs::temp_directory_path() / "profile";
+    REQUIRE(BrowserUserDataFolder(absolute.wstring(), plugin) == absolute);
+}
+
 TEST_CASE("Shortcut targets: web pages are followed, other schemes refused", "[t6][url]")
 {
 	std::string path;

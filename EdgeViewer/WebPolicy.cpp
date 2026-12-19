@@ -400,6 +400,8 @@ bool CleanupOnExitEnabled(const std::string& value)
 bool RemoveBrowserProfile(const std::filesystem::path& userDataFolder)
 {
 	namespace fs = std::filesystem;
+	if (!userDataFolder.is_absolute())
+		return false;
 	std::error_code ec;
 	const auto profile = userDataFolder / L"EBWebView";
 	if (!fs::exists(profile, ec))
@@ -409,5 +411,14 @@ bool RemoveBrowserProfile(const std::filesystem::path& userDataFolder)
 		return false;	// a browser process still uses the profile
 	fs::remove_all(profile, ec);
 	return !ec && !fs::exists(profile, ec);
+}
+//------------------------------------------------------------------------
+std::filesystem::path BrowserUserDataFolder(const std::wstring& expandedUserDir,
+                                            const std::filesystem::path& pluginDir)
+{
+	if (expandedUserDir.find_first_not_of(L" \t") == std::wstring::npos)
+		return pluginDir;
+	const std::filesystem::path folder(expandedUserDir);
+	return folder.is_absolute() ? folder : pluginDir / folder;
 }
 //------------------------------------------------------------------------

@@ -31,7 +31,7 @@ not the files. The rest are edited by hand.
 | File | Format | What to look for |
 |------|--------|------------------|
 | `sample.md` → `navigation.md` | Markdown | contents sidebar, tables with alignment, task list, code highlighting, Mermaid, maths, alerts, footnotes, a relative image; links between the pages open in the viewer, also written with `.\` |
-| `sample.adoc` | AsciiDoc | contents sidebar, admonitions, a table, a highlighted listing with a callout |
+| `sample.adoc` | AsciiDoc | contents sidebar, admonitions of all five kinds, a table, a checklist, a highlighted listing with a callout; `:icons: font` draws the admonitions, checkboxes and status lights with Font Awesome |
 | `sample.rst` → `navigation.rst` | reStructuredText | contents sidebar, grid and simple tables, code, maths, a figure, admonitions, cross references; the link opens the second file in the viewer |
 | `sample.ipynb` † | Jupyter notebook | Markdown with maths, highlighted code, saved outputs: text, a table, a chart, an error without terminal colours |
 | `sample.pdf` † | PDF | the web engine's PDF viewer; two pages, the second one a link target |
@@ -89,3 +89,33 @@ How each viewer copes with size: open one and scroll, fold, sort, filter, copy. 
 |------|--------|------------------|
 | `images/` | PNG, GIF, JPG, JPEG, BMP, ICO, WebP, SVG | zoom, pan, full screen (F); the folder as thumbnails |
 | `link-to-sample.md` | symbolic link | opens its target (not in the release ZIP, which cannot hold links) |
+
+## Before a release
+
+Open every file above with F3 in both `TCWebView.wlx` and `.wlx64`,
+with the shipped `TCWebView.sample.ini`, in light and dark mode. Then
+what no single file shows:
+
+- **Encoding menu**: in an HTML, MHT and e-mail view pick Windows-1252,
+  then Big5, then Auto-detect: each re-renders, Auto brings the right
+  text back. UTF-16LE on a UTF-8 page is refused, never blank. Other
+  views have no Encoding menu. A Markdown file in Windows-1250 without
+  a BOM reads right on a Czech Windows.
+- **Links and history**: every link in `anchors.html`, then Alt+Left,
+  Alt+Right and the mouse's back and forward buttons; F3 on another
+  file forgets the history. A link to a `.docx` gives its shell menu;
+  a web link opens the default browser.
+- **Lister**: find (F7) with its options, print, zoom
+  (`Ctrl` + `+` / `-` / `0`, `Ctrl`+wheel, kept per format), `W` in
+  `large.json`, `1`–`8` and `Q` (typed, not passed on, in the CSV
+  filter field), `Tab` in quick view, Total Commander's dark mode
+  switched with a file open; `Ctrl+F`, `F5`, `F12` do nothing.
+- **Copy** from `sample.md`, `sample.patch` and `sample.csv` into Word
+  (maths as an equation) and Notepad (the markup, the file's lines).
+- **Places**: a `.md` and an `.html` with relative images on a UNC
+  share and below a path longer than 260 characters.
+- **Settings**: a `TCWebView.ini` next to `wincmd.ini` with one key
+  (the rest comes from the sample), `[Images] FitToScreen` 0/1/2,
+  `[Extensions] Dirs=1` on this folder, `CleanupOnExit=1` (the
+  `EBWebView` folder goes on exit), many files in a row then closing
+  (no crash, no `msedgewebview2.exe` left).

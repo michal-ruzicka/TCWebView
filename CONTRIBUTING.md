@@ -125,8 +125,8 @@ release new versions — do not update the SHAs by hand.
   `TCWV_JS_BROWSER` (or `-Browser`) names the browser outright. Opening
   `src/tests/js/index.html` in a browser shows the result too.
 - **By hand**: rendering and everything interactive need a real Total
-  Commander and WebView2; [`docs/manual-testing-checklist.md`](docs/manual-testing-checklist.md)
-  lists what to check.
+  Commander and WebView2; [`examples/README.md`](examples/README.md)
+  lists what to check, file by file and before a release.
 
 The C++ tests also build with [llvm-mingw](https://github.com/mstorsjo/llvm-mingw)
 and run under Wine, for work on other systems (tests only: the WebView2

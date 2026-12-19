@@ -15,11 +15,14 @@ build\x64\webviewtests.exe
 
 ## JavaScript tests
 
-`js/` tests the loaders' JavaScript that has no DOM of its own to test
-by hand: the data viewer's formatting (`pretty.test.js`), diff and patch
-classification (`diff.test.js`) and the CSV viewer's logic
-(`csv.test.js`). `js/index.html` loads the shipped files from
-`src/assets` and a small runner (`js/harness.js`); the first line
+`js/` tests the loaders' JavaScript in a browser: the data viewer
+(`pretty.test.js`), diffs and patches (`diff.test.js`), code page
+detection (`charset.test.js`), the CSV viewer (`csv.test.js`),
+notebooks (`notebook.test.js`), the contents sidebar (`toc.test.js`),
+in-page history (`history.test.js`), Markdown and AsciiDoc rendering
+(`markdown.test.js`, `asciidoc.test.js`), Copy (`richcopy.test.js`),
+the MHT reader (`mht.test.js`) and reStructuredText maths (`rst.test.js`). `js/index.html` loads the shipped files
+from `src/assets` and a small runner (`js/harness.js`); the first line
 of its result is `PASS <n> of <n>` or `FAIL <n> of <n>`. `build.cmd` runs
 it in headless Edge (`src\tools\run-js-tests.ps1`); on Linux run
 `python3 src/tools/run_js_tests.py`. A new test file is added to
@@ -41,12 +44,13 @@ build\x64\webviewtests.exe "[smoke]"
 
 | Tier | Scope | File | Notes |
 |------|-------|------|-------|
-| T1 | Pure helpers (no global state) | `tier1_helpers.cpp` | `to_utf8`, `to_utf16`, `to_int`, `replacePlaceholders`, `jsEscape`, `stripTwodots`, `extensionsToMaskRegex`, `detectedFromBom`, `detectedFromMeta`, `detectedCharset` |
-| T2 | Ini-seeded helpers (GlobalSettings) | `tier2_config.cpp` | Uses a static initializer to write a test `TCWebView.ini` before main runs. Tests `[Extensions]`, per-type CSS sections, `[Directory]`, `isType`, `ForcedHtmlExt`, and the config-source resolution (`ResolveConfigSource` / `BootstrapUserIni`) against a `TempDir` fixture. |
-| T3 | Win32-bound path helpers | `tier3_paths.cpp` | Uses `TempDir` RAII fixtures. Tests `GetPhysicalPath` prefix stripping, `IsNetworkPath` classification, ForcedHtmlExt in-place pass-through, GenTempFile + RemoveTempFiles lifecycle, GetPhysicalPathForLink fallback. UNC path and symlink tests are deferred (substantial fixture cost). |
-| T4 | Pure extractions | `tier4_extractions.cpp` | Tests `BuildDetectString`, pure `ZoomHotkeyHandled`, `BuildFindScript`, `BuildPrintScript`. |
-| T5 | Mock-IWebView processor body tests | `tier5_processors.cpp` | Processor `OpenIn` bodies via the `MockWebView` (`IWebView` implementation). |
-| T6 | Mock-Windows-shell / offline policy | `tier6_offline.cpp` | Windows-shell-dependent behavior (directory thumbnails, the popup context menu) is not tested. |
+| T1 | Pure helpers (no global state) | `tier1_helpers.cpp` | UTF-8/UTF-16 conversion, `to_int`, `replacePlaceholders`, `jsEscape`, `stripTwodots`, `extensionsToMaskRegex`, attachment names and saving, `ExtendedLengthForm` |
+| T1 | Code page conversion (Windows API) | `charset_override.cpp` | `TranscodeBytes` |
+| T2 | Ini-seeded helpers (GlobalSettings) | `tier2_config.cpp` | A static initializer writes a test `TCWebView.ini` before main runs. `[Extensions]`, per-type CSS sections, `[Directory]`, `isType`, `ForcedHtmlExt`, and finding the ini (`ConfigCandidates`, `ResolveConfigSource`, `AddMissingSections`, never creating one) against `TempDir` fixtures |
+| T3 | Win32-bound path helpers | `tier3_paths.cpp` | `TempDir` fixtures. `GetPhysicalPath`, `GetPhysicalPathForLink`, `IsNetworkPath`, `ForcedHtmlExt` in place, temporary files and folders |
+| T4 | Pure extractions | `tier4_extractions.cpp` | The detect string (`BuildDetectString`, its bounded copies), `ZoomHotkeyHandled`, `BuildFindScript`, `BuildPrintScript` |
+| T5 | Processor bodies | `tier5_processors.cpp` | Each processor's `OpenIn` against `MockWebView` (an `IWebView`) |
+| T6 | Policies | `tier6_offline.cpp` | Offline mode and links, the JS->host bridge, path containment, escaping, shortcuts, history, theme switching, profile cleanup, image fit, data and CSV settings |
 
 ## x86 and x64 test parity
 
@@ -54,9 +58,8 @@ Both test binaries (`x86` and `x64` builds) MUST produce the same pass/fail set.
 
 ## What's not covered
 
-- **T5 processor body tests** (e.g., asserting `MdProcessor::OpenIn` calls `RegisterVirtualHost` then `NavigateToString` with expected HTML) already exist in `tier5_processors.cpp` via the `MockWebView`/`IWebView` harness.
-- **T6 thumb generation, popup context menu** — require COM shell mocking; too costly for direct test value.
-- **Everything that needs a real web engine + file manager** — actual rendering, encoding auto-detect round-trips, keyboard/lifecycle, zoom wiring, printing, context menus. This is the human verification layer; see [`../docs/manual-testing-checklist.md`](../docs/manual-testing-checklist.md).
+- Shell thumbnails and the shell context menu: they need COM shell mocking.
+- **Everything that needs a real web engine + file manager** — actual rendering, encoding auto-detect round-trips, keyboard, zoom, printing, context menus. This is the human verification layer; see [`../examples/README.md`](../examples/README.md).
 
 ## Adding new helpers
 

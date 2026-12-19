@@ -6,7 +6,6 @@
     <script src="http://assets.example/sanitize.js"></script>
     <script src="http://assets.example/eml/postal-mime.js"></script>
     <script src="http://assets.example/eml/eml.js"></script>
-    <script src="http://assets.example/charset/singlebyte.js"></script>
     <script src="http://assets.example/charset/guess.js"></script>
     <script src="http://assets.example/richcopy.js"></script>
   </head>
@@ -46,7 +45,7 @@
             try {
               const buf = new Uint8Array(outcome.bin.length);
               for (let i = 0; i < outcome.bin.length; i++) buf[i] = outcome.bin.charCodeAt(i);
-              text = window.__evTextDecode(tag, buf, true);
+              text = new TextDecoder(tag, { fatal: true }).decode(buf);
             } catch (e) {
               return; // keep the previous render
             }
@@ -60,7 +59,7 @@
         try {
           const buf = new Uint8Array(emlState.bin.length);
           for (let i = 0; i < emlState.bin.length; i++) buf[i] = emlState.bin.charCodeAt(i);
-          text = window.__evTextDecode(tag, buf, true);
+          text = new TextDecoder(tag, { fatal: true }).decode(buf);
         } catch (e) {
           // Unappliable pick: keep the previous render and hand the view back
           // to auto-detection (the host's OnEncodingApplyFailed clears its
@@ -200,7 +199,7 @@
         let declaredFits = false;
         if (declaredTag) {
           try {
-            window.__evTextDecode(declaredTag, bytes, true);
+            new TextDecoder(declaredTag, { fatal: true }).decode(bytes);
             declaredFits = true;
           } catch (e) { declaredFits = false; }
         }

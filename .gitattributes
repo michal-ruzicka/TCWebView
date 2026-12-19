@@ -31,7 +31,6 @@ src/assets/markdown/LICENSE-marked.md -text
 src/assets/markdown/LICENSE-github-markdown-css.txt -text
 src/assets/eml/postal-mime.js -text
 src/assets/eml/LICENSE-postal-mime.txt -text
-src/assets/mhtml/LICENSE-mhtml2html.txt -text
 src/assets/rst/rst-compiler.js -text
 src/assets/rst/LICENSE-rst-compiler.txt -text
 

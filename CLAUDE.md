@@ -132,8 +132,8 @@ the other Total Commander plugins). Examples and third-party files are
   committed files against the manifest; CI's `verify-assets` rebuilds them
   from npm. New or bumped library: edit the manifest, run `--update`,
   review and commit the files, ship its license text. Never edit those
-  files by hand. Builds with no published source (mhtml2html, the
-  re-indented `thumbnailViewer.js`) are listed under `committed`; never
+  files by hand. Builds with no published source (the re-indented
+  `thumbnailViewer.js`) are listed under `committed`; never
   add one where the package's own release has a usable browser build
   (rst-compiler's UMD build takes KaTeX and Shiki from globals: both are
   stand-ins in `rst/compiler-globals.js`, its maths goes to MathJax).
@@ -212,6 +212,10 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   are an empty span (`::after` is the mark plus `\A`) and an empty
   indent box, computed in font columns (tabs, wide characters as the
   loader's widest-line count); rewrapped when `#content`'s width changes.
+- MHT is read by our own `assets/mhtml/mht.js` (`evMht`; mhtml2html was
+  shipped only minified): it parses the MIME tree, inlines parts as
+  `data:` URLs and returns markup for `evSanitize`. Text is decoded with
+  the native `TextDecoder` everywhere (WebView2 knows every menu label).
 - Every charset guess goes through `assets/charset/guess.js`
   (`evCharset`: HTML, e-mail, MHT, CSV; the text loaders and the data
   viewer through `textEncoding`, with the ANSI code page every loader

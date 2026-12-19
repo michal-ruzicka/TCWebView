@@ -9,7 +9,7 @@
 //
 // Each entry pairs a display label with a TextDecoder tag. An empty tag
 // marks the "Auto-detect" entry, which resets to engine sniffing
-// (HTML: location.reload(); MHT: stock mhtml2html pipeline).
+// (HTML: location.reload(); MHT and e-mail: the page's own detection).
 //
 // Tags are plain ASCII identifiers passed verbatim to
 // window.__evEncodingApply('<tag>') by whichever backend owns the menu.

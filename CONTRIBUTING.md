@@ -321,8 +321,8 @@ by hand, and pinned by hash; builds use it offline.
   files, and the ES modules of Asciidoctor.js and marked-footnote become
   classic scripts (only the final export list changes). [`src/assets/THIRD-PARTY.md`](src/assets/THIRD-PARTY.md) lists
   every component and its license, and is generated from the manifest.
-  Builds with no published source (mhtml2html, the re-indented
-  thumbnail viewer) are listed there as committed.
+  Builds with no published source (the re-indented thumbnail viewer)
+  are listed there as committed.
 - **C++ libraries** (`src\third_party`): `src\third_party\manifest.json`
   pins each release archive by SHA-512 and every committed file by SHA-256;
   [`src/third_party/README.md`](src/third_party/README.md) lists them.

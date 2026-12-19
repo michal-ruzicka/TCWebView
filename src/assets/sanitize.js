@@ -1,7 +1,7 @@
 // Shared HTML sanitiser for the loaders (load after dompurify/purify.js).
 //
 // The loaders turn file content into HTML (marked, asciidoctor, the RST
-// compiler, mhtml2html, e-mail bodies) and assign it with innerHTML. A
+// compiler, MHT archives, e-mail bodies) and assign it with innerHTML. A
 // viewed file must not be able to run script in the loader page: the
 // page talks to the host through window.chrome.webview.postMessage. So
 // every such string goes through evSanitize first: scripts, event

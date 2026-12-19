@@ -77,13 +77,6 @@
       "tarball": "https://registry.npmjs.org/mermaid/-/mermaid-13.0.0.tgz",
       "integrity": "sha512-0Uk8PJOpT+swi1Pl+tuja0rpeBFNpC8KXNQwFqyBvggxR3ywmM6fA4JJDSJCTjFvPHSjlly7dsuedjHZR4GGIQ=="
     },
-    "mhtml2html": {
-      "version": "3.0.0",
-      "license": "MIT",
-      "source": "https://github.com/msindwan/mhtml2html",
-      "tarball": "https://registry.npmjs.org/mhtml2html/-/mhtml2html-3.0.0.tgz",
-      "integrity": "sha512-EygjzaKoDJqgnWXeZ97tDlzNJUo74ZG1Es1LEpuf0pDQFJrUspVTQMNVbtEfzupTuZd4uYzEJsdMGRCJN7Zh4A=="
-    },
     "postal-mime": {
       "version": "4.2.1",
       "license": "MIT-0",
@@ -254,12 +247,6 @@
       "sha256": "831ad54932cb62a1fe0827ae7218a213875f1ddbd629c6432860928ba1c5234d"
     },
     {
-      "dest": "mhtml/LICENSE-mhtml2html.txt",
-      "package": "mhtml2html",
-      "path": "LICENSE.txt",
-      "sha256": "886463d22590510f353834e8aad9ebbec07b91cae7dac1e451a2c6fcc4e8e933"
-    },
-    {
       "dest": "rst/rst-compiler.js",
       "package": "rst-compiler",
       "path": "dist/index.umd.cjs",
@@ -286,17 +273,9 @@
   ],
   "notice": {
     "dest": "THIRD-PARTY.md",
-    "sha256": "d93086501661050d06667c526659481bda3b4046f1a0ea54186467469cdc80ba"
+    "sha256": "5ae54f7912fe1552f3064b6d5757ca710dcb5845f367b46d46c55fc4f06ef082"
   },
   "committed": [
-    {
-      "name": "mhtml2html",
-      "files": [
-        "mhtml/mhtml2html.min.js"
-      ],
-      "license": "MIT",
-      "note": "Upstream EdgeViewer's own build of mhtml2html 3.0.0 with MHT parsing fixes (commit b074361); no published source to fetch. License text: mhtml/LICENSE-mhtml2html.txt (from the npm release)."
-    },
     {
       "name": "thumbnail-viewer",
       "files": [

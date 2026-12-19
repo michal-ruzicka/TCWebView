@@ -84,14 +84,6 @@ SHA-512 integrity; license texts are next to the files that use them.
 - Integrity: `sha512-0Uk8PJOpT+swi1Pl+tuja0rpeBFNpC8KXNQwFqyBvggxR3ywmM6fA4JJDSJCTjFvPHSjlly7dsuedjHZR4GGIQ==`
 - Files: `mermaid/LICENSE`, `mermaid/mermaid.js`
 
-## mhtml2html 3.0.0
-
-- License: MIT
-- Source: https://github.com/msindwan/mhtml2html
-- Tarball: https://registry.npmjs.org/mhtml2html/-/mhtml2html-3.0.0.tgz
-- Integrity: `sha512-EygjzaKoDJqgnWXeZ97tDlzNJUo74ZG1Es1LEpuf0pDQFJrUspVTQMNVbtEfzupTuZd4uYzEJsdMGRCJN7Zh4A==`
-- Files: `mhtml/LICENSE-mhtml2html.txt`
-
 ## papaparse 5.7.2
 
 - License: MIT
@@ -120,12 +112,6 @@ SHA-512 integrity; license texts are next to the files that use them.
 
 Third-party code or license texts that cannot be fetched from a
 published release and are therefore kept in the repository.
-
-## mhtml2html
-
-- License: MIT
-- Files: `mhtml/mhtml2html.min.js`
-- Upstream EdgeViewer's own build of mhtml2html 3.0.0 with MHT parsing fixes (commit b074361); no published source to fetch. License text: mhtml/LICENSE-mhtml2html.txt (from the npm release).
 
 ## thumbnail-viewer
 

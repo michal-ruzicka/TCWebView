@@ -373,6 +373,16 @@ detect string, so the file types listed are the current ones.
   longer shipped. Copy now hands Word reStructuredText maths as MathML
   too.
 
+- **MHT archives are read by TCWebView's own code** (`mhtml/mht.js`)
+  instead of mhtml2html, of which only a minified build without its
+  source was shipped. Pages look the same; the reader also follows
+  nested multiparts, `cid:` references, `srcset` and stylesheets
+  brought in by `@import`.
+- Text in MHT and e-mail views is decoded by the browser's own
+  decoders. Our tables for single-byte code pages, written for the Qt
+  WebEngine port, are gone: Big5 from the **Encoding** menu did
+  nothing in an MHT view and failed in an e-mail.
+
 - **The folder view is off by default** (`[Extensions] Dirs=0`): quick
   view of a folder shows Total Commander's own information. `Dirs=1`
   turns the thumbnail view on.

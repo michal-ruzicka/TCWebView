@@ -131,3 +131,15 @@ std::wstring OfflineBrowserArguments();
 enum class ShortcutTarget { LocalFile, Web, Refused };
 ShortcutTarget ClassifyShortcutUrl(const std::string& url, std::string& localPath);
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+// [WebView] CleanupOnExit: on unless set to 0 (a missing key is on).
+bool CleanupOnExitEnabled(const std::string& value);
+
+// Removes the browser profile (EBWebView) below the WebView2 user data
+// folder, unless a browser still uses it: Chromium holds EBWebView\lockfile
+// open while it runs, so it cannot be deleted then, and nothing else is
+// touched (another Total Commander instance may share the folder). Never
+// throws. True when no profile is left.
+bool RemoveBrowserProfile(const std::filesystem::path& userDataFolder);
+//------------------------------------------------------------------------

@@ -1,6 +1,9 @@
 #include "pch.h"
 #include "WebPolicy.h"
 
+#include <filesystem>
+#include <fstream>
+
 //------------------------------------------------------------------------
 // Tier 6: the [WebView] OfflineMode URI-classification policy shared by
 // both backends (WebViewFactory's WebResourceRequested handler on
@@ -268,6 +271,32 @@ TEST_CASE("Offline browser arguments cover DNS, proxies and WebRTC", "[t6]")
 
 //------------------------------------------------------------------------
 // .url shortcut targets: only local files and web pages are followed.
+
+TEST_CASE("CleanupOnExit is on unless set to 0", "[t6][cleanup]")
+{
+    REQUIRE(CleanupOnExitEnabled(""));
+    REQUIRE(CleanupOnExitEnabled("1"));
+    REQUIRE_FALSE(CleanupOnExitEnabled("0"));
+    REQUIRE_FALSE(CleanupOnExitEnabled(" 0"));
+}
+
+TEST_CASE("RemoveBrowserProfile removes the profile and nothing else", "[t6][cleanup]")
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / "ev-t6-profile";
+    fs::remove_all(root);
+    fs::create_directories(root / "EBWebView" / "Default" / "Cache");
+    std::ofstream(root / "EBWebView" / "Default" / "Cache" / "data_0") << "x";
+    std::ofstream(root / "keep.txt") << "x";
+
+    REQUIRE(RemoveBrowserProfile(root));
+    REQUIRE_FALSE(fs::exists(root / "EBWebView"));
+    REQUIRE(fs::exists(root / "keep.txt"));
+    // Nothing to remove: done, and no exception.
+    REQUIRE(RemoveBrowserProfile(root));
+    REQUIRE(RemoveBrowserProfile(root / "missing"));
+    fs::remove_all(root);
+}
 
 TEST_CASE("Shortcut targets: web pages are followed, other schemes refused", "[t6][url]")
 {

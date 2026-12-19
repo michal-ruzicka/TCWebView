@@ -389,3 +389,25 @@ ShortcutTarget ClassifyShortcutUrl(const std::string& url, std::string& localPat
 	return ShortcutTarget::LocalFile;
 }
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+bool CleanupOnExitEnabled(const std::string& value)
+{
+	const auto first = value.find_first_not_of(" \t");
+	return first == std::string::npos || value[first] != '0';
+}
+//------------------------------------------------------------------------
+bool RemoveBrowserProfile(const std::filesystem::path& userDataFolder)
+{
+	namespace fs = std::filesystem;
+	std::error_code ec;
+	const auto profile = userDataFolder / L"EBWebView";
+	if (!fs::exists(profile, ec))
+		return !ec;
+	const auto lock = profile / L"lockfile";
+	if (fs::exists(lock, ec) && !fs::remove(lock, ec))
+		return false;	// a browser process still uses the profile
+	fs::remove_all(profile, ec);
+	return !ec && !fs::exists(profile, ec);
+}
+//------------------------------------------------------------------------

@@ -52,7 +52,7 @@ Highlights:
 - Per-format styling: each `[<Format>]` section accepts `CSS` and `CSSDark` stylesheet overrides picked from the bundled stylesheets.
 - `[WebView] Switches`: extra command-line flags for the web engine (e.g. `--disable-gpu`).
 - `[WebView] BrowserExecutableX86Folder` / `BrowserExecutableX64Folder`: use a specific WebView2 Runtime instead of the installed one.
-- `[WebView] CleanupOnExit`: remove the browser cache directory and temp files when the plugin unloads (Windows).
+- `[WebView] CleanupOnExit`: remove the browser profile (the `EBWebView` folder below `UserDir`: cache, cookies and storage of the pages viewed) when Total Commander exits, or before the next session's first view if its browser still holds it then (default `1`, also when the key is missing; `0` keeps it). A profile another Total Commander instance is using is left alone. Temporary copies of viewed documents are always removed on exit.
 - `[WebView] KeepZoom`: remember the zoom factor per format across files.
 - `[WebView] DocumentRoot`: what a viewed document may load from disk. `folder` (default) serves its own folder and the folders below it; `drive` serves the whole drive, for pages that link into parent folders (`../img.png`), and lets them read any file on that drive.
 - `[WebView] OfflineMode`: every request that does not resolve to plugin-local content (e.g., remote images and styles) is blocked before any network access. On Windows this also covers pop-up windows, navigations, DNS lookups, WebSocket and WebRTC traffic, external protocol handlers (`mailto:` etc.) and SmartScreen URL reputation checks.

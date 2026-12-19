@@ -628,6 +628,17 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 {
 	auto userDirFinal = ExpandEnv(to_utf16(GlobalSettings()["WebView"]["UserDir"]));
 
+	// CleanupOnExit: a profile left by an earlier session (its browser was
+	// still running when the plugin unloaded) goes before this session's
+	// first view; one another Total Commander instance uses is kept.
+	static bool profileChecked = false;
+	if (!profileChecked)
+	{
+		profileChecked = true;
+		if (CleanupOnExitEnabled(GlobalSettings()["WebView"]["CleanupOnExit"]))
+			RemoveBrowserProfile(userDirFinal);
+	}
+
 	// [WebView] Switches: engine command-line flags forwarded verbatim as
 	// AdditionalBrowserArguments (restores master's [Chromium] Switches).
 	// The switches are plain ASCII, so this wstring conversion is acceptable.

@@ -3,6 +3,7 @@
 #include "Processors/ProcessorRegistry.h"
 #include "EdgeLister.h"
 #include "WlxDetect.h"
+#include "WebPolicy.h"
 
 #include <string>
 #include <cstdio>
@@ -36,12 +37,14 @@ BOOL APIENTRY DllMain(HINSTANCE hinst, unsigned long reason, void* lpReserved)
 	}
 	else if (reason == DLL_PROCESS_DETACH)
 	{
-		if (to_int(GlobalSettings()["WebView"]["CleanupOnExit"]))
-		{
-			auto userDirFinal = ExpandEnv(to_utf16(GlobalSettings()["WebView"]["UserDir"]));
-			fs::remove_all(fs::path(userDirFinal) / L"EBWebView");
-			RemoveTempFiles();
-		}
+		// Copies of viewed documents (network shares, large pages) never
+		// outlive the session, whatever CleanupOnExit says.
+		RemoveTempFiles();
+		// Best effort: the browser processes are often still exiting now
+		// and keep the profile locked; it is then removed before the
+		// next session's first view (QueueConfigureWebView2).
+		if (CleanupOnExitEnabled(GlobalSettings()["WebView"]["CleanupOnExit"]))
+			RemoveBrowserProfile(ExpandEnv(to_utf16(GlobalSettings()["WebView"]["UserDir"])));
 	}
 
 	return TRUE;

@@ -313,6 +313,15 @@ TEST_CASE("RemoveBrowserProfile never resolves against the current directory", "
     fs::remove_all(root);
 }
 
+TEST_CASE("Device names are recognised in any case and with an extension", "[t6][save]")
+{
+    for (const wchar_t* name : { L"CON", L"con.txt", L"Nul", L"aux.tar.gz", L"PRN ", L"COM1", L"com9.log",
+                                 L"LPT0", L"COM1 .log", L"LPT\u00B9" })
+        REQUIRE(IsReservedDeviceName(name));
+    for (const wchar_t* name : { L"CONSOLE", L"icon.ico", L"COM10", L"LPT", L"COMA", L"report.con", L"", L"nul_" })
+        REQUIRE_FALSE(IsReservedDeviceName(name));
+}
+
 TEST_CASE("Browser user data folder is never relative", "[t6][cleanup]")
 {
     namespace fs = std::filesystem;

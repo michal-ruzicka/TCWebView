@@ -152,3 +152,12 @@ bool RemoveBrowserProfile(const std::filesystem::path& userDataFolder);
 std::filesystem::path BrowserUserDataFolder(const std::wstring& expandedUserDir,
                                             const std::filesystem::path& pluginDir);
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+// True for a file name Windows maps to a device whatever folder it is in:
+// CON, PRN, AUX, NUL, COM0-COM9, LPT0-LPT9 (and COM/LPT with a
+// superscript digit), also with an extension or trailing spaces
+// ("nul.txt", "COM1 .log"). Writing an attachment of that name would
+// write to the device, not to a file.
+bool IsReservedDeviceName(std::wstring_view name);
+//------------------------------------------------------------------------

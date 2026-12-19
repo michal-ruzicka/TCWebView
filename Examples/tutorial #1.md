@@ -11,7 +11,6 @@ If you have to insert code in your document you have three choices:
 ```
  3. indented code blocks
 
-
     *Hello* 
     
     **world!**

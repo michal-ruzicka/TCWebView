@@ -306,6 +306,11 @@ detect string, so the file types listed are the current ones.
   before the first `=`, and a value is coloured as a number or a literal
   only as a whole; quoted parts stay strings. TOML keeps its grammar.
 
+- **Inline maths in Markdown is rendered.** `$...$` stayed LaTeX source
+  (MathJax only knows `\(...\)` by default) and Markdown changed the TeX
+  inside dollars (`\,` lost its backslash, `_a_` became emphasis). `$...$`
+  and `$$...$$` now go to MathJax as written, by GitHub's rules: `$5 and
+  $10` stays text.
 - **Typing digits or Q into a text field stays in the page.** The keys
   1–8 (Lister's view modes) and Q (close) were passed on to Total
   Commander even from a text field, so a 3 typed into a table filter

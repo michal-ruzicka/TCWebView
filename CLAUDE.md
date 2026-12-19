@@ -219,6 +219,10 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   `CsvLoaderSetting`. Headless Chromium throttles timers on its hidden
   page: test the scroll window through `resize`, not `scroll`.
 
+- Markdown maths is a marked extension (`markdownMathExtension`): the TeX
+  becomes escaped text between MathJax's default `\( \)` / `\[ \]`, so
+  marked never touches it and prices (`$5 and $10`) stay text.
+
 - The notebook viewer (`assets/notebook`) never runs anything: code is
   text, HTML outputs and Markdown go through `evSanitize`, images only
   become `data:` URLs from strict base64. Maths is lifted out before

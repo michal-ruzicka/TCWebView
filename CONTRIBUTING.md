@@ -32,7 +32,6 @@ exactly as its release ships it and pinned by hash (see
 | `.github\` | GitHub Actions CI workflow (`workflows\build.yml`), Dependabot and funding configuration |
 | `build\` | CMake out-of-source build trees, one per bitness, and the build's fingerprints (gitignored) |
 | `dist\` | Released ZIP bundles (gitignored) |
-| `docs\` | The manual testing checklist |
 | `examples\` | A sample file of every supported format and feature, all about one fictional weather station; also test input (see [`examples/README.md`](examples/README.md)); shipped in the ZIP |
 | `src\plugin\` | The Lister plugin: the exports (`DllMain.cpp`), the Lister window, the WebView2 host (`WebView\`), one processor per format (`Processors\`), settings, detect string and the navigation and security policy (`WebPolicy.cpp`) |
 | `src\assets\` | The loader page of every format, which renders the file in the browser, and the third-party libraries they use; shipped in the ZIP as `assets\` |

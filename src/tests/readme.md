@@ -59,7 +59,7 @@ Both test binaries (`x86` and `x64` builds) MUST produce the same pass/fail set.
 ## What's not covered
 
 - Shell thumbnails and the shell context menu: they need COM shell mocking.
-- **Everything that needs a real web engine + file manager** — actual rendering, encoding auto-detect round-trips, keyboard, zoom, printing, context menus. This is the human verification layer; see [`../examples/README.md`](../examples/README.md).
+- **Everything that needs a real web engine + file manager** — actual rendering, encoding auto-detect round-trips, keyboard, zoom, printing, context menus. This is the human verification layer; see [`examples/README.md`](../../examples/README.md).
 
 ## Adding new helpers
 

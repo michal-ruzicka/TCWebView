@@ -24,17 +24,20 @@
 > The **full list** of differences, with notes for EdgeViewer users, is
 > **in the [CHANGELOG.md](CHANGELOG.md)**.
 
-**A [Total Commander](https://www.ghisler.com/) Lister plugin (WLX) that
-shows documents, data files and pictures in Lister (`F3`) and Quick View
-(`Ctrl+Q`) through [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/),
-the Chromium engine of Microsoft Edge, instead of as plain text:**
-Markdown, AsciiDoc and reStructuredText rendered with highlighted code,
-maths and diagrams; HTML, MHTML and e-mails; JSON, XML, YAML, INI, TOML
-and diffs highlighted, foldable and wrapped as Lister's "Wrap text" says;
-CSV tables to sort and filter; Jupyter notebooks; PDF, images and folders.
-Dark mode, zoom, find and print work as in Lister. Documents cannot run
-script in the viewer, and in offline mode (the default) nothing is
-fetched from the network: web links open in your browser.
+**A [Total Commander](https://www.ghisler.com/) Lister plugin (WLX) that shows
+documents, data files and pictures in Lister (`F3`) and Quick View (`Ctrl+Q`)
+through [Microsoft's
+WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), the
+Chromium engine of Microsoft Edge bundled with Windows, instead of as plain
+text:** Markdown, AsciiDoc and reStructuredText rendered with highlighted code,
+maths and diagrams; HTML, MHTML and e-mails; JSON, XML, YAML, INI, TOML and
+diffs highlighted, foldable and wrapped as Lister's "Wrap text" says; CSV tables
+to sort and filter; Jupyter notebooks; PDF, images and folders. Dark mode, zoom,
+find and print work as in Lister. Documents cannot run script in the viewer, and
+in offline mode (the default) nothing is fetched from the network: web links
+open in your browser.
+
+![TCWebView shown on sample files](TCWebView.gif)
 
 ## Why “TCWebView”
 
@@ -71,8 +74,6 @@ fetched from the network: web links open in your browser.
 **Copy** (the flat button at the top right of every rendered view: documents, notebooks, data, diffs, tables, MHT and e-mail) puts the selection, or the whole document when nothing is selected, on the clipboard formatted, with colours, fonts and tables written into the HTML itself, so they survive a paste into an e-mail or a Word document; plain text goes along for programs that take no formatting: for a whole Markdown, AsciiDoc or reStructuredText document that is its source, so a text editor gets the markup and Word the rendering. A selection in a Markdown document copies, as plain text, the Markdown of the blocks it covers (headings, tables, lists, code fences); a selection within one paragraph copies just the words selected. The data viewer copies the whole file highlighted, also the parts not scrolled to yet, and as plain text as shown (re-indented JSON and XML stay re-indented) with the file's own line breaks; a table copies the rows marked by their numbers, or else the rows shown, sorted and filtered, with the header row when there is one: as a table for Word or mail, and as the file's own lines (separator, quotes and all) for a text editor. Links to other files paste as paths relative to the document, as written in it; links to the web and e-mail addresses as they are. Maths goes as MathML (Word makes an equation of it); pictures the page cannot read back are left as their description. HTML pages, images and PDF have no button: there the page or the engine's own viewer decides what is copied.
 
 Markdown, AsciiDoc, reStructuredText, Jupyter notebooks, MHT and HTML e-mail bodies are rendered to HTML and passed through [DOMPurify](https://github.com/cure53/DOMPurify) before they are shown, so a viewed file cannot run script in the viewer. Pages viewed as HTML files run their own scripts as before.
-
-CHM files can be opened with [Multidoc Viewer](https://github.com/rg-software/wlx-multidoc-viewer).
 
 ## Installation
 

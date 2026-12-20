@@ -89,7 +89,8 @@ detect string, so the file types listed are the current ones.
   document (an anchor link, the contents sidebar, a Markdown or
   reStructuredText file shown in place), then through the files that
   links opened, each at the place it was left; the next file from Total
-  Commander starts afresh. With `[Markdown] NavigationUI=1` the buttons
+  Commander starts afresh. With `NavigationUI=1` in `[Markdown]` or
+  `[RST]` the buttons
   at the top right take the same steps, and Copy sits at the end of
   their bar instead of on top of it. Anchor links in AsciiDoc
   documents now scroll within the page.
@@ -108,6 +109,7 @@ detect string, so the file types listed are the current ones.
   both). The ▾ beside a box lists the column's values with their counts
   to check the ones to keep. A box widens while it is typed in. All of
   them and the Filter box apply together.
+
 - **Copy formatted**: a flat Copy button at the top right of every
   rendered view (Markdown, AsciiDoc, reStructuredText, notebooks, the
   data viewer, diffs, CSV tables, MHT, e-mail) copies the selection, or
@@ -283,8 +285,8 @@ detect string, so the file types listed are the current ones.
   sites that the examples used to include are gone.
 
 - **CSV and TSV files are shown as a sortable table** (`[Extensions] CSV`).
-  The encoding (BOM, UTF-8, otherwise Windows' ANSI code page as in
-  Excel), the separator and the header row are detected and can be
+  The encoding (BOM, UTF-8, otherwise the detected code page, see
+  *Fixed*), the separator and the header row are detected and can be
   switched in a bar above the table. A click on a column header sorts by
   its values: numbers in either decimal notation, Czech and ISO dates,
   text with numbers in natural order; empty cells last. A filter keeps
@@ -297,6 +299,7 @@ detect string, so the file types listed are the current ones.
   beyond 3,000 rows only the rows in view are laid out.
 
 ### Fixed
+
 - **Legacy code pages are detected far more reliably** (jschardet 4).
   HTML, e-mails and MHT files without a usable charset, and CSV files,
   are now recognised in Central European, Cyrillic, Greek, Turkish,
@@ -327,15 +330,16 @@ detect string, so the file types listed are the current ones.
   inside dollars (`\,` lost its backslash, `_a_` became emphasis). `$...$`
   and `$$...$$` now go to MathJax as written, by GitHub's rules: `$5 and
   $10` stays text.
+
 - **Typing digits or Q into a text field stays in the page.** The keys
   1–8 (Lister's view modes) and Q (close) were passed on to Total
   Commander even from a text field, so a 3 typed into a table filter
   switched Lister to hex. They are passed on only when no text field,
   list box or editable area has the focus.
-- **Files whose names contain `&`, `'` or `?` open correctly.**
-  A name like `a&amp;b.png` reached the viewer as `a&b.png`, and a `?`
-  (possible on Linux) cut the file name short. These characters are now
-  percent-encoded in the viewer's URLs.
+
+- **Files whose names contain `&` or `'` open correctly.**
+  A name like `a&amp;b.png` reached the viewer as `a&b.png`. These
+  characters are now percent-encoded in the viewer's URLs.
 
 - **XML on network shares and long paths** was always rendered as HTML;
   it now follows `ForcedHtmlExt` as local files do.
@@ -382,6 +386,7 @@ detect string, so the file types listed are the current ones.
   source was shipped. Pages look the same; the reader also follows
   nested multiparts, `cid:` references, `srcset` and stylesheets
   brought in by `@import`.
+
 - Text in MHT and e-mail views is decoded by the browser's own
   decoders. Our tables for single-byte code pages, written for the Qt
   WebEngine port, are gone: Big5 from the **Encoding** menu did
@@ -430,11 +435,14 @@ detect string, so the file types listed are the current ones.
   The C++ libraries (WIL, WebView2 SDK, mINI, Catch2) are committed in
   `src/third_party/` exactly as their releases ship them, pinned by hash
   like the JavaScript libraries, and checked by every build.
+
 - Updated libraries linked into the plugin: WebView2 SDK 1.0.4402.50,
   WIL 1.0.260126.7, mINI 0.9.20.
+
 - Updated JavaScript libraries: postal-mime 4.2.1, Mermaid 13.0.0,
   highlight.js 11.13.0, MathJax 4.1.3, PapaParse 5.7.2, marked
   18.4.2, jschardet 4.1.0, Asciidoctor.js 4.4.0.
+
 - **The plugin is TCWebView** (`TCWebView.wlx` / `.wlx64`,
   `TCWebView.ini`, version 1.0.0), developed independently of
   EdgeViewer; see *Upgrading from EdgeViewer* above.
@@ -443,6 +451,7 @@ detect string, so the file types listed are the current ones.
 
 - Linux (Double Commander) support: TCWebView is a Total Commander
   plugin only, and its sources no longer contain the Qt WebEngine port.
+
 - The Markdown stylesheets that no setting named (`air.css`,
   `modest.css`, `splendor.css`, `retro.css`, `github.dimmed.css` and
   the three `github.retro*.css`). Three of them loaded fonts from

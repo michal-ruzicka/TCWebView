@@ -36,7 +36,7 @@ Dark mode, zoom, find and print work as in Lister. Documents cannot run
 script in the viewer, and in offline mode (the default) nothing is
 fetched from the network: web links open in your browser.
 
-## Why “TCWebView“
+## Why “TCWebView”
 
 - **TC** — like its siblings
   [TCCalCardView](https://github.com/michal-ruzicka/TCCalCardView),
@@ -53,7 +53,7 @@ fetched from the network: web links open in your browser.
 | Format | Rendered with |
 |--------|---------------|
 | Markdown (`.md`, `.markdown`) | [marked.js](https://github.com/markedjs/marked), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org), [Mermaid](https://mermaid.js.org) |
-| AsciiDoc | [Asciidoctor.js](https://docs.asciidoctor.org/asciidoctor.js/latest/) |
+| AsciiDoc (`.adoc`, `.asciidoc`) | [Asciidoctor.js](https://docs.asciidoctor.org/asciidoctor.js/latest/) |
 | reStructuredText (`.rst`) | [rst-compiler](https://github.com/Trinovantes/rst-compiler), [highlight.js](https://highlightjs.org), [MathJax](https://www.mathjax.org) |
 | HTML / XHTML (`.html`, `.htm`, `.xhtml`) | rendered natively by the web engine |
 | JSON, XML, YAML, XSLT, XML Schema (`.json`, `.xml`, `.yaml`, `.yml`, `.xsl`, `.xslt`, `.xsd`) | highlighted source with [highlight.js](https://highlightjs.org) and line numbers: JSON and XML re-indented without changing their content; YAML, XSLT and XSD as written (numbered as in the file); blocks fold with the marker next to their line number; a file that does not parse is shown as is with the parser's message. XML listed under `HTML` instead of `Data` shows as the web engine's collapsible XML tree (or as HTML with `ForcedHtmlExt`) |
@@ -61,9 +61,9 @@ fetched from the network: web links open in your browser.
 | Diffs and patches (`.diff`, `.patch`) | unified (`diff -u`, `git diff`), context (`diff -c`) and normal `diff` output, as written with line numbers; added and removed lines, hunk and file headers highlighted, and for `git format-patch` files the mail headers, subject and diffstat (read by the hunk headers' line counts, so a commit message's `- item` is not a removed line); code highlighted in its file's language, changed words marked, a list of the files and diffstat paths that lead to them, and every file collapsible |
 | CSV, TSV (`.csv`, `.tsv`) | a table with [PapaParse](https://www.papaparse.com): encoding, separator and header row are detected and can be changed in the bar above it; a click on a column header sorts by its values (numbers with decimal point or comma, dates, text); Filter keeps the rows that contain a text, and the box under each column header filters by that column (`text` contains, `=text` equals, `!text` does not contain, `!=text` differs, `=` alone empty cells, `!` alone non-empty ones, `>x` `>=x` `<x` `<=x` compare as the column's numbers or dates, `a|b` either of them; the ▾ beside a box lists the column's values to check the ones to keep; ✕ clears them); dragging a column header's right edge sets the column's width, a double click there fits it to the content; a value wider than its column wraps, so every value is shown whole; a click on a row's number marks it for Copy (Shift+click marks the rows between, a click on `#` marks all rows shown or, when they all are, none; Esc clears the marks). Large files show only the rows near the view |
 | Jupyter notebooks (`.ipynb`) | Markdown cells with [marked.js](https://github.com/markedjs/marked) and [MathJax](https://www.mathjax.org), code highlighted with [highlight.js](https://highlightjs.org), and the outputs saved in the notebook: text, tables, images, errors (without terminal colour codes). Nothing is run, and HTML outputs are sanitised like every document |
-| MHT / MHTML | own MIME reader (`mhtml/mht.js`) |
-| EML email files | [postal-mime](https://github.com/postalsys/postal-mime); a click on an attachment saves it, "Save all" saves every attachment into one folder |
-| Images | built-in `<img>` rendering with the [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) (zoom, pan, fullscreen); `[Images] FitToScreen` chooses actual size, shrinking only images larger than the window (default), or fitting every image to the window; F switches between actual size and filling the window |
+| MHT / MHTML (`.mht`, `.mhtml`) | own MIME reader (`mhtml/mht.js`) |
+| E-mail (`.eml`) | [postal-mime](https://github.com/postalsys/postal-mime); a click on an attachment saves it, "Save all" saves every attachment into one folder |
+| Images (`.png`, `.gif`, `.bmp`, `.jpg`, `.jpeg`, `.ico`, `.webp`, `.svg`) | built-in `<img>` rendering with the [thumbnail viewer](https://github.com/rg-contributions/thumbnail-viewer) (zoom, pan, fullscreen); `[Images] FitToScreen` chooses actual size, shrinking only images larger than the window (default), or fitting every image to the window; F switches between actual size and filling the window |
 | Directories | thumbnail listing with the shell's thumbnails (`[Directory] GenDirThumbs`; static icons with `0`); off unless `[Extensions] Dirs=1` |
 | `.url` internet shortcuts | navigates to the target page; in offline mode, and for a target the viewer does not open, a page with the address (host, path, decoded query parameters) and the shortcut's details |
 | Everything else (incl. PDF) | loaded directly by the web engine (Chromium's built-in PDF viewer handles PDF) |
@@ -152,14 +152,14 @@ another file in the panel shows it in the same Lister window.
 
 | Key | Action |
 |-----|--------|
-| `Ctrl+` / `Ctrl-` / `0` / `Ctrl`+Wheel | Zoom in / out / reset through fixed steps |
+| `Ctrl`+`+` / `Ctrl`+`-` / `Ctrl`+`0` / `Ctrl`+Wheel | Zoom in / out through fixed steps / reset |
 | `F` | Toggle fullscreen in the Image viewer |
 | `W` | Lister's "Wrap text" (also in its Options menu): the data viewer (JSON, XML, INI, ...) wraps lines longer than the window, with a ↵ where a line goes on; copying and find-in-page still see the file's lines. In quick view it switches the viewer only |
 | `Ctrl+H` / `Ctrl+G` / `F` and `Shift+F` | Show/hide names, show/hide folders, fit thumbnail to screen in Directory viewer|
 
 ### Encoding
 
-The code page of legacy text is autodetected with [jschardet](https://github.com/aadsm/jschardet): HTML and e-mails without a usable charset, MHT files, CSV tables, Markdown, AsciiDoc, reStructuredText and the data formats. A file with a BOM, or one that is valid UTF-8, is read as such; otherwise the system's ANSI code page wins where it reads the same or is nearly as likely as the guess. It is always possible to right-click inside an HTML or MHT view and choose another code page from the **Encoding** submenu. Set `[HTML] ForceDetectEncoding=1` to also correct HTML files that *declare* a wrong charset (overrides Chromium detection functionality).
+The code page of legacy text is autodetected with [jschardet](https://github.com/aadsm/jschardet): HTML and e-mails without a usable charset, MHT files, CSV tables, Markdown, AsciiDoc, reStructuredText and the data formats. A file with a BOM, or one that is valid UTF-8, is read as such; otherwise the system's ANSI code page wins where it reads the same or is nearly as likely as the guess. It is always possible to right-click inside an HTML, MHT or e-mail view and choose another code page from the **Encoding** submenu. `[HTML] ForceDetectEncoding=1` (as in the sample settings) also corrects HTML files that *declare* a wrong charset; `0` trusts the declaration.
 
 ### Links to Other Files
 
@@ -193,17 +193,17 @@ Highlights:
 - `[Extensions] Data`: extensions shown by the data viewer (default `JSON,XML,YAML,YML,XSL,XSLT,XSD,DIFF,PATCH,JSONL,NDJSON,TOML,INI,PROPERTIES,ENV`, also when an older `TCWebView.ini` lacks the key). When you pick TCWebView for a file by hand, the extensions of `TCWebView.sample.ini` count too, so a type your own ini predates still opens; add it to your ini to have it open automatically. `[Data] FontSize` sets the font size of the source text in pixels (6 to 72, default 13). An extension listed here and under `HTML` goes to the data viewer. `Data=` turns the viewer off.
 - `[Data] IndentGuides`: faint vertical lines at each level of indentation, as in VS Code (default `1`; `0` turns them off). The step is the file's own, the most frequent increase in indentation.
 - `[Data] ShowWhitespace`: spaces as dots, tabs as lines and trailing whitespace tinted, as in Notepad++ (default `0`). Both are drawn only: copying and find-in-page see the file's text.
+- `[Markdown] NavigationUI`, `[RST] NavigationUI`: back and forward buttons at the top right, which take the same steps as Alt+Left and Alt+Right (default `0`).
 - `[Markdown] TOC`, `[AsciiDoc] TOC`, `[RST] TOC`: the document's headings in a sidebar, which marks the section being read and scrolls to one on a click; the button at the top left shows and hides it. `1` (default, also when the key is missing) opens it when the window is at least 900 pixels wide, `0` starts with it closed. Documents with fewer than two headings get none.
 - `[Extensions] Notebook`: extensions shown as a Jupyter notebook (default `IPYNB`, also when an older `TCWebView.ini` lacks the key; empty turns it off).
-- `[Extensions] CSV`: extensions shown as a table (default `CSV,TSV`, also when an older `TCWebView.ini` lacks the key); any other delimited text can be added. `[CSV] Encoding` sets the code page of files that are neither UTF-8 nor carry a BOM (default: Windows' ANSI code page, as Excel uses), `Delimiter` (`,` `;` `|` or `tab`; default: detect) and `Header` (`1`, `0`, `auto`) the defaults for the bar.
+- `[Extensions] CSV`: extensions shown as a table (default `CSV,TSV`, also when an older `TCWebView.ini` lacks the key); any other delimited text can be added. `[CSV] Encoding` sets the code page of files that are neither UTF-8 nor carry a BOM (default: detected, with Windows' ANSI code page, as Excel uses, wherever it gives the same text), `Delimiter` (`,` `;` `|` or `tab`; default: detect) and `Header` (`1`, `0`, `auto`) the defaults for the bar.
 - `[Extensions] ForcedHtmlExt`: extensions whose content should be treated as HTML even when their extension says otherwise (e.g., `xml`, `xhtml`).
 - `[QuickView] PassTabToTC`: in quick view (`Ctrl+Q`), `Tab` is forwarded to Total Commander for panel switching instead of cycling page links. The standalone F3 lister always keeps in-page `Tab` navigation.
 
 ## Known Limitations
 
-- **Switching dark mode changes the styles, not the document.** changes the styles, not the document
-
-When Total Commander switches between dark and normal mode, an open view exchanges its stylesheets (the format's `CSS` / `CSSDark` and the code highlighting theme) without reading the file again. What a page has already drawn in colours of its own keeps them until the file is opened again: Mermaid diagrams in Markdown, the card of an internet shortcut. For plain HTML pages, plugin-side dark styling is opt-in via `[HTML] CSSDark=style-dark.css` (use `none.css` to switch off custom styling).
+- **Switching dark mode changes the styles, not the document.**
+  When Total Commander switches between dark and normal mode, an open view exchanges its stylesheets (the format's `CSS` / `CSSDark` and the code highlighting theme) without reading the file again. What a page has already drawn in colours of its own keeps them until the file is opened again: Mermaid diagrams in Markdown, the card of an internet shortcut. For plain HTML pages, plugin-side dark styling is opt-in via `[HTML] CSSDark=style-dark.css` (use `none.css` to switch off custom styling).
 
 ## Project Page and Support
 

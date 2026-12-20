@@ -69,7 +69,8 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 	const std::string hljsCss = gs_IsDarkMode ? "github-dark.css"
 		: isAdoc ? "default.css" : "github.css";
 
-	// NavigationUI toggle (markdown only; other processors ignore it).
+	// [Markdown] and [RST] NavigationUI: back/forward buttons (the other
+	// loaders have none).
 	const auto navEnabled = sectionIni.get("NavigationUI") == "1";
 	// Contents sidebar (Markdown, AsciiDoc, RST loaders): TOC=0 starts it
 	// closed; missing or anything else opens it in a wide enough window.

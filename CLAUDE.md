@@ -284,12 +284,13 @@ root Markdown files.
 CMake with NMake into `build\x86` / `build\x64`, kept between runs so
 only changed files compile, ctest, `build-fingerprint.ps1`; it clears
 the tools' own environment variables and refuses a window that already
-ran VsDevCmd). Header dependencies come from CMake's scanner
-(`CMAKE_DEPENDS_USE_COMPILER FALSE`): with a localised cl, /showIncludes
-lines flooded the log depending on the console code page, and VSLANG
-does nothing without VS's English language pack with `src/tools/check-sources.ps1`, `package-release.ps1`
+ran VsDevCmd) with `src/tools/check-sources.ps1`, `package-release.ps1`
 and `make-release-zip.ps1` (Windows PowerShell 5.1; no Python), the
-same locally and in CI; described in `CONTRIBUTING.md`.
+same locally and in CI; described in `CONTRIBUTING.md`. Header
+dependencies come from CMake's scanner (`CMAKE_DEPENDS_USE_COMPILER
+FALSE`): with a localised cl, /showIncludes lines flooded the log
+depending on the console code page, and VSLANG does nothing without
+VS's English language pack.
 CI (`build.yml`) only shows that a foreign machine gives the same ZIP
 hash; it must never publish anything: releases are built and
 GPG-signed by the user on their machine and uploaded by hand. It

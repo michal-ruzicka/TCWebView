@@ -20,12 +20,12 @@ SHA-512 integrity; license texts are next to the files that use them.
 - Integrity: `sha512-MLjGCvvXhQmBPuCFA0UWl7FGwL8mAsHASG6XJ2PdEq2ZGy/bVwEZRejnUIWzvfbtxUFR0ULNYU0jaw6pHjYJPg==`
 - Files: `highlight_js/default.css`, `highlight_js/github-dark.css`, `highlight_js/github.css`
 
-## dompurify 3.5.1
+## dompurify 3.5.2
 
 - License: MPL-2.0 OR Apache-2.0
 - Source: https://github.com/cure53/DOMPurify
-- Tarball: https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz
-- Integrity: `sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==`
+- Tarball: https://registry.npmjs.org/dompurify/-/dompurify-3.5.2.tgz
+- Integrity: `sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==`
 - Files: `dompurify/LICENSE`, `dompurify/purify.js`
 
 ## font-awesome 4.7.0

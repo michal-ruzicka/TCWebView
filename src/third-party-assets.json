@@ -22,11 +22,11 @@
       "integrity": "sha512-MLjGCvvXhQmBPuCFA0UWl7FGwL8mAsHASG6XJ2PdEq2ZGy/bVwEZRejnUIWzvfbtxUFR0ULNYU0jaw6pHjYJPg=="
     },
     "dompurify": {
-      "version": "3.5.1",
+      "version": "3.5.2",
       "license": "MPL-2.0 OR Apache-2.0",
       "source": "https://github.com/cure53/DOMPurify",
-      "tarball": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz",
-      "integrity": "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg=="
+      "tarball": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.2.tgz",
+      "integrity": "sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg=="
     },
     "font-awesome": {
       "version": "4.7.0",
@@ -104,7 +104,7 @@
       "dest": "dompurify/purify.js",
       "package": "dompurify",
       "path": "dist/purify.js",
-      "sha256": "2d08d79823d4ec3e388f56f29a8e4b4c8e2ac40bc2a752295a98fc45c9fda39b"
+      "sha256": "2dd95095b62e409b090d1ab274d34ff61becc80fe6cde6acc3e4557b7b7a85ab"
     },
     {
       "dest": "dompurify/LICENSE",
@@ -273,7 +273,7 @@
   ],
   "notice": {
     "dest": "THIRD-PARTY.md",
-    "sha256": "5ae54f7912fe1552f3064b6d5757ca710dcb5845f367b46d46c55fc4f06ef082"
+    "sha256": "a5a2ba694c445192caa61ddd9c2ec46865b6fad5416509c7ff33b6445e27f583"
   },
   "committed": [
     {

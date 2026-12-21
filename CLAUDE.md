@@ -97,9 +97,9 @@ the other Total Commander plugins). Examples and third-party files are
   (`__evPlace` reports it, `WithInitialScroll` / NavigationCompleted
   restore it). `Navigator::Open` calls `NoteOpened`; any open not
   wrapped in `SetHistoryMove` is Total Commander's and restarts it.
-- **A page gets no permission, dialog, autofill or drop** (`RestrictPage`
-  in `WebViewFactory.cpp`, every view), and crash dumps stay local
-  (`IsCustomCrashReportingEnabled`), as in TCCalCardView.
+- **A page gets no permission, dialog, autofill, drop or DevTools**
+  (`RestrictPage` in `WebViewFactory.cpp`, every view), and crash dumps
+  stay local (`IsCustomCrashReportingEnabled`), as in TCCalCardView.
   **Every download asks "Save as"** (`InstallDownloadPrompt`, deferral
   held in the backend, dialog on `WM_WEBVIEW_DOWNLOAD`) or is cancelled.
 - **Document-derived HTML goes through `evSanitize`** (`assets/sanitize.js`,

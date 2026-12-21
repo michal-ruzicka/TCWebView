@@ -49,12 +49,14 @@ void DisableBrowserHotkeys(const wil::com_ptr<ICoreWebView2>& webview)
 // forms are neither autofilled nor offered for saving passwords, a file
 // dropped on the view is not opened by the engine, and a touchpad swipe
 // does not navigate the engine's history, which Back and Forward never
-// use (ViewHistory).
+// use (ViewHistory). The developer tools ("Inspect") are off: a viewer
+// has no use for them, and they edit and run script in any page.
 void RestrictPage(ICoreWebView2Controller* controller, const wil::com_ptr<ICoreWebView2>& webview)
 {
 	wil::com_ptr<ICoreWebView2Settings> settings;
 	webview->get_Settings(&settings);
 	settings->put_AreDefaultScriptDialogsEnabled(FALSE);
+	settings->put_AreDevToolsEnabled(FALSE);
 	if (auto settings4 = settings.try_query<ICoreWebView2Settings4>())
 	{
 		settings4->put_IsGeneralAutofillEnabled(FALSE);

@@ -14,7 +14,13 @@
 class TempDir {
 public:
     TempDir() {
-        const auto base = std::filesystem::temp_directory_path();
+        // In its final form, the one the plugin's GetPhysicalPath gives
+        // (GetFinalPathNameByHandleW): %TEMP% may hold 8.3 names
+        // (C:\Users\RUNNER~1 on GitHub's runners), and tests compare paths.
+        std::error_code canonicalError;
+        auto base = std::filesystem::canonical(std::filesystem::temp_directory_path(), canonicalError);
+        if (canonicalError)
+            base = std::filesystem::temp_directory_path();
         std::random_device rd;
         for (int attempt = 0; attempt < 16; ++attempt)
         {

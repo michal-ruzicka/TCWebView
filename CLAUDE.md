@@ -25,6 +25,9 @@ the other Total Commander plugins). Examples and third-party files are
   `-fms-extensions`, `-static` for the exe, `-I` the WRL/ATL shims
   below) and run `webviewtests.exe` under Wine. CMake then builds the tests
   only (the WebView2 static loader is MSVC's). All tests pass there.
+  Wine does not show 8.3 names: GitHub's runners have
+  `%TEMP%` = `C:\Users\RUNNER~1\...`, which the plugin expands, so test
+  folders come from `TempDir` (canonical), never the raw temp path.
   A `\x` escape takes every hex digit
   that follows it (`L"\x01b"` is one character, U+001B), so end the
   literal after the escape: `L"a\x01" L"b"`.

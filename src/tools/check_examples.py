@@ -66,10 +66,15 @@ def check(path, ext):
             text = data.decode("utf-8-sig")
         except UnicodeDecodeError:
             text = data.decode("latin-1")
-        delimiter = "\t" if ext == "tsv" else csv.Sniffer().sniff(text[:4096], ",;|\t").delimiter
-        widths = {len(row) for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)}
-        if len(widths) != 1 or widths == {1}:
-            raise ValueError(f"rows of {sorted(widths)} fields with {delimiter!r}")
+        # Some delimiter must split every row into the same number of
+        # fields, more than one. Not csv.Sniffer: its guesses differ between
+        # Python releases (3.12.3, CI's ubuntu-24.04 Python, gives up on
+        # sample.csv).
+        def even(delimiter):
+            widths = {len(row) for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)}
+            return len(widths) == 1 and widths != {1}
+        if not any(map(even, ("\t",) if ext == "tsv" else (",", ";", "|", "\t"))):
+            raise ValueError("no delimiter splits every row into the same number of fields")
     elif ext == "webp":
         if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
             raise ValueError("not a WebP file")

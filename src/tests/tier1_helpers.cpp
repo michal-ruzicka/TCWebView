@@ -138,6 +138,15 @@ TEST_CASE("SanitizeAttachmentName never names a device or a stream", "[t1]") {
     REQUIRE(SanitizeAttachmentName(L"icon.ico") == L"icon.ico");
 }
 
+TEST_CASE("SanitizeAttachmentName drops bidi controls", "[t1]") {
+    // Shown as "invoiceexe.pdf", the name of an executable.
+    REQUIRE(SanitizeAttachmentName(L"invoice\x202E" L"fdp.exe") == L"invoicefdp.exe");
+    REQUIRE(SanitizeAttachmentName(L"\x2066" L"a\x2069" L".txt\x202A") == L"a.txt");
+    REQUIRE(SanitizeAttachmentName(L"\x202E") == L"attachment");
+    // Hebrew letters themselves stay.
+    REQUIRE(SanitizeAttachmentName(L"\x05E9\x05DC\x05D5\x05DD.txt") == L"\x05E9\x05DC\x05D5\x05DD.txt");
+}
+
 TEST_CASE("ZoneIdentifierInternet names the internet zone", "[t1]") {
     REQUIRE(ZoneIdentifierInternet() == "[ZoneTransfer]\r\nZoneId=3\r\n");
 }

@@ -111,7 +111,9 @@ the other Total Commander plugins). Examples and third-party files are
   go through `BrowserUserDataFolder` (empty or relative: the plugin's
   folder); anything that deletes refuses a relative path.
 - **Names from documents never become device names**: saved files go
-  through `SanitizeAttachmentName` (`IsReservedDeviceName`).
+  through `SanitizeAttachmentName` (`IsReservedDeviceName`), which also
+  drops bidi controls (U+202A-U+202E, U+2066-U+2069; `stripBidi` in
+  `eml.js` for what the view shows).
 - **Every file system call on a viewed path goes through `ForFileApi`**:
   Total Commander passes long paths without `\\?\`. Long and UNC documents
   are served host-side through `evh://` (`NeedsHostSideServing`).

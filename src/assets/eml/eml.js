@@ -7,6 +7,14 @@
     });
   }
 
+  // Bidi embeddings, overrides and isolates (U+202A-U+202E, U+2066-U+2069)
+  // in a name or header can make "invoice\u202Efdp.exe" read as
+  // "invoiceexe.pdf"; they are dropped from everything the header block
+  // and the attachment list show. The body is the mail's own text.
+  function stripBidi(s) {
+    return String(s == null ? '' : s).replace(/[\u202A-\u202E\u2066-\u2069]/g, '');
+  }
+
   function addressText(a) {
     if (!a) return '';
     if (a.group && a.group.length) return a.group.map(addressText).join(', ');
@@ -71,7 +79,7 @@
   // Strip characters that would corrupt the "CMD_SAVE|name|payload"
   // message or are unsafe as a filesystem name.
   function sanitizeFilename(name) {
-    return String(name || '')
+    return stripBidi(name)
       .replace(/[|"\r\n\t]/g, '_')
       .replace(/[\\/]/g, '_')
       .replace(/^[. ]+/, '')
@@ -123,7 +131,7 @@
   function headerRow(label, value) {
     if (!value) return '';
     return '<div class="row"><span class="label">' + escapeHtml(label) +
-           '</span><span class="value">' + escapeHtml(value) + '</span></div>';
+           '</span><span class="value">' + escapeHtml(stripBidi(value)) + '</span></div>';
   }
 
   function headerBlock(email) {

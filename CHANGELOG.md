@@ -52,6 +52,9 @@ detect string, so the file types listed are the current ones.
   (a second copy is saved as `name (2).ext`). A name Windows reserves for
   a device (`CON`, `NUL`, `COM1`, ...) gets a leading `_`, so the file is
   not written to the device.
+  Bidi control characters are dropped from attachment names and from the
+  e-mail's headers, so `invoice` + U+202E + `fdp.exe` is no longer shown
+  (and saved) as `invoiceexe.pdf`.
 
 - **`.url` shortcuts open only local files and web pages**, not network
   paths or other protocols. The browser profile defaults to

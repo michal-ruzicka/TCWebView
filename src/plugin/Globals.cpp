@@ -241,7 +241,13 @@ std::vector<uint8_t> DecodeBase64UrlSafe(const std::string& in)
 // the target OS, mirroring the loader's JS-side sanitize.
 std::wstring SanitizeAttachmentName(const std::wstring& name)
 {
-	std::wstring out = name;
+	// Bidi embeddings, overrides and isolates (U+202A-U+202E,
+	// U+2066-U+2069) go first: "invoice\x202E" L"fdp.exe" would show as
+	// "invoiceexe.pdf" in the page, in Explorer and in Total Commander.
+	std::wstring out;
+	for (const wchar_t c : name)
+		if (!((c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069)))
+			out += c;
 	out.erase(0, out.find_first_not_of(L" ."));
 	size_t end = out.find_last_not_of(L" .");
 	if (end != std::wstring::npos)

@@ -29,7 +29,7 @@ exactly as its release ships it and pinned by hash (see
 
 | Path | Description |
 |---|---|
-| `.github\` | GitHub Actions CI workflow (`workflows\build.yml`), Dependabot and funding configuration |
+| `.github\` | GitHub Actions workflows (`workflows\build.yml`, `workflows\codeql.yml` with `codeql\codeql-config.yml`), Dependabot and funding configuration |
 | `build\` | CMake out-of-source build trees, one per bitness, and the build's fingerprints (gitignored) |
 | `dist\` | Released ZIP bundles (gitignored) |
 | `examples\` | A sample file of every supported format and feature, all about one fictional weather station; also test input (see [`examples/README.md`](examples/README.md)); shipped in the ZIP |
@@ -102,7 +102,14 @@ artifact (see [Release Process](#release-process)). A second job downloads
 every third-party file again from its pinned release and compares it with
 the committed one, and checks the examples.
 
-All actions in the workflow are pinned to a full commit SHA. Dependabot is
+`codeql.yml` runs GitHub's code scanning on the plugin's own C++,
+JavaScript and workflows. It is an advanced setup, not the repository's
+default one (which must stay off), because only its configuration file can
+leave out the third-party libraries: an alert in a library can only be
+fixed by updating it, and the plugin's own code already sanitises what
+reaches them. `.github\codeql\codeql-config.yml` explains each exclusion.
+
+All actions in the workflows are pinned to a full commit SHA. Dependabot is
 configured to open monthly PRs that bump those SHAs when upstream actions
 release new versions — do not update the SHAs by hand.
 
@@ -148,7 +155,7 @@ trust the build infrastructure.
 | CMake | the one that comes with the pinned Build Tools | `.vsconfig` |
 | WIL, WebView2 SDK, mINI, Catch2 | committed as taken from their release archives (GitHub, nuget.org): archive by SHA-512, every file by SHA-256, checked by the build | `src\third_party\manifest.json`, `src\third_party\` |
 | JavaScript, CSS and fonts | committed as taken from the npm releases: tarball by its SHA-512 integrity, every file by SHA-256, checked by the build | `src\third-party-assets.json`, `src\assets\` |
-| GitHub Actions | full commit SHAs | `.github\workflows\build.yml` |
+| GitHub Actions | full commit SHAs | `.github\workflows\build.yml`, `.github\workflows\codeql.yml` |
 
 The Visual Studio release matters on its own: an update can service the
 toolset libraries (`libcmt.lib`, `libcpmt.lib`, `libvcruntime.lib`) and the
@@ -337,7 +344,9 @@ python3 src/tools/fetch_native_deps.py --update
 ```
 
 Every file they write must be `-text` in `.gitattributes`, or a checkout
-would change its bytes; the tools check that.
+would change its bytes; the tools check that. A new or removed JavaScript
+library also goes into, or out of, `paths-ignore` in
+`.github\codeql\codeql-config.yml`; `fetch_assets.py` checks that too.
 
 ## Example Files
 

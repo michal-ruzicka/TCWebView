@@ -1,0 +1,43 @@
+name: CodeQL
+
+# Code scanning of the plugin's own code: C++, JavaScript and these
+# workflows. An advanced setup rather than GitHub's default one, because
+# only a configuration file can leave out the committed third-party
+# libraries (.github/codeql/codeql-config.yml says why). The repository's
+# default setup has to be off for this workflow's results to be accepted.
+on:
+  push:
+    branches: [master, devel]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # The C++ is analysed without a build (the plugin builds only
+        # with MSVC on Windows).
+        language: [actions, c-cpp, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config-file: ./.github/codeql/codeql-config.yml
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}

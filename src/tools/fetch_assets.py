@@ -33,6 +33,9 @@ Usage:
                                the manifest and the files into
                                src/assets; review and commit both
 
+Every mode first checks that .github/codeql/codeql-config.yml leaves out
+exactly the JavaScript files the manifest produces.
+
 Only the Python standard library is used. The Windows build does not need
 Python: src/tools/check-sources.ps1 (run by build.cmd) checks the committed
 files itself.
@@ -54,6 +57,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 MANIFEST = os.path.join(ROOT, "src", "third-party-assets.json")
 ASSETS = os.path.join(ROOT, "src", "assets")
 CACHE = os.path.join(ROOT, "build", "npm-cache")
+CODEQL_CONFIG = os.path.join(ROOT, ".github", "codeql", "codeql-config.yml")
 
 
 def die(msg):
@@ -244,6 +248,19 @@ def third_party_notice(manifest):
     return "\n".join(lines).encode("utf-8")
 
 
+def check_codeql_config(manifest):
+    """Code scanning leaves the libraries out (.github/codeql/codeql-config.yml):
+    its paths-ignore must name exactly the JavaScript files the manifest
+    produces, or a new library is scanned and a removed one still listed."""
+    with open(CODEQL_CONFIG, encoding="utf-8") as f:
+        listed = set(re.findall(r"^  - (src/assets/\S+\.js)\s*$", f.read(), re.M))
+    produced = {posixpath.join("src", "assets", e["dest"]) for e in manifest["files"] if e["dest"].endswith(".js")}
+    if listed != produced:
+        problems = [f"not in paths-ignore: {p}" for p in sorted(produced - listed)]
+        problems += [f"in paths-ignore but not a library: {p}" for p in sorted(listed - produced)]
+        die(".github/codeql/codeql-config.yml: " + "; ".join(problems))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group()
@@ -254,6 +271,7 @@ def main():
 
     with open(MANIFEST, encoding="utf-8") as f:
         manifest = json.load(f)
+    check_codeql_config(manifest)
 
     if args.check:
         bad = []

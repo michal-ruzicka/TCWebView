@@ -139,8 +139,11 @@ the other Total Commander plugins). Examples and third-party files are
   `asciidoctor-dark.css` is ours, derived from the default stylesheet:
   on an Asciidoctor update, `src/tools/derive_dark_css.py` carries it over. Every output must be `-text` in
   `.gitattributes` (the script checks). `check-sources.ps1` checks the
-  committed files against the manifest; CI's `verify-assets` rebuilds them
-  from npm. New or bumped library: edit the manifest, run `--update`,
+  committed files against the manifest; CI's `verify-third-party` job rebuilds them
+  from npm. Code scanning (`codeql.yml`, advanced setup) leaves every
+  library out (`.github/codeql/codeql-config.yml`, kept in step by
+  `fetch_assets.py`) and drops the "unencrypted script" query: the
+  `*.example` hosts are WebView2 folder mappings, never the network. New or bumped library: edit the manifest, run `--update`,
   review and commit the files, ship its license text. Never edit those
   files by hand. Builds with no published source (the re-indented
   `thumbnailViewer.js`) are listed under `committed`; never

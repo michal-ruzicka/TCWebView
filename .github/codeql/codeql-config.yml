@@ -1,0 +1,35 @@
+# CodeQL configuration for .github/workflows/codeql.yml.
+#
+# Code scanning is for the plugin's own code. Third-party libraries are
+# committed exactly as their releases publish them (src/third-party-assets.json,
+# src/third_party/manifest.json) and never edited by hand, so an alert in
+# them cannot be fixed here and only hides the alerts that can: a problem in
+# one of them is handled by updating the library. What reaches them from a
+# viewed file is covered by the plugin's own code: rendered HTML goes
+# through evSanitize (DOMPurify) and the e-mail parser's text is escaped.
+#
+# The JavaScript list must name every .js file the asset manifest produces;
+# src/tools/fetch_assets.py checks that it does.
+paths-ignore:
+  - src/third_party
+  - src/assets/asciidoctor/asciidoctor.js
+  - src/assets/charset/jschardet.js
+  - src/assets/csv/papaparse.js
+  - src/assets/dompurify/purify.js
+  - src/assets/eml/postal-mime.js
+  - src/assets/highlight_js/highlight.js
+  - src/assets/markdown/marked-footnote.js
+  - src/assets/markdown/marked.umd.js
+  - src/assets/mathjax/tex-svg.js
+  - src/assets/mermaid/mermaid.js
+  - src/assets/rst/rst-compiler.js
+
+query-filters:
+  # "Script loaded using unencrypted connection": the loaders load their
+  # scripts from http://assets.example/ (and pages from local.example),
+  # host names that WebView2 maps to the plugin's own folders
+  # (SetVirtualHostNameToFolderMapping). The engine serves them from disk;
+  # no request for them reaches the network, and .example (RFC 2606) never
+  # resolves. In this project the query can only report these mappings.
+  - exclude:
+      id: js/functionality-from-untrusted-source

@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v1.0.0] – 2026-12-21
 
 The first release of TCWebView. It is based on
 [EdgeViewer](https://github.com/rg-software/wlx-edge-viewer) 1.2.13 by
@@ -88,15 +88,15 @@ detect string, so the file types listed are the current ones.
 
 ### Added
 
-- **Links to other files in the document's folder do something.** A link
-  in a web page, e-mail or Markdown document to another file did nothing
-  unless it was a web page. A file the plugin shows (PDF, Markdown,
-  tables, images, ...) now opens in the viewer, at the link's anchor
-  (`guide.md#setup`, `manual.pdf#page=5`); any other (a Word
-  document, an archive, a folder) opens the file's Windows context menu, with "Show in Total Commander"
-  on top: in a new background tab, in the current tab (in quick view it
-  then shows that file), or in the current tab closing the viewer; the
-  cursor lands on the file. A missing file is reported.
+- **Links to other files in the document's folder do something.** A link in a
+  web page, e-mail or Markdown document to another file did nothing unless it
+  was a web page. A file the plugin shows (PDF, Markdown, tables, images, ...)
+  now opens in the viewer, at the link's anchor (`guide.md#setup`,
+  `manual.pdf#page=5`); any other (a Word document, an archive, a folder) opens
+  the file's Windows context menu, with "Show in Total Commander" on top: in a
+  new background tab, in the current tab (in quick view it then shows that
+  file), or in the current tab closing the viewer; the cursor lands on the file.
+  A missing file is reported.
 
 - **Back and forward.** Alt+Left and Alt+Right, and the mouse's back and
   forward buttons, did nothing. They now go back through jumps within a
@@ -273,19 +273,17 @@ detect string, so the file types listed are the current ones.
   files it offers to the plugin.
 
 - **JSON, XML, YAML, XSLT and XSD are shown as highlighted source**
-  (`[Extensions] Data`, on by default, also with an existing
-  `TCWebView.ini` that has no `Data` key). JSON and XML are re-indented
-  without changing what they say: numbers, key order and duplicate keys,
-  attributes and text stay as written. YAML, XSLT
-  (`.xsl`, `.xslt`) and XML Schema (`.xsd`) are shown as written. Every
-  view has line numbers (for re-indented JSON, those of the lines shown).
-  Keys, values, numbers and comments have clearly distinct colours. A
-  file that does not parse is shown unchanged under the parser's
-  message; JSON that only breaks the rules between values (several
-  values separated by commas, a trailing comma) is re-indented anyway,
-  with a hint where one applies. Large files open quickly: only the visible part is
-  laid out and coloured. Moving `XML` from `Data` to `HTML` brings back
-  the engine's collapsible tree.
+  (`[Extensions] Data`, on by default, also with an existing `TCWebView.ini`
+  that has no `Data` key). JSON and XML are re-indented without changing what
+  they say: numbers, key order and duplicate keys, attributes and text stay as
+  written. YAML, XSLT (`.xsl`, `.xslt`) and XML Schema (`.xsd`) are shown as
+  written. Every view has line numbers (for re-indented JSON, those of the lines
+  shown). Keys, values, numbers and comments have clearly distinct colours. A
+  file that does not parse is shown unchanged under the parser's message; JSON
+  that only breaks the rules between values (several values separated by commas,
+  a trailing comma) is re-indented anyway, with a hint where one applies. Large
+  files open quickly: only the visible part is laid out and coloured. Moving
+  `XML` from `Data` to `HTML` brings back the engine's collapsible tree.
 
 - **The release ZIP includes `examples/`:** a valid sample of every
   supported format, described in `examples/README.md`. They are all
@@ -473,4 +471,5 @@ detect string, so the file types listed are the current ones.
   licence shipped. `[Markdown] CSS` can still name a stylesheet of your
   own placed in the `markdown` folder.
 
-[Unreleased]: https://github.com/michal-ruzicka/TCWebView/commits/HEAD
+
+[v1.0.0]: https://github.com/michal-ruzicka/TCWebView/releases/tag/v1.0.0

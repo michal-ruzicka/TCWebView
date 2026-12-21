@@ -1,7 +1,7 @@
 [plugininstall]
-description=Shows documents, data and pictures in Lister and Quick View with the WebView2 runtime: Markdown, AsciiDoc, reStructuredText, HTML, MHTML and e-mails, JSON, XML, YAML, INI and diffs with highlighting and folding, CSV tables, Jupyter notebooks, PDF, images and folders. Offline by default; links to the web open in your browser.
+description=A modern Chromium-based lister plugin for Total Commander for preview of documents (HTML, PDF, Markdown, Jupyter Notebooks, ...), data (XML, JSON, YAML, CSV, ...) and pictures (SVG, WebP, ...)
 type=wlx
 file=TCWebView.wlx
 defaultdir=TCWebView
-version=1.0.0-devel
-release-date=2026-12-18
+version=1.0.0
+release-date=2026-12-21

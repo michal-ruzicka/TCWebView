@@ -68,7 +68,7 @@ def check(path, ext):
             text = data.decode("latin-1")
         # Some delimiter must split every row into the same number of
         # fields, more than one. Not csv.Sniffer: its guesses differ between
-        # Python releases (3.12.3, CI's ubuntu-24.04 Python, gives up on
+        # Python releases (3.12.3, ubuntu-24.04's Python, gives up on
         # sample.csv).
         def even(delimiter):
             widths = {len(row) for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)}

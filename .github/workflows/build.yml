@@ -45,7 +45,7 @@ jobs:
   # ZIP. The libraries are in the repository; only the toolchain is
   # installed, from the pinned bootstrapper.
   build-windows:
-    runs-on: windows-2025
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,7 +103,7 @@ jobs:
   # them is still exactly what its pinned release gives (Python 3 of the
   # runner image, standard library only).
   verify-third-party:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -56,6 +56,14 @@ detect string, so the file types listed are the current ones.
   e-mail's headers, so `invoice` + U+202E + `fdp.exe` is no longer shown
   (and saved) as `invoiceexe.pdf`.
 
+- **A viewed page can no longer ask for permissions or show dialogs:**
+  camera, microphone, location, notification and other permission
+  requests are refused without a prompt; `alert()`, `confirm()` and
+  `prompt()` show nothing; forms are not autofilled and passwords are not
+  offered for saving; a file dropped on the view is not opened in it.
+  Crash dumps of the engine, which hold the viewed document, stay on the
+  computer instead of going to Microsoft.
+
 - **`.url` shortcuts open only local files and web pages**, not network
   paths or other protocols. The browser profile defaults to
   `%LOCALAPPDATA%\TCWebView` (`UserDir`).

@@ -41,6 +41,39 @@ void DisableBrowserHotkeys(const wil::com_ptr<ICoreWebView2>& webview)
 	settings23->put_AreBrowserAcceleratorKeysEnabled(FALSE);
 }
 
+// What a viewed page may ask of the engine, whatever OfflineMode says
+// (TCCalCardView's view refuses the same): no permission prompt (camera,
+// microphone, location, notifications, ...) is ever shown, alert(),
+// confirm() and prompt() show nothing (a page cannot block Total
+// Commander with a loop of modal dialogs, nor ask for a password in one),
+// forms are neither autofilled nor offered for saving passwords, a file
+// dropped on the view is not opened by the engine, and a touchpad swipe
+// does not navigate the engine's history, which Back and Forward never
+// use (ViewHistory).
+void RestrictPage(ICoreWebView2Controller* controller, const wil::com_ptr<ICoreWebView2>& webview)
+{
+	wil::com_ptr<ICoreWebView2Settings> settings;
+	webview->get_Settings(&settings);
+	settings->put_AreDefaultScriptDialogsEnabled(FALSE);
+	if (auto settings4 = settings.try_query<ICoreWebView2Settings4>())
+	{
+		settings4->put_IsGeneralAutofillEnabled(FALSE);
+		settings4->put_IsPasswordAutosaveEnabled(FALSE);
+	}
+	if (auto settings6 = settings.try_query<ICoreWebView2Settings6>())
+		settings6->put_IsSwipeNavigationEnabled(FALSE);
+	if (auto controller4 = wil::com_ptr<ICoreWebView2Controller>(controller).try_query<ICoreWebView2Controller4>())
+		controller4->put_AllowExternalDrop(FALSE);
+
+	EventRegistrationToken token;
+	webview->add_PermissionRequested(Callback<ICoreWebView2PermissionRequestedEventHandler>(
+		[](ICoreWebView2*, ICoreWebView2PermissionRequestedEventArgs* args) -> HRESULT
+		{
+			args->put_State(COREWEBVIEW2_PERMISSION_STATE_DENY);
+			return S_OK;
+		}).Get(), &token);
+}
+
 // [WebView] OfflineMode: when enabled, every request that does not resolve
 // to plugin-local content is answered with an empty 403 before any network
 // access (same observable behavior as master's [Chromium] OfflineMode).
@@ -891,6 +924,10 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 		browserArgs = OfflineBrowserArguments() + (browserArgs.empty() ? L"" : L" " + browserArgs);
 	auto options = Make<CoreWebView2EnvironmentOptions>();
 	options->put_AdditionalBrowserArguments(browserArgs.c_str());
+	// A crash dump holds the page's memory, the viewed document included:
+	// it stays in the profile folder instead of going to Microsoft through
+	// Windows Error Reporting.
+	options->put_IsCustomCrashReportingEnabled(TRUE);
 
 	// Register the private "evh://" custom scheme used to serve ForcedHtmlExt
 	// files (.xml/.xhtml) in place as text/html via WebResourceRequested (the
@@ -943,6 +980,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 								controller->put_ZoomFactor(gs_ZoomFactor[processor]);
 
 							DisableBrowserHotkeys(webview);
+							RestrictPage(controller, webview);
 							SetColorProfile(webview);
 							InstallOfflineMode(webview);
 							InstallLinkedFileMenu(webview, hWnd);

@@ -39,6 +39,9 @@
 // Back (wParam 0) or forward (1): Alt+Left/Right, the mouse's buttons.
 // lParam 1: the page's own history has been asked already.
 #define WM_WEBVIEW_HISTORY (WM_USER + 3)
+// The engine wants to download: the requests wait in the view's backend
+// (WebView2Backend::TakePendingDownloads) for the "Save as" dialog.
+#define WM_WEBVIEW_DOWNLOAD (WM_USER + 4)
 #define CMD_NAVIGATE 0
 #define CMD_PRINT 1
 #define CMD_SEARCH 2

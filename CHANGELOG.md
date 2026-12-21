@@ -61,6 +61,8 @@ detect string, so the file types listed are the current ones.
   requests are refused without a prompt; `alert()`, `confirm()` and
   `prompt()` show nothing; forms are not autofilled and passwords are not
   offered for saving; a file dropped on the view is not opened in it.
+  Every download asks where to save it ("Save as") or does not happen, so
+  a page cannot put a file on the disk by itself.
   Crash dumps of the engine, which hold the viewed document, stay on the
   computer instead of going to Microsoft.
 

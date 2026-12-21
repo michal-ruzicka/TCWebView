@@ -11,6 +11,7 @@
 #include <memory>
 #include <mutex>
 #include <utility>
+#include <vector>
 
 //------------------------------------------------------------------------
 // Windows implementation of IWebView, wrapping the existing WebView2
@@ -69,6 +70,15 @@ public:
 		fragment = std::exchange(m_linkedFragment, {});
 		return std::exchange(m_linkedFile, {});
 	}
+	// Downloads the engine started, each held by its deferral until the
+	// lister window has asked where to save it (WM_WEBVIEW_DOWNLOAD).
+	struct PendingDownload
+	{
+		wil::com_ptr<ICoreWebView2DownloadStartingEventArgs> args;
+		wil::com_ptr<ICoreWebView2Deferral> deferral;
+	};
+	void AddPendingDownload(PendingDownload download) { m_downloads.push_back(std::move(download)); }
+	std::vector<PendingDownload> TakePendingDownloads() { return std::exchange(m_downloads, {}); }
 	// While set, Navigate() appends it to the URL (a PDF's "page=5") and
 	// NavigateToString() hands it to the page (WithInitialHash): set
 	// around the Navigator::Open of a linked file only.
@@ -125,6 +135,7 @@ private:
 	bool m_forcedHtmlHandlerInstalled = false;
 	std::filesystem::path m_linkedFile;
 	std::wstring m_linkedFragment;
+	std::vector<PendingDownload> m_downloads;
 	std::wstring m_pendingFragment;
 	std::filesystem::path m_hostNavigation; // see Navigate()
 	ViewHistory m_history;

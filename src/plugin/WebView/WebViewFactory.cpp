@@ -74,6 +74,36 @@ void RestrictPage(ICoreWebView2Controller* controller, const wil::com_ptr<ICoreW
 		}).Get(), &token);
 }
 
+// Every download the engine starts (a page's script, a link, "Save image
+// as" in the context menu) waits for the user: the lister window shows a
+// "Save as" dialog (WM_WEBVIEW_DOWNLOAD, WebLister.cpp) and the download
+// goes where the user says, or is cancelled. A page cannot put a file on
+// the disk by itself. The request waits, with its deferral, in the view's
+// backend, never in the message, which any program could post; the
+// dialog runs outside this handler, as WebView2 asks of modal UI.
+void InstallDownloadPrompt(const wil::com_ptr<ICoreWebView2>& webview, HWND hWnd)
+{
+	auto wv4 = webview.try_query<ICoreWebView2_4>();
+	if (!wv4)
+		return;
+	EventRegistrationToken token;
+	wv4->add_DownloadStarting(Callback<ICoreWebView2DownloadStartingEventHandler>(
+		[hWnd](ICoreWebView2*, ICoreWebView2DownloadStartingEventArgs* args) -> HRESULT
+		{
+			auto it = gs_Views.find(static_cast<void*>(hWnd));
+			auto* backend = it != gs_Views.end() ? dynamic_cast<WebView2Backend*>(it->second.get()) : nullptr;
+			wil::com_ptr<ICoreWebView2Deferral> deferral;
+			if (!backend || FAILED(args->GetDeferral(&deferral)))
+			{
+				args->put_Cancel(TRUE);
+				return S_OK;
+			}
+			backend->AddPendingDownload({ args, deferral });
+			PostMessage(hWnd, WM_WEBVIEW_DOWNLOAD, 0, 0);
+			return S_OK;
+		}).Get(), &token);
+}
+
 // [WebView] OfflineMode: when enabled, every request that does not resolve
 // to plugin-local content is answered with an empty 403 before any network
 // access (same observable behavior as master's [Chromium] OfflineMode).
@@ -984,6 +1014,7 @@ HRESULT QueueConfigureWebView2(HWND hWnd, const std::wstring& fileToLoad, const 
 							SetColorProfile(webview);
 							InstallOfflineMode(webview);
 							InstallLinkedFileMenu(webview, hWnd);
+							InstallDownloadPrompt(webview, hWnd);
 							AddAccleratorKeyHandler(controller, hWnd);
 
 							EventRegistrationToken token;

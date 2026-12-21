@@ -101,6 +101,26 @@ LRESULT CALLBACK pluginWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
 			}
 			break;
 
+		case WM_WEBVIEW_DOWNLOAD:
+			// Downloads the engine started (InstallDownloadPrompt): each goes
+			// where the user picks in "Save as", or nowhere.
+			if (auto* wv2 = dynamic_cast<WebView2Backend*>(webView))
+				for (auto& download : wv2->TakePendingDownloads())
+				{
+					wil::unique_cotaskmem_string suggested;
+					std::filesystem::path proposal;
+					if (SUCCEEDED(download.args->get_ResultFilePath(&suggested)) && suggested)
+						proposal = suggested.get();
+					const std::wstring target = PickSaveFile(hWnd, proposal.parent_path().wstring(),
+						SanitizeAttachmentName(proposal.filename().wstring()));
+					if (target.empty())
+						download.args->put_Cancel(TRUE);
+					else
+						download.args->put_ResultFilePath(target.c_str());
+					download.deferral->Complete();
+				}
+			break;
+
 		case WM_WEBVIEW_HISTORY:
 			GoInHistory(hWnd, wParam == 1 ? 1 : -1, lParam == 1);
 			break;

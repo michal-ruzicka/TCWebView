@@ -377,3 +377,42 @@ std::wstring PickFolder(const void* parentWindow, const std::wstring& defaultFol
 	return L"";
 }
 //------------------------------------------------------------------------
+// Native "Save as" dialog for downloads the engine starts (InstallDownload-
+// Prompt). Same owner, folder and current-directory handling as PickFolder.
+std::wstring PickSaveFile(const void* parentWindow, const std::wstring& defaultFolder, const std::wstring& defaultName)
+{
+	HRESULT coInit = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+	const bool ownsCoInit = (coInit == S_OK);
+	std::wstring chosen;
+
+	wil::com_ptr<IFileDialog> dialog;
+	if (SUCCEEDED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog))) &&
+	    SUCCEEDED(dialog->SetOptions(FOS_OVERWRITEPROMPT | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR)))
+	{
+		if (!defaultFolder.empty())
+		{
+			wil::com_ptr<IShellItem> item;
+			if (SUCCEEDED(SHCreateItemFromParsingName(ForFileApi(defaultFolder).c_str(), nullptr, IID_PPV_ARGS(&item))))
+				dialog->SetFolder(item.get());
+		}
+		if (!defaultName.empty())
+			dialog->SetFileName(defaultName.c_str());
+
+		HWND owner = parentWindow ? static_cast<HWND>(const_cast<void*>(parentWindow)) : nullptr;
+		std::wstring savedDir(GetCurrentDirectoryW(0, nullptr), L'\0');
+		savedDir.resize(savedDir.empty() ? 0 : GetCurrentDirectoryW(static_cast<DWORD>(savedDir.size()), savedDir.data()));
+		const HRESULT shown = dialog->Show(owner);
+		if (!savedDir.empty())
+			SetCurrentDirectoryW(savedDir.c_str());
+
+		wil::com_ptr<IShellItem> result;
+		wil::unique_cotaskmem_string path;
+		if (shown == S_OK && SUCCEEDED(dialog->GetResult(&result)) &&
+		    SUCCEEDED(result->GetDisplayName(SIGDN_FILESYSPATH, &path)))
+			chosen = path.get();
+	}
+
+	if (ownsCoInit) CoUninitialize();
+	return chosen;
+}
+//------------------------------------------------------------------------

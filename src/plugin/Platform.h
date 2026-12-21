@@ -42,4 +42,7 @@ std::wstring GenTempFile(const fs::path& path, const std::wstring& ext);
 fs::path NewTempFolder();
 void RemoveTempFiles();
 std::wstring PickFolder(const void* parentWindow, const std::wstring& defaultFolder = L"");	// empty string = user cancelled
+// "Save as" dialog: the full path the user chose (an existing file only
+// after confirming to replace it), or empty when cancelled.
+std::wstring PickSaveFile(const void* parentWindow, const std::wstring& defaultFolder, const std::wstring& defaultName);
 //------------------------------------------------------------------------

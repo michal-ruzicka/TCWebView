@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meadow Hill: the schema of sample.xml (XML Schema). -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="week">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="day" maxOccurs="7">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="temperature" type="measure"/>
+              <xs:element name="humidity" type="xs:decimal"/>
+              <xs:element name="rain" type="measure"/>
+              <xs:element name="note" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+            <xs:attribute name="date" type="xs:date" use="required"/>
+            <xs:attribute name="name" type="xs:string"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="station" type="xs:string" use="required"/>
+      <xs:attribute name="from" type="xs:date"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="measure">
+    <xs:simpleContent>
+      <xs:extension base="xs:decimal">
+        <xs:attribute name="unit" type="xs:string" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+</xs:schema>

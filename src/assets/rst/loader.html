@@ -1,0 +1,254 @@
+<html>
+  <head>
+	  <meta charset="utf-8"/>
+	  <base href=http://local.example/__BASE_URL__/>
+    <link rel="stylesheet" href="http://assets.example/rst/__CSS_NAME__">
+    <link rel="stylesheet" href="http://assets.example/highlight_js/__HLJS_CSS__">
+    <script src="http://assets.example/dompurify/purify.js"></script>
+    <script src="http://assets.example/sanitize.js"></script>
+    <script src="http://assets.example/history.js"></script>
+    <script src="http://assets.example/charset/jschardet.js"></script>
+    <script src="http://assets.example/charset/guess.js"></script>
+    <script>evCharset.systemCodePage = "__ANSI_CODEPAGE__";</script>
+    <script src="http://assets.example/rst/compiler-globals.js"></script>
+    <script src="http://assets.example/rst/rst-compiler.js"></script>
+    <script src="http://assets.example/mathjax/tex-svg.js"></script>
+    <script src="http://assets.example/highlight_js/highlight.js"></script>
+    <script src="http://assets.example/toc.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
+  </head>
+  <body>
+    <div id="content"></div>
+
+    <script>window.__RST_NAVIGATION__ = __MD_NAV_FLAG__; window.__EV_TOC__ = __TOC_FLAG__;</script>
+    <script>
+      // The plugin pre-fetches the file and base64-encodes it. The
+      // inlined value is a base64 string literal (RFC 4648 charset is
+      // safe inside the quotes); an empty file is an empty string.
+      const fileContent = "__FILE_CONTENT__";
+      const getBytes = Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)));
+
+      // evFetch: XHR-based fetch of http://local.example files (WebView2
+      // WebResourceRequested), for in-viewer cross-file navigation.
+      //
+      // Page-requested host file read (EdgeViewer issue #86, Option B): on Windows
+      // network shares the loader is served through evh://, which XHR
+      // cannot reach from the opaque NavigateToString origin. For evh: URLs
+      // the host reads the file (postMessage CMD_READFILE) and replies via
+      // window.__evHostReadDone. Other URLs keep the XHR path.
+      let _rstReadSeq = 0;
+      const _rstReadPending = new Map();
+
+      window.__evHostReadDone = function (id, b64) {
+        const key = Number(id);
+        const p = _rstReadPending.get(key);
+        if (!p) return;
+        _rstReadPending.delete(key);
+        clearTimeout(p.timer);
+        if (typeof b64 === 'string') {
+          try {
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            p.resolve(bytes);
+          } catch (e) { p.reject(e); }
+        } else {
+          p.reject(new Error('host read failed'));
+        }
+      };
+
+      function evFetch(url) {
+        const href = String(url);
+        if (href.startsWith('evh:') && window.chrome && window.chrome.webview &&
+            typeof window.chrome.webview.postMessage === 'function') {
+          return new Promise(function (resolve, reject) {
+            const id = ++_rstReadSeq;
+            const timer = setTimeout(function () {
+              if (_rstReadPending.delete(id)) reject(new Error('host read timeout'));
+            }, 15000);
+            _rstReadPending.set(id, { resolve: resolve, reject: reject, timer: timer });
+            try {
+              window.chrome.webview.postMessage('CMD_READFILE|' + id + '|' + href);
+            } catch (e) {
+              _rstReadPending.delete(id);
+              clearTimeout(timer);
+              reject(e);
+            }
+          });
+        }
+        return new Promise(function (resolve, reject) {
+          const x = new XMLHttpRequest();
+          x.open('GET', href);
+          x.responseType = 'arraybuffer';
+          x.onload = function () {
+            if (x.status >= 200 && x.status < 300)
+              resolve(new Uint8Array(x.response ? x.response : []));
+            else reject(new Error('HTTP ' + x.status));
+          };
+          x.onerror = function () { reject(new Error('net error')); };
+          x.send();
+        });
+      }
+
+      // Strip top-level directives that rst-compiler throws on and that carry
+      // no visible body (sectnum auto-numbering, title). ``.. contents::``
+      // renders fine and is left alone. This lets common real-world RST (like
+      // examples/sample.rst) render fully instead of falling back.
+      function stripDeny(source) {
+        const deny = ["sectnum", "title"];
+        const lines = source.split(/\r?\n/);
+        const out = [];
+        let inDeny = false;
+        for (const ln of lines) {
+          const m = ln.match(/^[ \t]*\.\.[ \t]*([a-zA-Z0-9_-]+)[ \t]*::/);
+          if (m) {
+            inDeny = deny.includes(m[1].toLowerCase());
+            if (inDeny) continue;
+          }
+          if (inDeny) {
+            if (/^[ \t]*:/.test(ln)) continue;        // option line
+            if (/^\s*$/.test(ln)) { inDeny = false; out.push(ln); continue; }
+            continue;                                  // indented body (unlikely for sectnum/title)
+          }
+          out.push(ln);
+        }
+        return out.join("\n");
+      }
+
+      function rstCompile(text) {
+        const compiler = new RstCompiler.RstToHtmlCompiler();
+        // rst-compiler throws on some unsupported/unresolved constructs
+        // (.. sourcecode::, .. parsed-literal::, .. mermaid::, .. doctest::,
+        // .. toctree::, an unknown directive, or an unresolved :ref:/:doc:).
+        // One bad directive must never blank the whole document, so fall back
+        // to a plain <pre> of the source.
+        try {
+          return compiler.compile(stripDeny(text));
+        } catch (err) {
+          console.log("rst-compiler error:", err);
+          const pre = document.createElement('pre');
+          pre.className = 'code';
+          pre.textContent = text;
+          return { header: '', body: pre.outerHTML };
+        }
+      }
+
+      // Detect <lang> of every code/sourcecode-style block directive in
+      // document order. rst-compiler emits code blocks as a bare
+      // <pre class="code"> with no language class, so we zip the declared
+      // languages onto those elements for highlight.js.
+      function codeLanguages(source) {
+        const langs = [];
+        const re = /^[ \t]*\.\.\s+(?:code|code-block|sourcecode|highlight)::\s*([A-Za-z0-9_+#.-]+)\s*$/gm;
+        let m;
+        while ((m = re.exec(source)) !== null) langs.push(m[1].toLowerCase());
+        return langs;
+      }
+
+      function applyLanguages(bodyElement, langs) {
+        const blocks = bodyElement.querySelectorAll('pre.code');
+        blocks.forEach((pre, i) => {
+          if (i < langs.length) pre.classList.add('language-' + langs[i]);
+        });
+      }
+
+      // Build a URL-relative path pattern that matches same-directory .rst links.
+      const currentFileName = "__FILE_URL__".split('/').pop();
+
+      // Renders another RST file of the folder in this page (evHistory's
+      // load: Back and forward come here too, and scroll afterwards).
+      function rstNavigate(href) {
+        const url = new URL(href, document.baseURI);
+        return evFetch(url.href).then(t => {
+          const decoder = new TextDecoder(evCharset.textEncoding(t));
+          const text = decoder.decode(t);
+          const content = document.getElementById('content');
+          const out = rstCompile(text);
+          content.innerHTML = evSanitize(out.body);
+          evRstMath(content);
+          evRichCopy.setSource(text);
+          applyLanguages(content, codeLanguages(text));
+          try { hljs.highlightAll(); } catch (err) { console.log("highlight.js error:", err); }
+          evToc.build(content);
+          window.scrollTo(0, 0);
+          const hash = url.hash;
+          if (hash) {
+            const el = document.getElementById(hash.slice(1));
+            if (el) el.scrollIntoView();
+          }
+        }).catch(() => {});
+      }
+
+      function _rstUpdateButtons() {
+        const bar = document.getElementById('rst-nav-bar');
+        if (!bar) return;
+        const backBtn = document.getElementById('rst-nav-back');
+        const fwdBtn = document.getElementById('rst-nav-fwd');
+        const info = document.getElementById('rst-nav-info');
+        if (backBtn) backBtn.style.opacity = evHistory.canGo(-1) ? '1' : '0.3';
+        if (fwdBtn) fwdBtn.style.opacity = evHistory.canGo(1) ? '1' : '0.3';
+        if (info) info.textContent = evHistory.entries.length > 1
+          ? (evHistory.pos + 1) + '/' + evHistory.entries.length
+          : '';
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        if (!window.__RST_NAVIGATION__) return;
+        const bar = document.createElement('div');
+        bar.id = 'rst-nav-bar';
+        bar.style.cssText = 'position:fixed;top:0;right:0;z-index:9999;display:flex;gap:4px;padding:6px 8px;font-family:sans-serif;user-select:none;';
+        bar.innerHTML = '<button id="rst-nav-back" onclick="evHistory.step(-1)" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Back">\u2190</button>' +
+          '<button id="rst-nav-fwd" onclick="evHistory.step(1)" style="width:28px;height:28px;border:none;border-radius:4px;background:rgba(128,128,128,0.15);cursor:pointer;font-size:16px;opacity:0.3" title="Forward">\u2192</button>' +
+          '<span id="rst-nav-info" style="line-height:28px;font-size:11px;color:#888;padding:0 4px"></span>';
+        document.body.appendChild(bar);
+        if (window.evRichCopy) evRichCopy.adoptInto(bar);
+        _rstUpdateButtons();
+      });
+
+      // Always-on link handling: same-directory ".rst" links are rendered
+      // in-viewer (spec: RST section navigation MUST work without an
+      // opt-in); in-file "#" anchors are history.js's. Only the floating
+      // back/forward history bar requires NavigationUI=1 (see DOMContentLoaded).
+      document.addEventListener('click', (e) => {
+        const link = e.target.closest('a');
+        if (!link) return;
+        const href = link.getAttribute('href');
+        if (!href) return;
+
+        // Same-directory .rst links are rendered in-viewer.
+        if (/\.rst(#.*)?$/i.test(href)) {
+          const url = new URL(href, document.baseURI);
+          const curDir = new URL(document.baseURI).pathname.replace(/\/[^/]*$/, '/');
+          const linkDir = url.pathname.replace(/\/[^/]*$/, '/');
+          if (curDir === linkDir) {
+            e.preventDefault();
+            evHistory.push(url.href, () => rstNavigate(url.href));
+          }
+        }
+      });
+
+      getBytes.then(async t => {
+        const decoder = new TextDecoder(evCharset.textEncoding(new Uint8Array(t)));
+        const text = decoder.decode(t);
+        const content = document.getElementById('content');
+        const out = rstCompile(text);
+        content.innerHTML = evSanitize(out.body);
+        evRstMath(content);
+        applyLanguages(content, codeLanguages(text));
+
+        // ---- highlight.js ----
+        try {
+          hljs.highlightAll();
+        } catch (e) {
+          console.log("highlight.js error:", e);
+        }
+
+        evToc.build(content);
+        evRichCopy.init({ root: content, source: text });
+        evHistory.load = rstNavigate;
+        evHistory.onchange = _rstUpdateButtons;
+        evHistory.start(document.baseURI + currentFileName);
+      });
+    </script>
+  </body>
+</html>

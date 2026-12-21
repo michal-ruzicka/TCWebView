@@ -1,0 +1,7 @@
+{"time":"2026-12-12T08:00:00+01:00","level":"info","msg":"reading","temperature":4.8,"humidity":87}
+{"time":"2026-12-12T09:00:00+01:00","level":"warn","msg":"sensor T2 not responding","retries":3}
+{"time":"2026-12-12T09:40:00+01:00","level":"info","msg":"sensor T2 replaced","by":"Jana"}
+{"time":"2026-12-12T10:00:00+01:00","level":"info","msg":"reading","temperature":5.9,"humidity":84}
+{"time":"2026-12-12T11:00:00+01:00","level":"info","msg":"reading","temperat
+{"time":"2026-12-12T11:02:13+01:00","level":"error","msg":"power cut; the line above was cut short"}
+{"time":"2026-12-12T12:00:00+01:00","level":"info","msg":"reading","temperature":7.1,"humidity":80}

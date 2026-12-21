@@ -1,0 +1,136 @@
+<html>
+  <head>
+    <script src="http://assets.example/dompurify/purify.js"></script>
+    <script src="http://assets.example/sanitize.js"></script>
+    <script src="http://assets.example/mhtml/mht.js"></script>
+    <script src="http://assets.example/charset/guess.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
+  </head>
+  <body>
+    <div id="content"></div>
+    <script>
+      // The plugin pre-fetches the file and base64-encodes it. The
+      // inlined value is a base64 string literal (RFC 4648 charset is
+      // safe inside the quotes); an empty file is an empty string.
+      const fileContent = "__FILE_CONTENT__";
+      const rawBytes = Uint8Array.from(atob(fileContent), c => c.charCodeAt(0));
+      let archive = null;
+
+      // The page in encoding `tag` (null: the one it declares). mht.js
+      // inlines the archive's files as data: URLs; the result is
+      // sanitised like every document-derived page. FORCE_BODY keeps the
+      // <style> elements of the archived <head>.
+      const render = (tag) => {
+        if (!archive) archive = evMht.parse(rawBytes);
+        document.getElementById('content').innerHTML =
+          evSanitize(evMht.html(archive, tag), { FORCE_BODY: true });
+      };
+
+      const notifyError = (msg) => {
+        let t = document.getElementById('ev-encoding-toast');
+        if (!t) {
+          t = document.createElement('div');
+          t.id = 'ev-encoding-toast';
+          t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;font:12px system-ui,sans-serif;padding:8px 14px;border-radius:6px;z-index:2147483647';
+          (document.body || document.documentElement).appendChild(t);
+        }
+        t.textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 2600);
+      };
+
+      const post = (msg) => {
+        try {
+          if (window.chrome && window.chrome.webview && window.chrome.webview.postMessage)
+            window.chrome.webview.postMessage(msg);
+        } catch (e) {}
+      };
+
+      // Executor invoked by the host-side native Encoding submenu
+      // (ExecuteScript with a tag, or null for auto-detect).
+      window.__evEncodingApply = (tag) => {
+        try {
+          render(tag);
+        } catch (err) {
+          // Not applied: the host marked the pick as active in its menu.
+          // Hand the view back to auto-detection; the fresh report
+          // restores the "Auto: <codepage>" hint. The page shown is
+          // still the previous one.
+          notifyError('Cannot re-decode with this encoding.');
+          runMhtAutoDetect(true);
+          post('CMD_ENCODING_APPLY_FAILED');
+          return;
+        }
+        // Null tag: the user picked "Auto-detect" again; detection runs
+        // again over the fresh render, as for HTML.
+        if (tag === null)
+          runMhtAutoDetect(true);
+      };
+
+      // --- MHT charset auto-detection ---
+      // The host's HTML detector would only see the MIME envelope, whose
+      // payload is quoted-printable or base64. So detection runs here,
+      // over the page part's decoded bytes. Disagreement posts
+      // CMD_AUTO_ENCODING, and the host re-renders through
+      // __evEncodingApply, as for a pick from the menu.
+      const loadScript = (src) => new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        (document.head || document.documentElement).appendChild(s);
+      });
+
+      const decodes = (tag, bytes) => {
+        try { new TextDecoder(tag, { fatal: true }).decode(bytes); return true; }
+        catch (e) { return false; }
+      };
+
+      const detectAndPost = (bytes, declared, applyOnDisagree) => {
+        const declaredTag = evCharset.menuTag(declared);
+        // The declared charset is preferred where it gives the same text.
+        const res = evCharset.guess(bytes, declared);
+        const detected = res && evCharset.menuTag(res.encoding);
+        if (!detected) return null;
+        // A declaration that decodes the bytes without error is never
+        // second-guessed; a wrong one ("utf-8" on cp1251 bytes) fails.
+        const declaredFits = !!declaredTag && decodes(declaredTag, bytes);
+        const label = declaredFits ? declaredTag : detected;
+        if (declaredFits || detected === declaredTag) {
+          post('CMD_AUTO_ENCODING_REPORT|' + label);
+          return { label: label };
+        }
+        if (applyOnDisagree)
+          post('CMD_AUTO_ENCODING|' + detected);
+        return { label: label };
+      };
+
+      let autoDetectDone = false;
+      const runMhtAutoDetect = (forceApply) => {
+        if (autoDetectDone && !forceApply) return;
+        autoDetectDone = true;
+        let part;
+        try { part = evMht.textPart(archive || (archive = evMht.parse(rawBytes))); } catch (e) { return; }
+        if (!part || !part.bytes.some(b => b >= 0x80)) return; // pure ASCII: nothing to detect
+        loadScript('http://assets.example/charset/jschardet.js')
+          .then(() => {
+            const outcome = detectAndPost(part.bytes, part.declared, !forceApply);
+            if (forceApply && outcome) {
+              // "Auto-detect" after a pick that garbled the page renders
+              // again, not just reports.
+              try { render(outcome.label); } catch (e) { notifyError('Cannot re-decode with this encoding.'); }
+            }
+          })
+          .catch(() => {});
+      };
+
+      try {
+        render(null);
+      } catch (err) {
+        notifyError('Error rendering this MHT file.');
+      }
+      runMhtAutoDetect(false);
+    </script>
+    <script>evRichCopy.init();</script>
+  </body>
+</html>

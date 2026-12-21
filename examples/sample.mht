@@ -1,0 +1,55 @@
+From: <Saved by Windows Internet Explorer 11>
+Snapshot-Content-Location: http://station.example.com/about/
+Subject: =?windows-1252?Q?About_Meadow_Hill_=B7_station?=
+Date: Mon, 14 Dec 2026 08:15:00 +0100
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----=_Page_0"
+
+------=_Page_0
+Content-Type: text/html;
+	charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
+Content-Location: http://station.example.com/about/
+
+<html><head><meta http-equiv=3D"Content-Type" content=3D"text/html; charset=
+=3Dwindows-1252"><title>About Meadow Hill</title><link rel=3D"stylesheet" h=
+ref=3D"../style.css"></head><body><h1>About Meadow Hill</h1><p>The station =
+started in 2019 with one thermometer on a fence post. Today it has a 10 m m=
+ast, two temperature sensors (T1 and T2), a rain gauge and a logger.</p><p>=
+<img src=3D"logo.png" alt=3D"logo"> Readings are published every hour =B7 s=
+ince 2019 =B7 free to use.</p><p>Built by volunteers; caf=E9 meetings every=
+ first Friday.</p></body></html>
+
+------=_Page_0
+Content-Type: text/css;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Location: http://station.example.com/style.css
+
+body { font-family: Georgia, serif; max-width: 46em; margin: 1em auto; colo=
+r: #223; }
+h1 { color: #1f6feb; } nav a { margin-right: 1em; } table { border-collapse=
+: collapse; }
+td, th { border: 1px solid #99a; padding: 2px 8px; text-align: right; }
+
+------=_Page_0
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Location: http://station.example.com/about/logo.png
+
+iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgMAAAAqbBEUAAAABlBMVEX///8fb+uXBXurAAACe0lE
+QVR4AQFwAo/9AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVVVVQAAAAAAAAAAABVVVVVQAAAAAAAAAAFVVVVVVQAAAAA
+AAAAFVVVVVVVAAAAAAAAAVVVVVVVVVAAAAAAAAVVVVVVVVVUAAAAAAAVVVVVVVVVVQAAAAAAFVVV
+VVVVVVUAAAAAAFVVVVVVVVVVQAAAAAFVVVVVVVVVVVAAAAABVVVVVVVVVVVQAAAABVVVVVVVVVVV
+VAAAAAVVVVVVVVVVVVQAAAAVVVVVVVVVVVVVAAAAFVVVVVVVVVVVVQAAABVVVVVVVVVVVVUAAAAV
+VVVVVVVVVVVVAAAAFVVVVVVVVVVVVQAAABVVVVVVVVVVVVUAAAAVVVVVVVVVVVVVAAAAFVVVVVVV
+VVVVVQAAABVVVVVVVVVVVVUAAAAVVVVVVVVVVVVVAAAAFVVVVVVVVVVVVQAAABVVVVVVVVVVVVUA
+AAAVVVVVVVVVVVVVAAAABVVVVVVVVVVVVAAAAAVVVVVVVVVVVVQAAAABVVVVVVVVVVVQAAAAAVVV
+VVVVVVVVUAAAAABVVVVVVVVVVUAAAAAAFVVVVVVVVVUAAAAAABVVVVVVVVVVAAAAAAAFVVVVVVVV
+VAAAAAAAAVVVVVVVVVAAAAAAAAAVVVVVVVUAAAAAAAAABVVVVVVUAAAAAAAAAABVVVVVQAAAAAAA
+AAAABVVVVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAA5N5kk2tLDakAAAAASUVORK5CYII=
+------=_Page_0--

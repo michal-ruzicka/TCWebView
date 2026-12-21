@@ -1,0 +1,34 @@
+/* Jupyter notebook view (notebook/loader.html), light theme. Code colours
+   come from the highlight.js theme. */
+body { margin: 0; background: #ffffff; color: #1f2328; font: 14px/1.5 "Segoe UI", sans-serif; }
+#error { padding: 6px 12px; background: #fff1e5; color: #953800; border-bottom: 1px solid #f0c8a8; }
+#content { padding: 8px 16px 24px; max-width: 1100px; }
+.cell { margin: 10px 0; }
+.input, .output { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); column-gap: 8px; }
+.prompt { font: 12px/1.9 Consolas, "Cascadia Mono", monospace; color: #6e7781; text-align: right;
+          white-space: nowrap; user-select: none; }
+.output .prompt { color: #953800; }
+pre { margin: 0; font: 13px/1.45 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap;
+      overflow-wrap: anywhere; }
+pre.source { padding: 6px 10px; background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+pre.source code { background: transparent; padding: 0; font: inherit; }
+.outputs { margin-top: 4px; }
+.output pre { padding: 4px 10px; }
+pre.stderr { background: #fff8c5; }
+pre.error { background: #ffebe9; color: #82071e; }
+.output img { max-width: 100%; height: auto; background: #ffffff; }
+.output .html { overflow-x: auto; }
+.output table, .md table { border-collapse: collapse; margin: 4px 0; font-size: 13px; }
+.output th, .output td, .md th, .md td { border: 1px solid #d0d7de; padding: 3px 8px; text-align: right; }
+.output th, .md th { background: #f6f8fa; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md h1, .md h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 0.2em; }
+.md code { background: #eff1f3; padding: 0.1em 0.3em; border-radius: 4px;
+           font: 85% Consolas, "Cascadia Mono", monospace; }
+.md pre { padding: 8px 10px; background: #f6f8fa; border-radius: 6px; }
+.md pre code { background: transparent; padding: 0; }
+.md blockquote { margin: 0; padding: 0 1em; color: #59636e; border-left: 0.25em solid #d0d7de; }
+.md a { color: #0969da; }
+.md img { max-width: 100%; }
+pre.raw { color: #59636e; }

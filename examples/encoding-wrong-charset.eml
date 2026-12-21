@@ -1,0 +1,21 @@
+From: Meadow Hill station <station@example.com>
+To: Observers <observers@example.com>
+Subject: Weekly report (Shift_JIS declared as UTF-8)
+Date: Mon, 14 Dec 2026 07:10:00 +0100
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="----=_Alternative_0"
+
+------=_Alternative_0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: base64
+Content-ID: <body@station.example.com>
+
+PGh0bWw+PGhlYWQ+PHRpdGxlPldlZWtseSByZXBvcnQ8L3RpdGxlPjwvaGVhZD48Ym9keT48aDE+
+TWVhZG93IEhpbGwgi0OP24rPkaqPijwvaDE+PHA+grGCzIOBgVuDi4LNIFNoaWZ0X0pJUyCCxY+R
+gqmC6oLEgqKC3IK3gqqBQYN3g2KDX4Fbgs0gVVRGLTgggsaQ6Yy+grWCxIKigtyCt4FCPC9wPjx1
+bD48bGk+jI6XapP6OiCVvYvPi0OJtyA0LjIggYtDPC9saT48bGk+ic6XapP6OiCVvYvPi0OJtyA2
+LjgggYtDPC9saT48bGk+kIWXapP6OiCVvYvPi0OJtyA5LjEggYtDPC9saT48bGk+ltiXapP6OiCV
+vYvPi0OJtyA3LjUggYtDPC9saT48bGk+i+CXapP6OiCVvYvPi0OJtyAzLjkggYtDPC9saT48bGk+
+k3mXapP6OiCVvYvPi0OJtyA1LjYggYtDPC9saT48bGk+k/qXapP6OiCVvYvPi0OJtyA4LjMggYtD
+PC9saT48L3VsPjwvYm9keT48L2h0bWw+Cg==
+------=_Alternative_0--

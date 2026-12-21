@@ -1,0 +1,110 @@
+{
+  "libraries": [
+    {
+      "name": "wil",
+      "version": "1.0.260126.7",
+      "license": "MIT",
+      "url": "https://github.com/microsoft/wil/archive/refs/tags/v1.0.260126.7.tar.gz",
+      "format": "tar.gz",
+      "sha512": "0ee05a1beccf17478a34f5c9251a9291b98584e87f113dbeff8cb0466ca53dc60740a4dc961d67bbe3cf77181571cf76d3f204070fa46cd6f3a595305ffe7700",
+      "take": {
+        "wil-1.0.260126.7/include/wil/": "wil/include/wil/",
+        "wil-1.0.260126.7/LICENSE": "wil/LICENSE"
+      },
+      "sha256": {
+        "wil/LICENSE": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0",
+        "wil/include/wil/Tracelogging.h": "c3e300bc1691689bfbf3b0dd7e926225849cc4fcba2992722d38d5cc8a9b931a",
+        "wil/include/wil/com.h": "4b95c2201d908b277d6472ddb2efca6a75838430dc4f53a3d747bbc24394adc8",
+        "wil/include/wil/com_apartment_variable.h": "1ad3705691046e0dbd7a717cc7d0e0e3418e2ada8f74a0d4bc4eabe552a751b5",
+        "wil/include/wil/common.h": "126afcd82dc11028871ccb5c3e8d27468e5b0ebd42eab6bf38b5c619467286a1",
+        "wil/include/wil/coroutine.h": "d79d8efa59186892dfcb6f6e464affc3e1edab683ba96f3c17a340753e52fc45",
+        "wil/include/wil/cppwinrt.h": "32fd8c482f7ce607d6ce784ec9bf68988385648ced133d08ecd1751a4b5a7eba",
+        "wil/include/wil/cppwinrt_authoring.h": "c9c953d79a84eb0a09ccbc6072d03b7c58834a08e962eec172d5fdf77f33e0d5",
+        "wil/include/wil/cppwinrt_helpers.h": "7233605e0158db0eeca04def476a3d752e9986acff42539ff7f2d3e8dce5d849",
+        "wil/include/wil/cppwinrt_notifiable_server_lock.h": "1c9ca42a47da9724c7ee27608308be38a2542c87e48afa8999cb056cdb00c054",
+        "wil/include/wil/cppwinrt_wrl.h": "97c6c033cfbbc5ae6d691488168daed48689c5b8efa9d0e78f1f51f9c2be8613",
+        "wil/include/wil/filesystem.h": "b2431bea7000a4bf8565032764b57ec5f0303b05541a1d2c9a6929c278b8e1c6",
+        "wil/include/wil/network.h": "695f7afac6b7edeeecd31a622841aaa381d5702f5210efa784238aa6cb328993",
+        "wil/include/wil/nt_result_macros.h": "5adf32b3cf7bacb440aec9ddb0955fce224d9e02423cc86adcb188e37e8e838d",
+        "wil/include/wil/registry.h": "d26511f047f0cfd1ffa917ba175290ba423685c5e047721a494fbca67168bd61",
+        "wil/include/wil/registry_helpers.h": "5e603f1e0e255e1ae175d6ab89a0ddde2526bea8d9e308ffff4a082e452a99a7",
+        "wil/include/wil/resource.h": "73c314e2c386f63e5f89fbe182f7d72d7117df553aae9c0ca768a7293321d0a0",
+        "wil/include/wil/result.h": "ff52d953cb6ccb0fe25eaeae0bb3fe6e0511db242692a2316bf5d05402b37f76",
+        "wil/include/wil/result_macros.h": "35bc595c8b338809f23f5db90e1ff817f41648940f594a2de3a3bf5273a1b74a",
+        "wil/include/wil/result_originate.h": "d4189916ae031228cbcb8696c5b3c632bd8d118fc97695ea5278cdba0e95c1fc",
+        "wil/include/wil/rpc_helpers.h": "0713e5cd77f882d8aa2577a5efee6eddfa7d008a36c9de44fbe37e0090193c65",
+        "wil/include/wil/safecast.h": "af698b96d7dfcbf140393b062de3b40f171deb48311d0a45125f186030ba2287",
+        "wil/include/wil/stl.h": "5381c46a89f57bf15aaaf8a9b8b38e839d1ddbbca7b665b789d919cd018069d1",
+        "wil/include/wil/token_helpers.h": "a58636ae4f0a83a85209113f66f1358ca87d77bf5067eb05d7227df4ec5e6b3d",
+        "wil/include/wil/traceloggingconfig.h": "0713374d283576c096f8fd57f6bfe5676a3b7295e7d2c40de41dd4d877ff326a",
+        "wil/include/wil/win32_helpers.h": "5c00672f2a01fb57ced22307212675fada7e6b7ad0a238a2e8e58bdd2d8a678e",
+        "wil/include/wil/win32_result_macros.h": "135d434277d85dcb67467a1c10be44c883e842f268b1acab8fdcc4db9280106b",
+        "wil/include/wil/windowing.h": "1a998285702f7fe94c5c4173d469a209b04555dbae3c5bec7162d68b8a7a138c",
+        "wil/include/wil/winrt.h": "13e2e9058eaa092559db4dee6a9f925ecc8b9c4cbe0decdb61375200a59db727",
+        "wil/include/wil/wistd_config.h": "117b9cdd63a19f4058e5ff14d5e704f9f708b7722b4ebec471319fa6e6857678",
+        "wil/include/wil/wistd_functional.h": "20dd903efa733ac1b55e1ef9c50532a27c7f8b31cca30d9bb30ea2bfb3b2e8d0",
+        "wil/include/wil/wistd_memory.h": "feb86c63886875907bbcf9911f4c702c21819d7e609e2c5468491153abe27313",
+        "wil/include/wil/wistd_type_traits.h": "8ac4c64778e416936fbf4fdc2da0023baed7556064dcb1a1552731874f3f3faa",
+        "wil/include/wil/wrl.h": "a9b089553e4df93cd812215046a4966bab85d337099c2fe4741eac378a4124dd"
+      }
+    },
+    {
+      "name": "webview2",
+      "version": "1.0.4402.50",
+      "license": "BSD-3-Clause",
+      "url": "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.4402.50",
+      "format": "zip",
+      "sha512": "e36e2b9865345be9bbe06dc733ab3e32f3c365af2119d22c53ceef4605439332a0ebbab91e9dadeeabb37445d6aa1d4a9287d41e4720c078f6759b6cd5f0d1d1",
+      "take": {
+        "build/native/include/WebView2.h": "webview2/include/WebView2.h",
+        "build/native/include/WebView2EnvironmentOptions.h": "webview2/include/WebView2EnvironmentOptions.h",
+        "build/native/x86/WebView2LoaderStatic.lib": "webview2/x86/WebView2LoaderStatic.lib",
+        "build/native/x64/WebView2LoaderStatic.lib": "webview2/x64/WebView2LoaderStatic.lib",
+        "LICENSE.txt": "webview2/LICENSE.txt",
+        "NOTICE.txt": "webview2/NOTICE.txt"
+      },
+      "sha256": {
+        "webview2/LICENSE.txt": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55",
+        "webview2/NOTICE.txt": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90",
+        "webview2/include/WebView2.h": "048394849ecbb20f1c60f1f6adfe08d0b78bf9ab17d22193f8876d911db2b17d",
+        "webview2/include/WebView2EnvironmentOptions.h": "e757fb2ad67fd2a7686b110eed9758d9e943725988f3ab470ac90aaac09f6ad6",
+        "webview2/x64/WebView2LoaderStatic.lib": "225527a7a067696c6de42585759c3edc58e75a490bd2af7ff6bc1321a8353e97",
+        "webview2/x86/WebView2LoaderStatic.lib": "bc85f995506c27b01b8afa71be281f42cc035a3114a07fc75e6865cc0617065f"
+      }
+    },
+    {
+      "name": "mini",
+      "version": "0.9.20",
+      "license": "MIT",
+      "url": "https://github.com/metayeti/mINI/archive/refs/tags/0.9.20.tar.gz",
+      "format": "tar.gz",
+      "sha512": "6a905e4dda604ef5d1f36e2b1ec071296e3825748e73ee5aaaf8879d212a2dca3220f837a47330c4c41b9ef0d01db26ce33a33370c591baa8bf1589ce88fe58c",
+      "take": {
+        "mINI-0.9.20/src/mini/ini.h": "mini/include/mini/ini.h",
+        "mINI-0.9.20/LICENSE": "mini/LICENSE"
+      },
+      "sha256": {
+        "mini/LICENSE": "e8164252c3414652447418b5e9b40a31c3ba7cd1a21e235c23a3192c87cf7649",
+        "mini/include/mini/ini.h": "35857afbb7d42b742d58c1cad5ab301fdb89c2367da01cb6e4609d6d6cf76b5e"
+      }
+    },
+    {
+      "name": "catch2",
+      "version": "3.16.1",
+      "license": "BSL-1.0",
+      "url": "https://github.com/catchorg/Catch2/archive/refs/tags/v3.16.1.tar.gz",
+      "format": "tar.gz",
+      "sha512": "a6b0f1d1bd9178382f06de9773b31e3efdcdfb20fc3b65b23d9675e0838da6f64c417a75e062bda918dd28781e5d11a78e7130cef2394e676c7bc2da9e49106b",
+      "take": {
+        "Catch2-3.16.1/extras/catch_amalgamated.hpp": "catch2/catch_amalgamated.hpp",
+        "Catch2-3.16.1/extras/catch_amalgamated.cpp": "catch2/catch_amalgamated.cpp",
+        "Catch2-3.16.1/LICENSE.txt": "catch2/LICENSE.txt"
+      },
+      "sha256": {
+        "catch2/LICENSE.txt": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+        "catch2/catch_amalgamated.cpp": "51cbc6feeb16cdc8f37d757161526983409b4a82f96463f886e65528a2eff39b",
+        "catch2/catch_amalgamated.hpp": "f354576b9fe94f110dc4cc2210e6288c8d4915132f9ff97a57e61798eb9ad541"
+      }
+    }
+  ]
+}

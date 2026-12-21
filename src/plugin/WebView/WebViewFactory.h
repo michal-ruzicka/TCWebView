@@ -1,0 +1,32 @@
+#pragma once
+
+#include <windows.h>  // HRESULT
+#include <string>
+
+class ProcessorInterface;
+
+//------------------------------------------------------------------------
+// The factory queues creation; it does NOT return a fully-populated
+// IWebView*. WebView2's CreateCoreWebView2EnvironmentWithOptions is
+// asynchronous: the synchronous return value only indicates whether
+// the call was successfully *queued*. The actual environment + controller
+// become available via the completion callbacks, which:
+//
+//   - on success: move the IWebView shared_ptr into gs_Views[hWnd]
+//     (the map owns the lifetime), then run the initial Navigate
+//     via Navigator
+//   - on failure: DestroyWindow(hWnd)
+//
+// DllMain should therefore treat CreateWebView's return value as the
+// synchronous HRESULT of "was the call queued?" — if FAILED, destroy
+// the HWND and return null; if OK, return the HWND to TC and let the
+// async callback finish the job.
+//
+// forceShow: ListLoadW's lcp_forceshow, restored (ForceShowScope) for the
+// initial navigation so it finds the processor ListLoadW found.
+HRESULT CreateWebView(void* parentWindow,
+                      const std::wstring& fileToLoad,
+                      const ProcessorInterface* processor,
+                      bool forceShow);
+//------------------------------------------------------------------------
+

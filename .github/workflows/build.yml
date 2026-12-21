@@ -1,0 +1,124 @@
+name: Build
+
+# Runs on every push and pull request. Its purpose is to show that a
+# build on someone else's computer - a fresh GitHub runner - gives the
+# same release ZIP, bit for bit, as the maintainer's own build.cmd: the
+# job prints the ZIP's SHA-256 and the hash of every file in it, and
+# keeps the ZIP and build/buildinfo.txt as artifacts to compare.
+#
+# Nothing is published here. Releases are built, signed and uploaded to
+# GitHub Releases by hand (CONTRIBUTING.md, "Release Process").
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Why run it by hand (e.g. checking reproducibility after a runner image change)?"
+        required: false
+
+# Read-only token: the workflow only checks out the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Visual Studio 2026 Build Tools 18.13.1, fixed-version bootstrapper
+# (learn.microsoft.com/visualstudio/releases/2026/release-history; the
+# SHA-256 is also part of the URL), the same release as build.cmd's
+# EXPECTED_VS and the other Total Commander plugins. The MSVC toolset and
+# Windows SDK are pinned in .vsconfig. Bump all of them in one commit.
+# Every action is pinned to a full commit SHA (tag in the comment).
+env:
+  VS_BUILDTOOLS_VERSION: 18.13.1
+  VS_BOOTSTRAPPER_URL: https://download.visualstudio.microsoft.com/download/pr/18746c57-ad0d-4e09-afa4-bf2531c3244f/28426b5f52cc45337c18abf02dc712ad6a95ff2dd409b885ae82988267954e78/vs_BuildTools.exe
+  VS_BOOTSTRAPPER_SHA256: 28426b5f52cc45337c18abf02dc712ad6a95ff2dd409b885ae82988267954e78
+  # build.cmd uses this installation even if the runner image has a newer
+  # Visual Studio that vswhere would prefer.
+  TCWV_VSINSTALL: C:\BuildTools
+
+jobs:
+  # ── Windows: build.cmd on a pinned toolchain ────────────────────
+  # A fresh VM per run, so nothing from an earlier build can reach the
+  # ZIP. The libraries are in the repository; only the toolchain is
+  # installed, from the pinned bootstrapper.
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Visual Studio 2026 Build Tools
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'vs_BuildTools.exe'
+          Invoke-WebRequest $env:VS_BOOTSTRAPPER_URL -OutFile $exe
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $env:VS_BOOTSTRAPPER_SHA256) { throw "vs_BuildTools.exe hash mismatch" }
+          $version = (Get-Item $exe).VersionInfo.ProductVersion
+          if ($version -ne $env:VS_BUILDTOOLS_VERSION) { throw "vs_BuildTools.exe installs $version, not $env:VS_BUILDTOOLS_VERSION" }
+          $p = Start-Process $exe -Wait -PassThru -ArgumentList `
+            "--quiet --wait --norestart --nocache --installPath $env:TCWV_VSINSTALL --config `"$PWD\.vsconfig`""
+          # 3010: a reboot is requested, the install succeeded
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "Build Tools install failed: $($p.ExitCode)" }
+
+      # The same build.cmd as on the maintainer's machine; CI is set, so
+      # uncommitted changes would fail it.
+      - name: Build, test and package
+        shell: cmd
+        run: build.cmd
+
+      # Compare these lines with dist\ of a local build of the same
+      # commit: the ZIP's SHA-256 first; if it differs, sha256sums.txt
+      # shows which file does, and buildinfo.txt which toolchain was used
+      # (the fingerprints, kept as artifacts, go down to every object).
+      - name: Hashes to compare
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = Get-Item dist\*.zip
+          $hash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $z = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
+          try { $sums = (New-Object System.IO.StreamReader($z.GetEntry('sha256sums.txt').Open())).ReadToEnd() } finally { $z.Dispose() }
+          $report = @("ZIP SHA-256: $hash", "", "buildinfo.txt:") + @(Get-Content build\buildinfo.txt) + @("", "sha256sums.txt:", $sums)
+          $report | Write-Output
+          $fence = '```'
+          Add-Content $env:GITHUB_STEP_SUMMARY @(($fence + 'text'), ($report -join "`n"), $fence)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-build
+          path: |
+            dist/*.zip
+            build/buildinfo.txt
+            build/fingerprint-*.txt
+          if-no-files-found: error
+          retention-days: 90
+
+  # ── Third-party code ───────────────────────────────────────────
+  # The JavaScript, CSS and fonts under src/assets and the C++
+  # libraries under src/third_party are committed; check that every one of
+  # them is still exactly what its pinned release gives (Python 3 of the
+  # runner image, standard library only).
+  verify-third-party:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rebuild the third-party assets from npm and compare
+        run: python3 src/tools/fetch_assets.py --verify
+
+      - name: Rebuild the C++ libraries from their archives and compare
+        run: python3 src/tools/fetch_native_deps.py --verify
+
+      # The ZIP ships examples/: one valid sample per supported format.
+      - name: Check the examples
+        run: python3 src/tools/check_examples.py
+
+      # The generated examples are what src/tools/make_examples.py writes.
+      - name: Regenerate the generated examples and compare
+        run: python3 src/tools/make_examples.py --check

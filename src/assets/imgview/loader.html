@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="http://assets.example/imgview/__CSS_NAME__">
+
+  <style>
+    /* [Images] FitToScreen (ImageFitClass): real-size shows the image 1:1,
+       scrollable when larger than the window; fit-large too, unless it
+       is larger than the window: then it is scaled down until its wider
+       side (relative to the window) fits; fit-window scales every image,
+       small ones up, to the window. margin: auto centres the image and,
+       unlike transform-based centring, keeps all of a larger one
+       reachable by scrolling. */
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+
+    body {
+      display: flex;
+      overflow: auto;
+    }
+
+    img {
+      display: block;
+      flex: none;
+      margin: auto;
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+
+    .fit-large {
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: contain;
+    }
+
+    .fit-window {
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+    }
+  </style>
+</head>
+<body>
+  <img id="image" src="http://local.example/__FILE_URL__" alt="Image" class="__SCREEN_CLASS__" />
+
+  <script>
+    const img = document.getElementById('image');
+    let lastPixelRatio = window.devicePixelRatio;
+    let fromKeyF = false;
+
+    // Zooming (wheel, keys, pinch) a fitted image continues from its
+    // current size at 1:1.
+    function leaveFit() {
+      if (img.className === 'real-size')
+        return;
+      const fitScale = img.naturalWidth && img.naturalHeight
+        ? Math.min(window.innerWidth / img.naturalWidth, window.innerHeight / img.naturalHeight) : 0;
+      const shown = img.className === 'fit-large' ? Math.min(1, fitScale) : fitScale;
+      img.className = 'real-size';
+      if (shown)
+        window.chrome.webview.postMessage("CMD_ZOOM|" + shown);
+    }
+
+    // Whether the image is shown at its actual size: real-size, or
+    // fit-large with an image that fits the window.
+    function atActualSize() {
+      if (img.className === 'real-size')
+        return true;
+      return img.className === 'fit-large' &&
+        img.naturalWidth <= window.innerWidth && img.naturalHeight <= window.innerHeight;
+    }
+
+    // F switches between actual size and filling the window; FitToScreen
+    // only chooses how the image is first shown.
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyF') {
+        img.className = atActualSize() ? 'fit-window' : 'real-size';
+        fromKeyF = true;
+        window.chrome.webview.postMessage("CMD_ZOOM|1.0");
+      }
+    });
+
+    // Handle zoom via any method (wheel, keyboard, browser menu, pinch)
+    // by watching devicePixelRatio changes during resize
+    window.addEventListener('resize', () => {
+      if (window.devicePixelRatio !== lastPixelRatio) {
+        lastPixelRatio = window.devicePixelRatio;
+        // if event comes from key F, don't change screen status
+        if (!fromKeyF)
+          leaveFit();
+      }
+
+      fromKeyF = false;
+    });
+  </script>
+</body>
+</html>

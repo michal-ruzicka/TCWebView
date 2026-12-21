@@ -1,0 +1,69 @@
+From e2a8504744640c1359cc99b82d6a0235fe874ea9 Mon Sep 17 00:00:00 2001
+From: Jana Novak <jana@example.com>
+Date: Sat, 12 Dec 2026 09:55:00 +0100
+Subject: [PATCH] fix: skip a sensor that does not respond
+
+On Saturday sensor T2 stopped answering and the logger stopped with it.
+- reading() now logs the failing sensor and averages the others.
+- -- a line that starts like a signature, and the one above like a
+  removed line: neither is part of the diff.
+
+The README ended without a line break; it has one now.
+---
+ README.txt     |  2 +-
+ logger.py      | 14 +++++++++++---
+ test_logger.py |  6 ++++++
+ 3 files changed, 18 insertions(+), 4 deletions(-)
+ create mode 100644 test_logger.py
+
+diff --git a/README.txt b/README.txt
+index 374115c..fa9557c 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,2 +1,2 @@
+ Meadow Hill logger: reads the sensors once an hour.
+-Run it with the path of its configuration.
+\ No newline at end of file
++Run it with the path of its configuration; a sensor that fails is skipped.
+diff --git a/logger.py b/logger.py
+index 587d9eb..cb2de52 100644
+--- a/logger.py
++++ b/logger.py
+@@ -1,11 +1,19 @@
++import logging
+ import time
+ 
+-from sensors import read_pt1000
++from sensors import SensorError, read_pt1000
++
++log = logging.getLogger("meadow-hill")
+ 
+ 
+ def reading(inputs):
+-    values = [read_pt1000(i) for i in inputs]
+-    return sum(values) / len(values)
++    values = []
++    for i in inputs:
++        try:
++            values.append(read_pt1000(i))
++        except SensorError as e:
++            log.warning("sensor %s not responding: %s", i, e)
++    return sum(values) / len(values) if values else None
+ 
+ 
+ def run(inputs, every=3600):
+diff --git a/test_logger.py b/test_logger.py
+new file mode 100644
+index 0000000..e9b9cb5
+--- /dev/null
++++ b/test_logger.py
+@@ -0,0 +1,6 @@
++from logger import reading
++
++
++def test_a_failing_sensor_is_skipped(monkeypatch):
++    monkeypatch.setattr("logger.read_pt1000", lambda i: 5.0 if i == "A1" else 1 / 0)
++    assert reading(["A1"]) == 5.0
+-- 
+2.56.1
+

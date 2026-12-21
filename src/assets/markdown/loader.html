@@ -1,0 +1,99 @@
+<html>
+  <head>
+	  <meta charset="utf-8"/>
+	  <base href=http://local.example/__BASE_URL__/>
+    <link rel="stylesheet" href="http://assets.example/markdown/__CSS_NAME__">
+    <style>
+      /* Table alignment insurance (EdgeViewer issue #76): a theme that styles th/td must
+         not silence marked.js's document-declared align attribute. Loaded
+         after the theme so the attribute wins for current and future themes. */
+      th[align="left"],   td[align="left"]   { text-align: left; }
+      th[align="center"], td[align="center"] { text-align: center; }
+      th[align="right"],  td[align="right"]  { text-align: right; }
+      /* Footnotes: marked-footnote gives the "Footnotes" heading the class
+         sr-only (as on GitHub). Hide it visually, keep it for screen readers. */
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+      }
+    </style>
+    <link rel="stylesheet" href="http://assets.example/highlight_js/__HLJS_CSS__">
+    <link rel="stylesheet" href="http://assets.example/markdown/__ALERT_CSS__">
+    <script src="http://assets.example/dompurify/purify.js"></script>
+    <script src="http://assets.example/sanitize.js"></script>
+    <script src="http://assets.example/history.js"></script>
+    <script src="http://assets.example/charset/jschardet.js"></script>
+    <script src="http://assets.example/charset/guess.js"></script>
+    <script>evCharset.systemCodePage = "__ANSI_CODEPAGE__";</script>
+    <script src="http://assets.example/markdown/marked.umd.js"></script>
+    <script src="http://assets.example/markdown/marked-footnote.js"></script>
+    <script src="http://assets.example/markdown/markdownExtension.js"></script>
+    <script src="http://assets.example/highlight_js/highlight.js"></script>
+    <script src="http://assets.example/mermaid/mermaid.js"></script>
+    <script src="http://assets.example/mathjax/tex-svg.js"></script>
+    <script src="http://assets.example/toc.js"></script>
+    <script src="http://assets.example/richcopy.js"></script>
+  </head>
+  <body>
+    <div id="content"></div>
+    
+    <script>window.__MD_NAVIGATION__ = __MD_NAV_FLAG__; window.__IS_DARK__ = __IS_DARK__; window.__EV_TOC__ = __TOC_FLAG__;</script>
+    <script src="http://assets.example/markdown/codeCopy.js"></script>
+    <script>
+      // The plugin pre-fetches the file and base64-encodes it. The
+      // inlined value is a base64 string literal (RFC 4648 charset is
+      // safe inside the quotes); an empty file is an empty string.
+      const fileContent = "__FILE_CONTENT__";
+      const getBytes = Promise.resolve(Uint8Array.from(atob(fileContent), c => c.charCodeAt(0)));
+
+      getBytes.then(async t =>
+        {
+          const decoder = new TextDecoder(evCharset.textEncoding(new Uint8Array(t)));
+
+          marked.use({
+            extensions: [markdownAlertExtension, markdownMathExtension],
+            renderer: customRenderer
+          });
+          // Footnotes [^1]. marked.use() is global, so _mdNavigate() gets them too.
+          if (typeof markedFootnote === 'function') marked.use(markedFootnote());
+          marked.use(markdownSourceMap);
+
+          // remove YAML frontmatter (must start at the very beginning of the file)
+          const source = decoder.decode(t);
+          const htmlWithoutYaml = source.replace(/^---\r?\n[\s\S]*?\n---\r?\n?/, '');
+          document.getElementById('content').innerHTML = evSanitize(marked.parse(htmlWithoutYaml));
+          _mdMarkSource(document.getElementById('content'), source);
+
+          // ---- MathJax----
+          try {
+              MathJax.typeset();
+          } catch(e) {
+              console.log("MathJax error:", e);
+          }
+
+          // ---- Mermaid ----
+          try {
+              mermaid.initialize({ startOnLoad: false, theme: window.__IS_DARK__ ? 'dark' : 'default' });
+              await mermaid.run();
+          } catch(e) {
+              console.log("Mermaid error:", e);
+          }
+
+          // ---- highlight.js ----
+          try {
+              hljs.highlightAll();
+          } catch(e) {
+              console.log("highlight.js error:", e);
+          }
+
+          evToc.build(document.getElementById('content'));
+          evRichCopy.init({ root: document.getElementById('content'), source: source,
+                            sourceOf: range => _mdSourceOf(document.getElementById('content'), range) });
+
+          evHistory.load = _mdNavigate;
+          evHistory.onchange = _mdUpdateButtons;
+          evHistory.start(document.baseURI + "__FILE_URL__".split('/').pop());
+        });
+    </script>
+  </body>
+</html>

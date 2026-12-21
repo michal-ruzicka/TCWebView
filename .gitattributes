@@ -1,0 +1,53 @@
+# Normalize all text files to CRLF on checkout — this fork is built for
+# Total Commander on Windows only, and CRLF is the native line ending for
+# Windows text editors. git still stores LF internally; the eol=crlf
+# applies on checkout, whatever core.autocrlf says.
+* text=auto eol=crlf
+
+# The example files are test input whose exact bytes matter: line endings
+# (MIME requires CRLF), legacy 8-bit charsets. Git must never convert them.
+examples/** -text
+
+# Third-party assets keep the exact bytes of their releases, so that
+# src/third-party-assets.json's SHA-256 match every checkout.
+# src/tools/fetch_assets.py writes them and refuses a file not listed here.
+src/assets/**/*.min.js       -text
+src/assets/THIRD-PARTY.md -text
+src/assets/dompurify/** -text
+src/assets/mermaid/** -text
+src/assets/mathjax/** -text
+src/assets/highlight_js/** -text
+src/assets/asciidoctor/font-awesome/** -text
+src/assets/asciidoctor/asciidoctor.js -text
+src/assets/asciidoctor/asciidoctor.css -text
+src/assets/asciidoctor/LICENSE-asciidoctor -text
+src/assets/charset/jschardet.js -text
+src/assets/csv/papaparse.js -text
+src/assets/csv/LICENSE-papaparse.txt -text
+src/assets/charset/LICENSE-jschardet.txt -text
+src/assets/markdown/marked.umd.js -text
+src/assets/markdown/marked-footnote.js -text
+src/assets/markdown/LICENSE-marked.md -text
+src/assets/markdown/LICENSE-github-markdown-css.txt -text
+src/assets/eml/postal-mime.js -text
+src/assets/eml/LICENSE-postal-mime.txt -text
+src/assets/rst/rst-compiler.js -text
+src/assets/rst/LICENSE-rst-compiler.txt -text
+
+# C++ libraries as their archives ship them (src/tools/fetch_native_deps.py).
+src/third_party/** -text
+*.lib binary
+
+# Explicitly mark binary formats so git never touches their bytes.
+*.png    binary
+*.ico    binary
+*.otf    binary
+*.eot    binary
+*.ttf    binary
+*.woff   binary
+*.woff2  binary
+*.wlx    binary
+*.wlx64  binary
+*.dll    binary
+*.exe    binary
+*.zip    binary

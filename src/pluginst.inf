@@ -1,0 +1,7 @@
+[plugininstall]
+description=A modern Chromium-based lister plugin for Total Commander for preview of documents (HTML, PDF, Markdown, Jupyter Notebooks, ...), data (XML, JSON, YAML, CSV, ...) and pictures (SVG, WebP, ...)
+type=wlx
+file=TCWebView.wlx
+defaultdir=TCWebView
+version=1.0.0
+release-date=2026-12-21

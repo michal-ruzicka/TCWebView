@@ -1,20 +1,55 @@
-.vs/**
-.idea/**
-build/
-winbuild/EdgeViewer_**
-winbuild/EdgeViewer.Tests_**
-winbuild/Release/**
-Release-*.zip
-EdgeViewer/EdgeViewer.vcxproj.user
-EdgeViewer/EdgeViewer.aps
-EdgeViewer.Tests/winbuild/
-EdgeViewer.Tests/EdgeViewer.Tests.vcxproj.user
-vcpkg_installed
-dist/
+# Build output
+/build/
+/dist/
+
+# CMake (in case someone runs cmake from the repo root by accident)
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CMakeUserPresets.json
+
+# MSVC / Visual Studio
+.vs/
+*.user
+*.suo
+*.aps
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.idb
+*.tlog
+*.log
+
+# The committed C++ libraries (src/third_party/README.md)
+!/src/third_party/**
+
+# Final artifacts (built into build/ and dist/; guard against stray copies)
+*.wlx
+*.wlx64
+*.exe
+*.dll
 *.zip
 
-# AI-assistant tooling (local only)
-opencode.jsonc
-.opencode/
-.agents/
-EdgeViewer/winbuild
+# JetBrains / Rider
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Claude Code
+.claude/
+
+# Python bytecode of the maintenance scripts
+__pycache__/
+
+# OS junk
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editor temp
+*.swp
+*~

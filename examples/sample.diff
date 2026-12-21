@@ -1,0 +1,26 @@
+diff -ru old/logger.env new/logger.env
+--- old/logger.env	2026-12-12 10:20:00.000000000 +0100
++++ new/logger.env	2026-12-12 10:20:00.000000000 +0100
+@@ -1,2 +1,3 @@
+ STATION_ID=MH-01
+-LOG_LEVEL=debug
++LOG_LEVEL=info
++MAIL_TO=observers@example.com
+diff -ru old/station.toml new/station.toml
+--- old/station.toml	2026-12-12 10:20:00.000000000 +0100
++++ new/station.toml	2026-12-12 10:20:00.000000000 +0100
+@@ -2,7 +2,8 @@
+ 
+ [logger]
+ interval = "1h"
+-output = "readings.tsv"
++output = "sample.tsv"
++log = "sample.jsonl"
+ 
+ [[sensors]]
+ name = "T1"
+@@ -11,3 +12,4 @@
+ [[sensors]]
+ name = "T2"
+ input = "A2"
++replaced = 2026-12-12

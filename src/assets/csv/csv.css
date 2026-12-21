@@ -1,0 +1,65 @@
+/* CSV viewer, light theme. */
+body { margin: 0; background: #ffffff; color: #1f2328; font: 13px/1.4 "Segoe UI", sans-serif; }
+#bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+       padding: 5px 10px; background: #f6f8fa; border-bottom: 1px solid #d0d7de; }
+#bar select { font: inherit; }
+#info { color: #59636e; margin-left: auto; }
+#error { padding: 5px 10px; background: #fff1e5; color: #953800; border-bottom: 1px solid #f0c8a8; }
+#table { border-collapse: separate; border-spacing: 0; font: 13px/1.35 Consolas, "Cascadia Mono", monospace; }
+#table th, #table td { padding: 2px 8px; border-right: 1px solid #d0d7de; border-bottom: 1px solid #eaeef2;
+                       white-space: pre-wrap; overflow-wrap: anywhere; vertical-align: top; }
+/* The whole head sticks below the bar: the headers and the filter row. */
+#table thead { position: sticky; top: var(--bar-height, 31px); z-index: 1; }
+#table th { position: relative; background: #eaeef2; cursor: pointer; user-select: none;
+            font-family: "Segoe UI", sans-serif; font-weight: 600; text-align: left; border-bottom: 1px solid #afb8c1; }
+#table th:hover { background: #dde3e9; }
+#table th[aria-sort="ascending"]::after { content: " \25B2"; font-size: 9px; }
+#table th[aria-sort="descending"]::after { content: " \25BC"; font-size: 9px; }
+#table tbody tr.alt { background: #f6f8fa; }
+#table tbody tr:hover { background: #fff8c5; }
+#table .right { text-align: right; }
+/* Fixed column widths (loader.html), set by dragging a header's grip;
+   a value wider than its column wraps, never cut off. */
+#table { table-layout: fixed; }
+#table th .grip { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; }
+#table th .grip:hover, body.resizing #table th .grip { background: #afb8c1; }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
+#table tr.spacer td { padding: 0; border: 0; }
+#table .num { color: #8c959f; text-align: right; background: #f6f8fa; }
+/* Rows marked for Copy by a click on their number. */
+#table tbody td.num { cursor: pointer; user-select: none; }
+#table tbody td.num:hover { color: #0969da; }
+#table tbody tr.marked, #table tbody tr.marked:hover { background: #ddf4ff; }
+#table tbody tr.marked td.num { background: #0969da; color: #ffffff; font-weight: 600; }
+/* Column filters (the row under the headers). */
+#table tr.filters th { padding: 2px 3px; cursor: default; user-select: auto; }
+#table tr.filters th:hover { background: #eaeef2; }
+#table tr.filters th:not(.num) { white-space: nowrap; }
+#table tr.filters input { box-sizing: border-box; width: calc(100% - 16px); min-width: 0; font: 12px "Segoe UI", sans-serif;
+                          padding: 1px 4px; border: 1px solid #d0d7de; border-radius: 3px; background: #ffffff; color: inherit; }
+#table tr.filters input::placeholder { color: #8c959f; }
+#table tr.filters input.active { border-color: #0969da; background: #ddf4ff; }
+#table tr.filters button { border: none; background: none; color: #59636e; cursor: pointer; font: 11px "Segoe UI", sans-serif; padding: 0 2px; }
+#table tr.filters button:hover { color: #1f2328; }
+#table tr.filters button.pick { width: 14px; padding: 0; margin-left: 2px; }
+/* The value list of a column filter. */
+#pick { position: fixed; z-index: 3; width: 280px; max-height: 60vh; display: flex; flex-direction: column;
+        background: #ffffff; border: 1px solid #d0d7de; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+        font: 12px "Segoe UI", sans-serif; padding: 6px; }
+#pick .tools { display: flex; gap: 4px; margin-bottom: 4px; }
+#pick .tools input { flex: 1; min-width: 0; font: inherit; padding: 1px 4px; border: 1px solid #d0d7de; border-radius: 3px;
+                     background: #ffffff; color: inherit; }
+#pick .tools button { font: inherit; border: 1px solid #d0d7de; border-radius: 3px; background: #f6f8fa; color: inherit; cursor: pointer; }
+#pick .note { color: #59636e; margin-bottom: 4px; }
+#pick .list { overflow: auto; }
+#pick label { display: flex; gap: 6px; align-items: baseline; padding: 1px 2px; cursor: pointer; }
+#pick label:hover { background: #f6f8fa; }
+#pick label[hidden] { display: none; }
+#pick label span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+#pick .empty { font-style: italic; color: #59636e; }
+#pick .count { color: #59636e; }
+/* A filter box being typed in grows over its neighbours (to the left
+   when there is no room on the right: loader.html sets .open-left). */
+#table tr.filters input:focus { position: absolute; z-index: 2; top: 2px; left: 3px;
+                                width: max(calc(100% - 6px), 240px); box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+#table tr.filters th.open-left input:focus { left: auto; right: 3px; }

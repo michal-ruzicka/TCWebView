@@ -3,5 +3,5 @@ description=A modern Chromium-based lister plugin for Total Commander for previe
 type=wlx
 file=TCWebView.wlx
 defaultdir=TCWebView
-version=1.0.0
-release-date=2026-12-21
+version=1.1.0-devel
+release-date=2026-12-23

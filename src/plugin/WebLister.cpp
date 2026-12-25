@@ -304,99 +304,97 @@ void ShowInTotalCommander(const std::wstring& path, bool newTab)
 	}
 }
 //------------------------------------------------------------------------
+// The shell's menu of the item `pidl`, its commands put into `menu` (ids
+// 1..0x7FFF); null when the shell gives none.
+static Microsoft::WRL::ComPtr<IContextMenu> ShellMenu(HWND hWnd, PCIDLIST_ABSOLUTE pidl, HMENU menu)
+{
+	Microsoft::WRL::ComPtr<IShellFolder> folder;
+	Microsoft::WRL::ComPtr<IContextMenu> contextMenu;
+	PCUITEMID_CHILD child = nullptr;
+	if (!pidl || FAILED(SHBindToParent(pidl, IID_PPV_ARGS(&folder), &child)) ||
+	    FAILED(folder->GetUIObjectOf(hWnd, 1, &child, IID_IContextMenu, nullptr,
+	                                 reinterpret_cast<void**>(contextMenu.GetAddressOf()))) || !contextMenu ||
+	    FAILED(contextMenu->QueryContextMenu(menu, 0, 1, 0x7FFF, CMF_NORMAL)) || GetMenuItemCount(menu) <= 0)
+		return nullptr;
+	return contextMenu;
+}
+//------------------------------------------------------------------------
 void showPopupMenu(HWND hWnd, const std::wstring& filename, bool showInTc)
 {
 	POINT point;
 	GetCursorPos(&point);
 
-	HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-	if (SUCCEEDED(hr))
+	if (FAILED(CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)))
+		return;
+	// The shell objects are released before CoUninitialize.
+	if (HMENU hMenu = CreatePopupMenu())
 	{
-		Microsoft::WRL::ComPtr<IShellFolder> pDesktopFolder;
-		hr = SHGetDesktopFolder(pDesktopFolder.GetAddressOf());
-		if (SUCCEEDED(hr))
+		PIDLIST_ABSOLUTE pidl = nullptr;
+		Microsoft::WRL::ComPtr<IContextMenu> pContextMenu;
+		if (SUCCEEDED(SHParseDisplayName(filename.c_str(), nullptr, &pidl, 0, nullptr)))
+			pContextMenu = ShellMenu(hWnd, pidl, hMenu);
+		if (!pContextMenu)
 		{
-			std::wstring parentPath = filename.substr(0, filename.find_last_of(L'\\'));
-			LPITEMIDLIST pidlParent = NULL;
+			// Some folders are not shown by the shell as files:
+			// C:\Windows\Fonts lists fonts and knows no "segoeui.ttf". An
+			// item made from the path alone, without looking at the
+			// folder, is a plain file in a plain folder.
+			CoTaskMemFree(pidl);
+			pidl = SHSimpleIDListFromPath(filename.c_str());
+			while (GetMenuItemCount(hMenu) > 0 && DeleteMenu(hMenu, 0, MF_BYPOSITION)) {}
+			pContextMenu = ShellMenu(hWnd, pidl, hMenu);
+		}
+		CoTaskMemFree(pidl);
 
-			hr = pDesktopFolder->ParseDisplayName(hWnd, NULL, (LPWSTR)parentPath.c_str(), NULL, &pidlParent, NULL);
-			if (SUCCEEDED(hr))
+		// Our own commands, above the shell's, and there without them too:
+		// a background tab; the current tab (in quick view
+		// this moves the quick view on to the file, shown
+		// by whichever lister plugin takes its type); the
+		// current tab and close the viewer, as Q does.
+		constexpr UINT kShowInTc = 0x8000, kShowInTcHere = 0x8001, kShowInTcClose = 0x8002;
+		if (showInTc)
+		{
+			UINT at = 0;
+			InsertMenuW(hMenu, at++, MF_BYPOSITION | MF_STRING, kShowInTc, L"Show in Total Commander (background tab)");
+			InsertMenuW(hMenu, at++, MF_BYPOSITION | MF_STRING, kShowInTcHere, L"Show in Total Commander (this tab)");
+			InsertMenuW(hMenu, at++, MF_BYPOSITION | MF_STRING, kShowInTcClose, L"Show in Total Commander and close viewer");
+			if (pContextMenu)
+				InsertMenuW(hMenu, at, MF_BYPOSITION | MF_SEPARATOR, 0, nullptr);
+		}
+		if (GetMenuItemCount(hMenu) > 0)
+		{
+			// A menu raised from a posted message (a link
+			// click) is not shown until the mouse moves
+			// unless its owner's window is in the
+			// foreground; WM_NULL lets it close normally
+			// (TrackPopupMenu's documented remarks).
+			SetForegroundWindow(GetAncestor(hWnd, GA_ROOT));
+			const UINT uCmd = TrackPopupMenuEx(hMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON, point.x, point.y, hWnd, NULL);
+			PostMessage(hWnd, WM_NULL, 0, 0);
+
+			if (uCmd == kShowInTc || uCmd == kShowInTcHere)
+				ShowInTotalCommander(filename, uCmd == kShowInTc);
+			else if (uCmd == kShowInTcClose)
 			{
-				Microsoft::WRL::ComPtr<IShellFolder> pParentFolder;
-				hr = pDesktopFolder->BindToObject(pidlParent, NULL, IID_PPV_ARGS(&pParentFolder));
-				if (SUCCEEDED(hr))
-				{
-					LPITEMIDLIST pidlFile = NULL;
-					std::wstring fileNameOnly = filename.substr(filename.find_last_of(L'\\') + 1);
-					hr = pParentFolder->ParseDisplayName(hWnd, NULL, (LPWSTR)fileNameOnly.c_str(), NULL, &pidlFile, NULL);
-					if (SUCCEEDED(hr))
-					{
-						LPCITEMIDLIST aPidls[] = { pidlFile };
-						Microsoft::WRL::ComPtr<IContextMenu> pContextMenu;
-						hr = pParentFolder->GetUIObjectOf(hWnd, 1, aPidls, IID_IContextMenu, NULL, reinterpret_cast<void**>(pContextMenu.GetAddressOf()));
-						if (SUCCEEDED(hr))
-						{
-							HMENU hMenu = CreatePopupMenu();
-							if (hMenu)
-							{
-								hr = pContextMenu->QueryContextMenu(hMenu, 0, 1, 0x7FFF, CMF_NORMAL);
-								// Our own commands, above the shell's (ids 1..0x7FFF):
-								// a background tab; the current tab (in quick view
-								// this moves the quick view on to the file, shown
-								// by whichever lister plugin takes its type); the
-								// current tab and close the viewer, as Q does.
-								constexpr UINT kShowInTc = 0x8000, kShowInTcHere = 0x8001, kShowInTcClose = 0x8002;
-								if (SUCCEEDED(hr) && showInTc)
-								{
-									UINT at = 0;
-									InsertMenuW(hMenu, at++, MF_BYPOSITION | MF_STRING, kShowInTc, L"Show in Total Commander (background tab)");
-									InsertMenuW(hMenu, at++, MF_BYPOSITION | MF_STRING, kShowInTcHere, L"Show in Total Commander (this tab)");
-									InsertMenuW(hMenu, at++, MF_BYPOSITION | MF_STRING, kShowInTcClose, L"Show in Total Commander and close viewer");
-									InsertMenuW(hMenu, at, MF_BYPOSITION | MF_SEPARATOR, 0, nullptr);
-								}
-								if (SUCCEEDED(hr))
-								{
-									// A menu raised from a posted message (a link
-									// click) is not shown until the mouse moves
-									// unless its owner's window is in the
-									// foreground; WM_NULL lets it close normally
-									// (TrackPopupMenu's documented remarks).
-									SetForegroundWindow(GetAncestor(hWnd, GA_ROOT));
-									UINT uCmd = TrackPopupMenuEx(hMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON, point.x, point.y, hWnd, NULL);
-									PostMessage(hWnd, WM_NULL, 0, 0);
+				ShowInTotalCommander(filename, false);
+				// The lister closes as on the user's Q
+				// (WM_WEBVIEW_JS_KEYDOWN forwards it the same way).
+				PostMessage(GetParent(hWnd), WM_KEYDOWN, 'Q', 0);
+			}
+			else if (uCmd != 0 && pContextMenu)
+			{
+				CMINVOKECOMMANDINFOEX ici = { sizeof(CMINVOKECOMMANDINFOEX) };
+				ici.fMask = CMIC_MASK_PTINVOKE;
+				ici.hwnd = hWnd;
+				ici.ptInvoke = point;
+				ici.lpVerb = MAKEINTRESOURCEA(uCmd - 1);
+				ici.nShow = SW_SHOWNORMAL;
 
-									if (uCmd == kShowInTc || uCmd == kShowInTcHere)
-										ShowInTotalCommander(filename, uCmd == kShowInTc);
-									else if (uCmd == kShowInTcClose)
-									{
-										ShowInTotalCommander(filename, false);
-										// The lister closes as on the user's Q
-										// (WM_WEBVIEW_JS_KEYDOWN forwards it the same way).
-										PostMessage(GetParent(hWnd), WM_KEYDOWN, 'Q', 0);
-									}
-									else if (uCmd != 0)
-									{
-										CMINVOKECOMMANDINFOEX ici = { sizeof(CMINVOKECOMMANDINFOEX) };
-										ici.cbSize = sizeof(CMINVOKECOMMANDINFOEX);
-										ici.fMask = CMIC_MASK_PTINVOKE;
-										ici.hwnd = hWnd;
-										ici.ptInvoke = point;
-										ici.lpVerb = MAKEINTRESOURCEA(uCmd - 1);
-										ici.nShow = SW_SHOWNORMAL;
-
-										pContextMenu->InvokeCommand((LPCMINVOKECOMMANDINFO)&ici);
-									}
-								}
-								DestroyMenu(hMenu);
-							}
-						}
-						CoTaskMemFree(pidlFile);
-					}
-				}
-				CoTaskMemFree(pidlParent);
+				pContextMenu->InvokeCommand((LPCMINVOKECOMMANDINFO)&ici);
 			}
 		}
-		CoUninitialize();
+		DestroyMenu(hMenu);
 	}
+	CoUninitialize();
 }
 //------------------------------------------------------------------------

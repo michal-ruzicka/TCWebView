@@ -18,7 +18,7 @@ pasting `sample.patch` or `sample.md` into an e-mail.
 - `<feature>…`: a file that shows one feature beyond the format:
   `navigation.*` (links followed in the viewer), `anchors.html` (links
   to a place in another file), `encoding-*` (code page
-  detection), `large.*` (size), `local-file.url`, `link-to-sample.md`
+  detection), `large.*` (size), `local-file*.url`, `link-to-sample.md`
   and the file with a difficult name.
 - `images/sample.<ext>`: the same tile in every image format.
 
@@ -68,6 +68,8 @@ not the files. The rest are edited by hand.
 | `encoding-*.eml` † | e-mail | Shift_JIS without a charset, and declared as UTF-8 |
 | `sample.url` | internet shortcut | a web page (blocked while `OfflineMode=1`: then a page with the address) |
 | `local-file.url` | internet shortcut | a local file outside this folder (Windows' default wallpaper) |
+| `local-file-text.url` | internet shortcut | a local file of a type without a viewer, as plain text (Windows' list of network services, a file without an extension): right-click the path in the bar, try Encoding and Line breaks, switch to Hex |
+| `local-file-hex.url` | internet shortcut | the same for a file that is not text, as a hex dump (Windows' own font) |
 
 ## Large files
 

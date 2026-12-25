@@ -24,6 +24,12 @@ bool PlainProcessor::InitPath(const std::filesystem::path& path)
 	return std::ifstream(ForFileApi(mPath), std::ios::binary).good();
 }
 //------------------------------------------------------------------------
+void PlainProcessor::OpenIn(IWebView& webView) const
+{
+	webView.SetShownFile(mPath);
+	DataProcessor::OpenIn(webView);
+}
+//------------------------------------------------------------------------
 std::vector<ProcessorInterface::WStrPair> PlainProcessor::extraPlaceholders() const
 {
 	std::error_code ec;
@@ -35,6 +41,8 @@ std::vector<ProcessorInterface::WStrPair> PlainProcessor::extraPlaceholders() co
 			value = L"true";
 		else if (token == L"__DATA_FILE_SIZE__")
 			value = std::to_wstring(ec ? 0 : size);
+		else if (token == L"__DATA_FILE_PATH__")
+			value = PercentEncodeUrlPath(to_utf8(mPath.wstring()));
 	}
 	return pairs;
 }

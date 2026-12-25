@@ -61,7 +61,7 @@ the other Total Commander plugins). Examples and third-party files are
 ## Security rules worth keeping
 
 - **The JS->host bridge is untrusted input.** Privileged commands
-  (`CMD_READFILE`, `CMD_MENU`, `CMD_SAVE`) need the view's grant
+  (`CMD_READFILE`, `CMD_MENU`, `CMD_SAVE`, `CMD_FILEMENU`) need the view's grant
   (`ProcessorInterface::hostCommands`) and, on WebView2, a loader document
   as sender (`IsHostCommandAllowed`). New commands must be added to
   `RequiredHostGrant`, or they are refused.
@@ -178,7 +178,9 @@ are opened by `fs::path`, never a narrow string (ANSI on Windows).
   `gs_ForceShow`, which `UrlProcessor` also sets for a shortcut's target.
   Linked files (`InstallLinkedFileMenu`) do not set it: without a viewer
   they keep their shell menu. A shortcut never follows another one
-  (endless recursion).
+  (endless recursion). Its bar (`evPretty.fileBar`) asks for the file's
+  menu without naming the file (`CMD_FILEMENU`; `GetShownFile` does), and
+  is not selectable, so Ctrl+A copies the file alone.
   Total Commander's detect string is `MULTIMEDIA & (...)`
   (`CopyMultimediaDetectString`): without the keyword TC's own image
   viewer takes images first and never asks the plugin; with it the

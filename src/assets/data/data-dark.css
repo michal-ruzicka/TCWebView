@@ -8,6 +8,37 @@ body { margin: 0; background: #0d1117; color: #e6edf3; }
 #error { padding: 6px 12px; background: #3d1f0a; color: #ffa657; border-bottom: 1px solid #6e3a14;
          font: 13px/1.45 "Segoe UI", sans-serif; }
 
+/* The plain text and hex view's bar (pretty.js fileBar), looking like the
+   CSV viewer's. Fixed, as a wide file scrolls sideways too; --bar is its
+   height. Not selectable, so that Ctrl+A copies the file alone. */
+html { scroll-padding-top: var(--bar, 0px); }
+body { padding-top: var(--bar, 0px); }
+#file-bar { position: fixed; z-index: 10; top: 0; left: 0; right: 0; box-sizing: border-box;
+            max-height: 50vh; overflow: auto; padding: 5px 10px; user-select: none;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
+            background: #161b22; border-bottom: 1px solid #30363d; font: 13px/1.4 "Segoe UI", sans-serif; }
+#file-bar[hidden] { display: none; }
+/* Nor the message under it (only the start of a large file is shown). */
+#file-bar:not([hidden]) ~ #error { user-select: none; }
+#file-bar .file { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; }
+#file-bar .copy-path { flex: none; font: 12px/18px "Segoe UI", sans-serif; color: inherit; background: #21262d;
+                       border: 1px solid #30363d; border-radius: 4px; padding: 0 8px; cursor: pointer; }
+#file-bar .path { color: #4493f8; cursor: pointer; overflow-wrap: anywhere; white-space: pre-wrap; }
+#file-bar .path:hover { text-decoration: underline; }
+#file-bar .modes { display: flex; }
+#file-bar .modes button { font: inherit; color: inherit; background: #21262d; border: 1px solid #30363d; padding: 1px 10px; cursor: pointer; }
+#file-bar .modes button:first-child { border-radius: 4px 0 0 4px; border-right: none; }
+#file-bar .modes button:last-child { border-radius: 0 4px 4px 0; }
+#file-bar .modes button[aria-pressed="true"] { background: #1f6feb; border-color: #1f6feb; color: #ffffff; }
+#file-bar select { font: inherit; background: #21262d; color: inherit; border: 1px solid #30363d; }
+#file-bar select:disabled { opacity: 0.5; }
+#file-bar .info { color: #8b949e; margin-left: auto; }
+@media print {
+  html, body { scroll-padding-top: 0; padding-top: 0; }
+  #file-bar { position: static; }
+  #file-bar > :not(.file), #file-bar .copy-path { display: none; }
+}
+
 /* Line numbers (the file's for text shown as written, the shown lines'
    for re-indented JSON and XML). Generated content: not selected, copied
    or found by find-in-page. */

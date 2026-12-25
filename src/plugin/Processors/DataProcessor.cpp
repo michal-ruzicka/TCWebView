@@ -14,6 +14,7 @@ std::vector<ProcessorInterface::WStrPair> DataProcessor::extraPlaceholders() con
 		// Set by PlainProcessor only.
 		{ L"__DATA_PLAIN__", L"false" },
 		{ L"__DATA_FILE_SIZE__", L"0" },
+		{ L"__DATA_FILE_PATH__", L"" },
 	};
 }
 //------------------------------------------------------------------------

@@ -32,6 +32,7 @@ bool ProcessorRegistry::LoadAndOpen(const std::filesystem::path& path, IWebView&
 		return false;
 	// Grants follow the processor that opens the view, never the previous one.
 	webView.SetHostCommands(p->hostCommands());
+	webView.SetShownFile({});
 	p->OpenIn(webView);
 	return true;
 }

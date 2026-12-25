@@ -92,9 +92,10 @@
   });
 
   test('A view of only the start of a file says so to Copy, as text and as hex', function () {
-    [bytes('one\ntwo\n'), raw(0, 1, 2)].forEach(function (b) {
-      eq(plain(b, 5000000).cut, true);
-      eq(plain(b).cut, false);
+    var b = bytes('one\ntwo\n');
+    ['text', 'hex'].forEach(function (mode) {
+      eq(evPretty.formatPlain(b, 5000000, evCharset.textEncoding, { mode: mode }).cut, true);
+      eq(evPretty.formatPlain(b, b.length, evCharset.textEncoding, { mode: mode }).cut, false);
     });
   });
 
@@ -102,6 +103,8 @@
     eq(plain(raw()).error, 'The file is empty.');
     eq(plain(raw()).chunks.length, 0);
   });
+
+  function chosen(b, choice) { return evPretty.formatPlain(b, b.length, evCharset.textEncoding, choice); }
 
   test('Hex columns are told apart, spaces marked among the characters only', function () {
     var text = plain(bytes('\0a <b>  &' + 'x'.repeat(8))).chunks[0].text, html = evPretty.hexHtml(text);
@@ -112,6 +115,63 @@
     eq(lines[0], '<span class="h-off">00000000</span>  00 61 20 3C 62 3E 20 20  26 78 78 78 78 78 78 78  ' +
        '<span class="h-chr">.a<span class="w sp"> </span>&lt;b&gt;<span class="w sp">  </span>&amp;xxxxxxx</span>');
     eq(lines[1], '<span class="h-off">00000010</span>  78 ' + ' '.repeat(47) + '<span class="h-chr">x</span>');
+  });
+
+  test('Text or hex by choice, whatever was detected', function () {
+    var v = chosen(bytes('ab\n'), { mode: 'hex' });
+    ok(/^00000000 {2}61 62 0A /.test(shown(v)));
+    eq(v.mode, 'hex');
+    v = chosen(raw(0x61, 0x62, 0, 1, 2, 0x63), { mode: 'text' });
+    eq(shown(v), 'ab\0\x01\x02c\n');
+    eq(v.mode, 'text');
+    eq(plain(raw(0, 1, 2)).mode, 'hex');
+  });
+
+  test('The encoding by choice', function () {
+    var v = chosen(raw(0xE8, 0x0A), { encoding: 'windows-1250' });
+    eq(shown(v), '\u010d\n');
+    ok(/^windows-1250 \(chosen\)/.test(v.info), v.info);
+    eq(shown(chosen(raw(0xE8, 0x0A), { encoding: 'windows-1251' })), '\u0438\n');
+    ok(/^utf-8 \(detected\) \u00B7 CRLF \u00B7 4 bytes$/.test(plain(bytes('ab\r\n')).info));
+  });
+
+  test('Line breaks by choice: the others stay in the line as symbols, Copy gives the file', function () {
+    var b = bytes('a\r\nb\nc\rd');
+    var v = plain(b);
+    eq(shown(v), 'a\nb\nc\nd\n');
+    ok(v.info.indexOf('CRLF 1, LF 1, CR 1') > 0, v.info);
+    eq(shown(chosen(b, { breaks: 'crlf' })), 'a\nb\u240Ac\u240Dd\n');
+    eq(shown(chosen(b, { breaks: 'lf' })), 'a\u240D\nb\nc\u240Dd\n');
+    eq(shown(chosen(b, { breaks: 'cr' })), 'a\n\u240Ab\u240Ac\nd\n');
+    eq(chosen(b, { breaks: 'cr' }).raw, 'a\r\nb\nc\rd');
+  });
+
+  test('The bar: the path opens the menu, the choices show the file again', function () {
+    var bar = document.createElement('div'), menus = 0, choices = [];
+    document.body.appendChild(bar);
+    evPretty.fileBar(bar, 'C:\\Data\\<b>&amp;\u202Efdp.conf', function () { menus++; }, function (c) {
+      choices.push([c.mode, c.encoding, c.breaks].join('/'));
+      return chosen(bytes('a\n'), c);
+    });
+    var link = bar.querySelector('a');
+    eq(link.textContent, 'C:\\Data\\<b>&amp;fdp.conf');
+    eq(bar.querySelector('b'), null);
+    eq(link.dispatchEvent(new MouseEvent('contextmenu', { cancelable: true })), false, 'no engine menu');
+    link.click();
+    eq(menus, 2);
+    var selects = bar.querySelectorAll('select'), modes = bar.querySelectorAll('.modes button');
+    selects[0].value = 'windows-1250';
+    selects[0].dispatchEvent(new Event('change'));
+    selects[1].value = 'lf';
+    selects[1].dispatchEvent(new Event('change'));
+    modes[1].click();
+    eq(choices.join(' '), '// /windows-1250/ /windows-1250/lf hex/windows-1250/lf');
+    eq(modes[1].getAttribute('aria-pressed'), 'true');
+    ok(selects[0].disabled && selects[1].disabled);
+    modes[0].click();
+    ok(!selects[0].disabled);
+    bar.remove();
+    document.documentElement.style.removeProperty('--bar');
   });
 
   test('The extension decides the kind; without one the text does', function () {

@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start (4 MB) is read, and "Copy" then copies only what is selected, so
   that a part is not taken for the whole file. `[Data] AnyFile=0` turns it
   off.
+- **A bar above the plain text and hex view** switches between the two and
+  sets the encoding and the line breaks. It also names the file (for a
+  shortcut its target): a right click on the path opens the file's Windows
+  menu with the "Show in Total Commander" commands, as for a linked file,
+  and "Copy path" copies it.
 
 ### Fixed
 

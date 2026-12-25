@@ -472,6 +472,31 @@ TEST_CASE("UrlProcessor opens a target of an unknown type as plain text", "[t5][
 	REQUIRE_FALSE(gs_ForceShow);
 }
 
+TEST_CASE("The plain text view names its file, a shortcut's target", "[t5][smoke]")
+{
+	TempDir td;
+	// The test binary has no assets next to it: a loader with the tokens.
+	wchar_t exePath[MAX_PATH];
+	GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+	const fs::path loaderDir = fs::path(exePath).parent_path() / L"assets" / L"data";
+	fs::create_directories(loaderDir);
+	std::ofstream(loaderDir / L"loader.html") << "path=__DATA_FILE_PATH__; plain=__DATA_PLAIN__;";
+	const auto conf = td.path() / "a$1 b.conf";
+	std::ofstream(conf) << "x = 1\n";
+	const auto md = td.path() / "a.md";
+	touch(md);
+	MockWebView webView;
+	const auto html = OpenedShortcut(td.path(), "conf.url", conf, webView);
+	REQUIRE(webView.GetHostCommands() == HostCommand::FileMenu);
+	REQUIRE(webView.GetShownFile().filename() == conf.filename());
+	REQUIRE(webView.GetShownFile().is_absolute());
+	REQUIRE(html.find(L"%5Ca$1%20b.conf; plain=true;") != std::wstring::npos);
+	// The next file's view has neither the grant nor the file.
+	REQUIRE(gsProcRegistry().LoadAndOpen(md, webView));
+	REQUIRE_FALSE(webView.GetHostCommands() & HostCommand::FileMenu);
+	REQUIRE(webView.GetShownFile().empty());
+}
+
 TEST_CASE("UrlProcessor says why a local target is not shown", "[t5][smoke]")
 {
 	TempDir td;
@@ -517,7 +542,7 @@ TEST_CASE("Any file has a viewer only when it is asked for by hand", "[t5][smoke
 	ForceShowScope force(true);
 	auto* plain = gsProcRegistry().FindProcessor(conf);
 	REQUIRE(plain != nullptr);
-	REQUIRE(plain->hostCommands() == 0);
+	REQUIRE(plain->hostCommands() == HostCommand::FileMenu);
 	REQUIRE(gsProcRegistry().FindProcessor(td.path() / "missing.conf") == nullptr);
 	REQUIRE(gsProcRegistry().FindProcessor(md) == markdown); // Its own viewer comes first
 

@@ -2,6 +2,7 @@
 #include "Globals.h"
 #include "Navigator.h"
 #include "IWebView.h"
+#include "WebPolicy.h"
 #include "WebView/WebView2Backend.h"
 
 #include <ShlObj.h>
@@ -99,6 +100,14 @@ LRESULT CALLBACK pluginWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
 				else
 					FollowLink(hWnd, path, fragment);
 			}
+			break;
+
+		case WM_WEBVIEW_FILE_MENU:
+			// The path in the plain text and hex view's bar (CMD_FILEMENU):
+			// the menu a linked file gets. The file is the one the host
+			// opened, never named by the page or by this message.
+			if ((webView->GetHostCommands() & HostCommand::FileMenu) && !webView->GetShownFile().empty())
+				showPopupMenu(hWnd, webView->GetShownFile().wstring(), IsTotalCommanderHost());
 			break;
 
 		case WM_WEBVIEW_DOWNLOAD:

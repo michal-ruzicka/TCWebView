@@ -70,6 +70,7 @@ not the files. The rest are edited by hand.
 | `local-file.url` | internet shortcut | a local file outside this folder (Windows' default wallpaper) |
 | `local-file-text.url` | internet shortcut | a local file of a type without a viewer, as plain text (Windows' list of network services, a file without an extension): right-click the path in the bar, try Encoding and Line breaks, switch to Hex |
 | `local-file-hex.url` | internet shortcut | the same for a file that is not text, as a hex dump (Windows' own font) |
+| `local-file-missing.url` | internet shortcut | a local file that does not exist: a page says so and shows the address |
 
 ## Large files
 

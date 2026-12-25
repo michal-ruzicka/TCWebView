@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **An e-mail can no longer pass off another sender's address as its own**
+  with a malformed `From`: the view showed `ceo@victim.example` for
+  `ceo@victim.example` + a no-break space + `.evil.example`. Such a header is
+  now shown whole (postal-mime 4.3.0, GHSA-mj7g-3mmm-m3wc).
+
 ### Added
 
 - **Any file as plain text or hex.** A file of a type no viewer knows is

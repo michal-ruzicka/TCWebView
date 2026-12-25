@@ -23,4 +23,22 @@
       content.remove();
     }
   });
+
+  test('E-mail: a From that reads as two senders is shown whole', async function () {
+    var content = document.createElement('div');
+    content.id = 'content';
+    document.body.appendChild(content);
+    try {
+      // GHSA-mj7g-3mmm-m3wc: the no-break space cut the domain short, so
+      // the mail seemed to come from victim.example.
+      var from = 'ceo@victim.example\u00a0.evil.example';
+      var mail = await PostalMime.parse(bytes('From: ' + from + '\r\nSubject: x\r\n\r\nHello'));
+      eq(mail.from.address, '');
+      emlRenderer.renderEmail(mail);
+      ok(/ceo@victim\.example\s\.evil\.example/.test(content.querySelector('.header').textContent),
+         'both domains are shown');
+    } finally {
+      content.remove();
+    }
+  });
 })();

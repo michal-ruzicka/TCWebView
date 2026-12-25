@@ -11,6 +11,9 @@ std::vector<ProcessorInterface::WStrPair> DataProcessor::extraPlaceholders() con
 		{ L"__DATA_VIEW_CLASSES__", to_utf16(DataViewClasses(GlobalSettings().get("Data").get("IndentGuides"),
 		                                                     GlobalSettings().get("Data").get("ShowWhitespace"),
 		                                                     gs_WrapText)) },
+		// Set by PlainProcessor only.
+		{ L"__DATA_PLAIN__", L"false" },
+		{ L"__DATA_FILE_SIZE__", L"0" },
 	};
 }
 //------------------------------------------------------------------------

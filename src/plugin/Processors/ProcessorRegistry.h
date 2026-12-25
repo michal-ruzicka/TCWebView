@@ -17,11 +17,15 @@ class ProcessorRegistry
 public:
 	void Add(ProcessorInterface* processor);
 	void Remove(ProcessorInterface* processor);
+	// The processor asked last, after every other one, and only while a file
+	// is shown because it was asked for (gs_ForceShow): PlainProcessor.
+	void SetFallback(ProcessorInterface* processor);
 	ProcessorInterface* FindProcessor(const std::filesystem::path& path) const;
 	bool LoadAndOpen(const std::filesystem::path& path, IWebView& webView) const;
 
 private:
 	std::vector<ProcessorInterface*>  mRegistry;
+	ProcessorInterface* mFallback = nullptr;
 };
 //------------------------------------------------------------------------
 ProcessorRegistry& gsProcRegistry();

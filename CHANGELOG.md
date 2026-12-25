@@ -7,8 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Any file as plain text or hex.** A file of a type no viewer knows is
+  shown as plain text, with line numbers and its encoding detected, or as a
+  hex dump when it is not text: when you pick TCWebView for it by hand, and
+  when an internet shortcut (`.url`) leads to it. Of a large file only the
+  start (4 MB) is read, and "Copy" then copies only what is selected, so
+  that a part is not taken for the whole file. `[Data] AnyFile=0` turns it
+  off.
+
 ### Fixed
 
+- An internet shortcut to a local file of a type without a viewer, or to a
+  missing file, left the view blank. The first is now shown as plain text or
+  hex, for the second a page says that the file does not exist.
+- An internet shortcut that points to itself, or to another shortcut that
+  points back, no longer crashes Total Commander.
 - A file or folder with `$&`, `$$` or `$1` in its name got a wrong address in
   the page, so what it links to beside it did not load.
 - A file in a folder that Windows shows as something other than files, such

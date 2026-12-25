@@ -4,6 +4,7 @@
 #include "../WlxDetect.h"
 #include "../WebPolicy.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <cstdint>
@@ -46,7 +47,7 @@ void BaseFileProcessor::OpenIn(IWebView& webView) const
 		else
 		{
 			f.seekg(0, std::ios::beg);
-			const auto size = static_cast<size_t>(endPos);
+			const auto size = static_cast<size_t>((std::min)(static_cast<uintmax_t>(endPos), readLimit()));
 			fileBytes.resize(size);
 			f.read(reinterpret_cast<char*>(fileBytes.data()), size);
 		}

@@ -58,6 +58,10 @@ body { margin: 0; background: #0d1117; color: #e6edf3; }
 #content.guides { --guide: #30363d; }
 #content.ws { --ws: #484f58; --trail: rgba(248, 81, 73, 0.18); }
 
+/* A hex dump's offsets and characters (pretty.js hexHtml). */
+#content .h-off { color: #8b949e; }
+#content .h-chr { color: #79c0ff; }
+
 /* Wrapped lines (Lister's "Wrap text", the W key; pretty.js wrap): a row that
    a line goes on from ends in a mark, generated content like the line
    break after it, so neither is copied or found by find-in-page. The text

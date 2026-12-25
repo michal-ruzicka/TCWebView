@@ -8,7 +8,7 @@
 //------------------------------------------------------------------------
 class DataProcessor : public BaseFileProcessor
 {
-private:
+protected:
 	const std::wstring& cssSection() const override
 	{
 		static const std::wstring s = L"Data";

@@ -440,6 +440,95 @@ TEST_CASE("UrlProcessor shows a refused target as text", "[t5][smoke]")
 	REQUIRE(webView.navigateToStringHtml[0].find(L"href=") == std::wstring::npos);
 }
 
+namespace
+{
+// A shortcut `name` in `folder` to the local file `target`, opened: what the page is.
+std::wstring OpenedShortcut(const std::filesystem::path& folder, const char* name, const std::filesystem::path& target,
+                            MockWebView& webView)
+{
+	const auto urlFile = folder / name;
+	{
+		std::ofstream os(urlFile);
+		os << "[InternetShortcut]\r\nURL=file:///" << to_utf8(target.generic_wstring()) << "\r\n";
+	}
+	UrlProcessor p;
+	REQUIRE(p.InitPath(urlFile));
+	p.OpenIn(webView);
+	return webView.navigateToStringHtml.empty() ? L"" : webView.navigateToStringHtml.back();
+}
+}
+
+TEST_CASE("UrlProcessor opens a target of an unknown type as plain text", "[t5][smoke]")
+{
+	TempDir td;
+	const auto conf = td.path() / "rclone.conf";
+	std::ofstream(conf) << "[s3]\ntype = s3\n";
+	MockWebView webView;
+	OpenedShortcut(td.path(), "conf.url", conf, webView);
+	// The data viewer's loader, not a card and not a blank view.
+	REQUIRE(webView.navigateToStringHtml.size() == 1);
+	REQUIRE(webView.hasHostMapping(L"assets.example"));
+	REQUIRE(webView.navigateToStringHtml[0].find(L"Internet shortcut") == std::wstring::npos);
+	REQUIRE_FALSE(gs_ForceShow);
+}
+
+TEST_CASE("UrlProcessor says why a local target is not shown", "[t5][smoke]")
+{
+	TempDir td;
+	MockWebView webView;
+
+	SECTION("missing") {
+		const auto html = OpenedShortcut(td.path(), "lost.url", td.path() / "gone.conf", webView);
+		REQUIRE(html.find(L"does not exist") != std::wstring::npos);
+		REQUIRE(html.find(L"<h1>lost</h1>") != std::wstring::npos);
+	}
+	SECTION("a shortcut to itself does not recurse") {
+		const auto html = OpenedShortcut(td.path(), "loop.url", td.path() / "loop.url", webView);
+		REQUIRE(html.find(L"points to another shortcut") != std::wstring::npos);
+	}
+	SECTION("a folder nothing shows") {
+		const auto saved = GlobalSettings()["Extensions"]["Dirs"];
+		GlobalSettings()["Extensions"]["Dirs"] = "0";
+		const auto html = OpenedShortcut(td.path(), "folder.url", td.path(), webView);
+		GlobalSettings()["Extensions"]["Dirs"] = saved;
+		REQUIRE(html.find(L"does not show") != std::wstring::npos);
+		REQUIRE(html.find(L"<h1>folder</h1>") != std::wstring::npos);
+	}
+	SECTION("[Data] AnyFile=0") {
+		const auto conf = td.path() / "x.conf";
+		touch(conf);
+		const auto saved = GlobalSettings()["Data"]["AnyFile"];
+		GlobalSettings()["Data"]["AnyFile"] = "0";
+		const auto html = OpenedShortcut(td.path(), "off.url", conf, webView);
+		GlobalSettings()["Data"]["AnyFile"] = saved;
+		REQUIRE(html.find(L"does not show") != std::wstring::npos);
+	}
+}
+
+TEST_CASE("Any file has a viewer only when it is asked for by hand", "[t5][smoke]")
+{
+	TempDir td;
+	const auto conf = td.path() / "a.conf";
+	const auto md = td.path() / "a.md";
+	touch(conf);
+	touch(md);
+	REQUIRE(gsProcRegistry().FindProcessor(conf) == nullptr);
+	auto* markdown = gsProcRegistry().FindProcessor(md);
+	ForceShowScope force(true);
+	auto* plain = gsProcRegistry().FindProcessor(conf);
+	REQUIRE(plain != nullptr);
+	REQUIRE(plain->hostCommands() == 0);
+	REQUIRE(gsProcRegistry().FindProcessor(td.path() / "missing.conf") == nullptr);
+	REQUIRE(gsProcRegistry().FindProcessor(md) == markdown); // Its own viewer comes first
+
+	// Held by another program without sharing: not taken, or the view stays blank
+	const HANDLE held = CreateFileW(conf.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+	REQUIRE(held != INVALID_HANDLE_VALUE);
+	auto* locked = gsProcRegistry().FindProcessor(conf);
+	CloseHandle(held);
+	REQUIRE(locked == nullptr);
+}
+
 TEST_CASE("UrlProcessor rejects unknown URL lines", "[t5][smoke]")
 {
 	TempDir td;

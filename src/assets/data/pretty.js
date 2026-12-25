@@ -733,6 +733,98 @@
     return view;
   }
 
+  // ---- Any other file (PlainProcessor) --------------------------------
+  // A file of a type no viewer knows: its text as written, without
+  // colours or folding, or a hex dump when it is not text.
+
+  // UTF-16 without a BOM: text of mostly Latin letters has a zero in every
+  // other byte. Returns the encoding, or null.
+  function bareUtf16(sample) {
+    var even = 0, odd = 0, half = sample.length >> 1;
+    if (half < 2) return null;
+    for (var i = 0; i + 1 < sample.length; i += 2) {
+      if (!sample[i]) even++;
+      if (!sample[i + 1]) odd++;
+    }
+    if (odd > half * 0.4 && even < half * 0.02) return 'utf-16le';
+    if (even > half * 0.4 && odd < half * 0.02) return 'utf-16be';
+    return null;
+  }
+  function isBinary(sample) {
+    var control = 0;
+    for (var i = 0; i < sample.length; i++) {
+      var b = sample[i];
+      if (!b) return true;
+      if (b < 32 && !(b >= 8 && b <= 13) && b !== 27) control++;
+    }
+    return control * 20 > sample.length;
+  }
+  // Without the last, possibly cut line (and character) of a file of which
+  // only the start was read.
+  function wholeLines(bytes, encoding) {
+    var wide = /^utf-16/i.test(encoding || ''), from = bytes.length - 1;
+    for (var i = from; i >= 0; i--) {
+      if (bytes[i] !== 10) continue;
+      if (!wide) return bytes.subarray(0, i + 1);
+      if (/be$/i.test(encoding) ? i % 2 === 1 && !bytes[i - 1] : i % 2 === 0 && bytes[i + 1] === 0)
+        return bytes.subarray(0, i % 2 ? i + 1 : i + 2);
+    }
+    if (wide) return bytes.subarray(0, bytes.length & ~1);
+    while (from > 0 && (bytes[from] & 0xC0) === 0x80) from--;  // one long line: the last character off
+    return bytes.subarray(0, bytes[from] >= 0xC0 ? from : bytes.length);
+  }
+  function hexLines(bytes) {
+    var lines = [], hex = [];
+    for (var h = 0; h < 256; h++) hex.push((h < 16 ? '0' : '') + h.toString(16).toUpperCase());
+    for (var at = 0; at < bytes.length; at += 16) {
+      var line = ('0000000' + at.toString(16).toUpperCase()).slice(-8) + ' ', chars = '';
+      for (var i = 0; i < 16; i++) {
+        if (i % 8 === 0) line += ' ';
+        if (at + i >= bytes.length) { line += '   '; continue; }
+        var b = bytes[at + i];
+        line += hex[b] + ' ';
+        chars += b >= 32 && b < 127 ? String.fromCharCode(b) : '.';
+      }
+      lines.push(line + ' ' + chars);
+    }
+    return lines;
+  }
+  // The dump's columns apart: offset, bytes, characters. Spaces are marked
+  // (data.css, "ws") among the characters alone: decorate() would mark the
+  // gaps between the columns and the bytes too.
+  function hexHtml(text) {
+    return text.replace(/^(.{8})(.{52})(.*)$/gm, function (line, offset, hex, chars) {
+      return '<span class="h-off">' + offset + '</span>' + hex + '<span class="h-chr">' +
+             escText(chars).replace(/ +/g, '<span class="w sp">$&</span>') + '</span>';
+    });
+  }
+  function sizeText(n) {
+    return n < 1024 ? n + ' bytes' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' :
+           n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(1) + ' GB';
+  }
+  // `size`: the whole file's, of which `bytes` may be the start only: `cut`.
+  function formatPlain(bytes, size, detectCharset) {
+    if (!bytes.length) return { language: 'none', chunks: [], numbered: false, lineBreak: '\n', error: 'The file is empty.' };
+    var sample = bytes.subarray(0, 65536), cut = bytes.length < size, view;
+    var encoding = global.evCharset.bomEncoding(bytes) || bareUtf16(sample);
+    if (!encoding && isBinary(sample)) {
+      view = { language: 'hex', chunks: chunk(hexLines(bytes)), numbered: false, lineBreak: '\r\n', mode: 'hex', cut: cut,
+               columns: 76 };
+      if (cut) view.error = 'Only the first ' + sizeText(bytes.length) + ' of ' + sizeText(size) + ' are shown.';
+      return view;
+    }
+    var shown = cut ? wholeLines(bytes, encoding) : bytes;
+    var text = new TextDecoder(encoding || detectCharset(shown)).decode(shown);
+    var first = /\r\n|\n|\r/.exec(text);
+    text = text.replace(/\r\n?/g, '\n');
+    var lines = text.replace(/\n$/, '').split('\n');
+    view = { language: 'none', chunks: chunk(lines), numbered: true, folds: lines.map(function () { return -1; }),
+             mode: 'text', cut: cut, lineBreak: first ? first[0] : '\n' };
+    if (cut) view.error = 'Only the first ' + sizeText(shown.length) + ' of ' + sizeText(size) + ' are shown.';
+    else asWritten(view, text);
+    return view;
+  }
+
   function formatText(text, kind) {
     text = text.replace(/\r\n?/g, '\n');
     // Chunks end in a line break of their own.
@@ -1053,6 +1145,8 @@
 
   global.evPretty = {
     format: format,
+    formatPlain: formatPlain,
+    hexHtml: hexHtml,
     indentUnit: indentUnit,
     lineInfo: lineInfo,
     decorate: decorate,

@@ -62,6 +62,8 @@ TEST_CASE("ProcessorInterface::replacePlaceholders", "[t1][smoke]") {
     }
     SECTION("regex-meaningful characters in value are literal") {
         REQUIRE(proc.replacePlaceholders(L"__P__", {WSP{L"__P__", L"$path\\name"}}) == L"$path\\name");
+        // Not references into the match: names on disk may contain them.
+        REQUIRE(proc.replacePlaceholders(L"<__P__>", {WSP{L"__P__", L"a$$b$&c$1"}}) == L"<a$$b$&c$1>");
     }
 }
 

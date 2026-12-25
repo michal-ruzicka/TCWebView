@@ -44,7 +44,7 @@ std::wstring ProcessorInterface::replacePlaceholders(const std::wstring& tpl, co
 {
 	auto result = tpl;
 	for (const auto& pair : pairs)
-		result = std::regex_replace(result, std::wregex(pair.first), pair.second);
+		result = std::regex_replace(result, std::wregex(pair.first), ReplaceAll(pair.second, L"$", L"$$"));
 	return result;
 }
 //------------------------------------------------------------------------

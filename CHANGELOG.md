@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A file or folder with `$&`, `$$` or `$1` in its name got a wrong address in
   the page, so what it links to beside it did not load.
+- A data file with one line of millions of characters and many spaces took
+  many seconds to appear while indent guides or whitespace were drawn. They
+  are left out of such a line.
 
 ## [v1.0.0] – 2026-12-21
 

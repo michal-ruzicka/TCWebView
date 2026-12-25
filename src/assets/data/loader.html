@@ -336,7 +336,8 @@
             c.pre.innerHTML = html;
           }
           if (c.withEof) addFinalEmptyLine(c.pre);
-          if (decorated && (c.highlighted || marks)) evPretty.decorate(c.pre);
+          // A span for each space of one huge line takes the engine half a minute.
+          if (decorated && (c.highlighted || marks) && text.length <= evPretty.HIGHLIGHT_LIMIT) evPretty.decorate(c.pre);
           const numbers = shown.map(gutterLabel);
           if (c.withEof) numbers.push((allLines.length + 1) + '  ');
           c.labels = numbers;

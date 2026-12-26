@@ -11,6 +11,7 @@
 //           the page, e.g. a hidden staging element), or { html, text }
 //           ready to use, or { text, note } for plain text only. A note
 //           is what the button says afterwards instead of "Copied".
+//           Or { refuse }: nothing is copied, and the button says why.
 //           Views that lay out or highlight only what is in view (data,
 //           CSV) build the whole file here.
 //   mount - optional element to put the button in instead of the corner
@@ -163,7 +164,7 @@
     return done;
   }
 
-  // What to copy now: { html, text, what }.
+  // What to copy now: { html, text, what }, or { refuse }.
   function collect() {
     var root = options.root;
     var sel = global.getSelection();
@@ -182,6 +183,7 @@
     }
     var w = options.whole ? options.whole()
           : { node: root, text: typeof options.source === 'string' ? options.source : root.innerText };
+    if (w.refuse) return { refuse: w.refuse };
     if (w.html !== undefined) return { html: w.html, text: w.text, what: 'document', note: w.note };
     if (!w.node) return { html: null, text: w.text, what: 'document', note: w.note };
     try {
@@ -192,10 +194,11 @@
     }
   }
 
-  function flash(button, label) {
+  function flash(button, label, refused) {
     button.textContent = label;
+    button.classList.toggle('refused', !!refused);
     clearTimeout(button.evTimer);
-    button.evTimer = setTimeout(function () { button.textContent = 'Copy'; }, 1800);
+    button.evTimer = setTimeout(function () { button.textContent = 'Copy'; button.classList.remove('refused'); }, refused ? 6000 : 1800);
   }
 
   function init(opts) {
@@ -214,6 +217,7 @@
     b.addEventListener('click', function () {
       var r;
       try { r = collect(); } catch (e) { console.log('copy:', e); flash(b, 'Copy failed'); return; }
+      if (r.refuse) { flash(b, r.refuse, true); return; }
       var ok = write(r.html, r.text);
       flash(b, !ok ? 'Copy failed' : r.note ? r.note : r.what === 'selection' ? 'Copied the selection' : 'Copied');
     });
@@ -223,6 +227,7 @@
       '  font: 12px/28px "Segoe UI", system-ui, sans-serif; height: 28px; padding: 0 10px; cursor: pointer;' +
       '  opacity: 0.75; user-select: none; }' +
       '#ev-copy:hover { opacity: 1; background: rgba(128,128,128,0.25); }' +
+      '#ev-copy.refused { opacity: 1; background: #cf222e; color: #ffffff; height: auto; line-height: 16px; padding: 6px 10px; }' +
       '#ev-copy.corner { position: fixed; top: 6px; right: 8px; z-index: 9999; }' +
       '@media print { #ev-copy { display: none; } }';
     document.head.appendChild(style);

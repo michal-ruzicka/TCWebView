@@ -239,6 +239,12 @@ std::string ShortcutCardHtml(const std::string& fileName, const std::string& fil
 	std::string notice = reason == ShortcutCardReason::Offline
 		? "<strong>Offline mode is on</strong> (<code>[WebView] OfflineMode=1</code> in TCWebView.ini), "
 		  "so the page this shortcut points to is not loaded."
+		: reason == ShortcutCardReason::Missing
+		? "<strong>Not found:</strong> the file this shortcut points to does not exist."
+		: reason == ShortcutCardReason::Shortcut
+		? "<strong>Not opened:</strong> this shortcut points to another shortcut."
+		: reason == ShortcutCardReason::NoViewer
+		? "<strong>Not opened:</strong> the viewer cannot read or does not show what this shortcut points to."
 		: "<strong>Not opened:</strong> only web pages (http, https) and local files are opened in the viewer.";
 
 	// Only a web address becomes a link: its context menu copies it or

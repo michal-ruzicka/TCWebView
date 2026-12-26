@@ -70,6 +70,20 @@
     } finally { root.remove(); }
   });
 
+  test('Copy: a view may refuse a copy of the whole, not of a selection', function () {
+    var root = page('<pre>part of a file</pre>');
+    try {
+      evRichCopy.init({ root: root, whole: function () { return { refuse: 'Too large' }; } });
+      var r = evRichCopy.collect();
+      eq(r.refuse, 'Too large');
+      eq(r.text, undefined);
+      getSelection().selectAllChildren(root);
+      r = evRichCopy.collect();
+      eq(r.refuse, undefined);
+      eq(r.text.trim(), 'part of a file');
+    } finally { getSelection().removeAllRanges(); evRichCopy.init({ root: null }); root.remove(); }
+  });
+
   test('Copy: links to files beside the document become relative paths', function () {
     var base = 'http://local.example/C/docs/guide/';
     var rel = function (abs) { return evRichCopy.portableHref(abs, base); };

@@ -33,6 +33,7 @@ enum : unsigned
 	ReadFile       = 1u << 0, // CMD_READFILE: Markdown/RST cross-file navigation
 	ShellMenu      = 1u << 1, // CMD_MENU: directory view right-click
 	SaveAttachment = 1u << 2, // CMD_SAVE, CMD_SAVEALL: EML attachment save
+	FileMenu       = 1u << 3, // CMD_FILEMENU: the plain text and hex view's own file
 };
 }
 

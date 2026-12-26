@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.1.0] – 2026-12-26
+
+### Security
+
+- **An e-mail can no longer pass off another sender's address as its own**
+  with a malformed `From`: the view showed `ceo@victim.example` for
+  `ceo@victim.example` + a no-break space + `.evil.example`. Such a header is
+  now shown whole (postal-mime 4.3.0, GHSA-mj7g-3mmm-m3wc).
+
+### Added
+
+- **Any file as plain text or hex.** A file of a type no viewer knows is
+  shown as plain text, with line numbers and its encoding detected, or as a
+  hex dump when it is not text: when you pick TCWebView for it by hand, and
+  when an internet shortcut (`.url`) leads to it. Of a large file only the
+  start (4 MB) is read, and "Copy" then copies only what is selected, so
+  that a part is not taken for the whole file. `[Data] AnyFile=0` turns it
+  off.
+- **A bar above the plain text and hex view** switches between the two and
+  sets the encoding and the line breaks. It also names the file (for a
+  shortcut its target): a right click on the path opens the file's Windows
+  menu with the "Show in Total Commander" commands, as for a linked file,
+  and "Copy path" copies it.
+
+### Fixed
+
+- An internet shortcut to a local file of a type without a viewer, or to a
+  missing file, left the view blank. The first is now shown as plain text or
+  hex, for the second a page says that the file does not exist.
+- An internet shortcut that points to itself, or to another shortcut that
+  points back, no longer crashes Total Commander.
+- A file or folder with `$&`, `$$` or `$1` in its name got a wrong address in
+  the page, so what it links to beside it did not load.
+- A file in a folder that Windows shows as something other than files, such
+  as `C:\Windows\Fonts`, got no menu.
+- A data file with one line of millions of characters and many spaces took
+  many seconds to appear while indent guides or whitespace were drawn. They
+  are left out of such a line.
+
 ## [v1.0.0] – 2026-12-21
 
 The first release of TCWebView. It is based on
@@ -472,4 +511,5 @@ detect string, so the file types listed are the current ones.
   own placed in the `markdown` folder.
 
 
+[v1.1.0]: https://github.com/michal-ruzicka/TCWebView/compare/v1.0.0...v1.1.0
 [v1.0.0]: https://github.com/michal-ruzicka/TCWebView/releases/tag/v1.0.0

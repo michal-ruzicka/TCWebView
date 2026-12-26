@@ -22,10 +22,13 @@
   // UTF-8 bytes of a string, as the loaders receive a file.
   global.bytes = function (s) { return new TextEncoder().encode(s); };
 
-  global.runTests = function () {
+  // A test may be async. Its promise is awaited, or a failure in it would
+  // go unnoticed; one that never settles leaves no result, which the
+  // runners take for a failure.
+  global.runTests = async function () {
     var failed = [], passed = 0;
     for (var i = 0; i < tests.length; i++) {
-      try { tests[i].fn(); passed++; }
+      try { await tests[i].fn(); passed++; }
       catch (e) { failed.push(tests[i].name + ': ' + (e && e.message || e)); }
     }
     var out = document.getElementById('result');

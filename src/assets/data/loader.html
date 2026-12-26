@@ -15,6 +15,8 @@
     <script src="http://assets.example/richcopy.js"></script>
   </head>
   <body>
+    <!-- The plain text and hex view's bar (pretty.js fileBar). -->
+    <div id="file-bar" hidden></div>
     <div id="error" hidden></div>
     <!-- A diff's files: a list to jump to them, collapse and expand all. -->
     <details id="files" hidden><summary></summary><ul></ul></details>
@@ -30,13 +32,25 @@
         const fileContent = "__FILE_CONTENT__";
         const fileName = decodeURIComponent("__FILE_URL__");
         const bytes = Uint8Array.from(atob(fileContent), c => c.charCodeAt(0));
-        const view = evPretty.format(bytes, fileName, evCharset.textEncoding);
+        // A file no viewer knows, asked for all the same: plain text or hex
+        // (PlainProcessor; the plugin may have read only its start).
+        // Its bar shows the file again for every choice made there.
+        if ("__DATA_PLAIN__" === "true")
+          evPretty.fileBar(document.getElementById('file-bar'), decodeURIComponent("__DATA_FILE_PATH__"),
+            () => window.chrome.webview.postMessage('CMD_FILEMENU|open'),
+            choice => {
+              const view = evPretty.formatPlain(bytes, Number("__DATA_FILE_SIZE__"), evCharset.textEncoding, choice);
+              showView(view);
+              return view;
+            });
+        else
+          showView(evPretty.format(bytes, fileName, evCharset.textEncoding));
 
-        if (view.error) {
-          const box = document.getElementById('error');
-          box.textContent = view.error;
-          box.hidden = false;
-        }
+      // Puts a view on the page, in place of the one shown before.
+      function showView(view) {
+        const box = document.getElementById('error');
+        box.textContent = view.error || '';
+        box.hidden = !view.error;
 
         // One <pre> per chunk, laid out only near the viewport
         // (content-visibility, data.css) and highlighted on first approach;
@@ -45,11 +59,17 @@
         // XSD, a file that does not parse), the shown lines' for
         // re-indented JSON and XML. They are generated content (data.css),
         // so neither copied nor found by find-in-page.
-        const content = document.getElementById('content');
+        const before = document.getElementById('content');
+        const content = before.cloneNode(false);
+        content.classList.remove('numbered');
+        content.removeAttribute('style');
+        before.replaceWith(content);
+        if (before.evDone) before.evDone();
         // A diff's lines start with a marker column (+, -, space), so
         // indent guides would sit one column off on every line: none.
         if (view.language === 'diff') content.classList.remove('guides');
-        const decorated = content.classList.contains('guides') || content.classList.contains('ws');
+        // A hex dump has its own marks (pretty.js hexHtml).
+        const decorated = view.mode !== 'hex' && (content.classList.contains('guides') || content.classList.contains('ws'));
         // Long lines wrapped at the window's edge: Lister's "Wrap text" (its
         // W key or Options menu), which the plugin passes on (setWrap).
         let wrapping = content.classList.contains('wrap');
@@ -83,6 +103,8 @@
             const c = pre.evChunk, file = view.files[c.file];
             html = evPretty.diffHtml(text, c.kinds, c, highlightCode, file && file.path);
           }
+          else if (view.language === 'hex')
+            html = evPretty.hexHtml(text);
           else if (hljs.getLanguage(view.language))
             html = hljs.highlight(text, { language: view.language, ignoreIllegals: true }).value;
           if (html !== null) {
@@ -183,8 +205,8 @@
         // the page gets no horizontal scrollbar. Hence #content is made as
         // wide as the widest line: tabs to the next stop, East Asian wide
         // characters two columns.
-        let widest = 0;
-        for (const c of view.chunks) {
+        let widest = view.columns || 0;
+        if (!view.columns) for (const c of view.chunks) {
           for (const t of c.lineTexts || c.text.split('\n')) {
             if (t.length <= widest / 2) continue;
             let col = 0;
@@ -274,13 +296,15 @@
         // A new width (the lister resized, the scroll bar come or gone)
         // breaks the lines again, once it has settled.
         let lastWidth = content.clientWidth, resizeTimer = 0;
-        new ResizeObserver(() => {
+        const resized = new ResizeObserver(() => {
           if (content.clientWidth === lastWidth) return;
           lastWidth = content.clientWidth;
           if (!wrapping) return;
           clearTimeout(resizeTimer);
           resizeTimer = setTimeout(() => { if (wrapping) setWrap(true); }, 100);
-        }).observe(content);
+        });
+        resized.observe(content);
+        content.evDone = () => { observer.disconnect(); resized.disconnect(); clearTimeout(resizeTimer); };
 
         // ---- Folding (JSON, YAML, XML) ----------------------------------
         // A block by indentation (pretty.js foldRanges) folds with a click
@@ -336,7 +360,8 @@
             c.pre.innerHTML = html;
           }
           if (c.withEof) addFinalEmptyLine(c.pre);
-          if (decorated && (c.highlighted || marks)) evPretty.decorate(c.pre);
+          // A span for each space of one huge line takes the engine half a minute.
+          if (decorated && (c.highlighted || marks) && text.length <= evPretty.HIGHLIGHT_LIMIT) evPretty.decorate(c.pre);
           const numbers = shown.map(gutterLabel);
           if (c.withEof) numbers.push((allLines.length + 1) + '  ');
           c.labels = numbers;
@@ -357,12 +382,16 @@
         // Word or mail), and the view's text with the file's line breaks
         // as plain text (for a text editor): re-indented JSON and XML stay
         // re-indented, which is what the view is for.
-        evRichCopy.init({ root: content, whole: () => {
-          let text = view.chunks.map(c => c.text).join('');
+        evRichCopy.init({ root: content, mount: view.mode ? document.getElementById('file-bar') : null, whole: () => {
+          // Part of a file must not pass for the whole of it.
+          if (view.cut) return { refuse: 'Not copied: the file is too large. Select what to copy (Ctrl+A: all that is shown).' };
+          let text = view.raw;
+          if (text === undefined) {
+            text = view.chunks.map(c => c.text).join('');
+            if (view.lineBreak !== '\n') text = text.replace(/\n/g, view.lineBreak);
+          }
           if (text.length > RICH_LIMIT)
-            return { text: view.lineBreak === '\n' ? text : text.replace(/\n/g, view.lineBreak),
-                     note: 'Copied as text (too large to format)' };
-          if (view.lineBreak !== '\n') text = text.replace(/\n/g, view.lineBreak);
+            return { text: text, note: 'Copied as text (too large to format)' };
           let html = '';
           for (const c of view.chunks) {
             let h = null;
@@ -370,6 +399,8 @@
               if (view.language === 'diff') {
                 const file = view.files[c.file];
                 h = evPretty.diffHtml(c.text, c.kinds, c, highlightCode, file && file.path);
+              } else if (view.language === 'hex') {
+                h = evPretty.hexHtml(c.text);
               } else if (hljs.getLanguage(view.language)) {
                 h = hljs.highlight(c.text, { language: view.language, ignoreIllegals: true }).value;
               }
@@ -457,6 +488,7 @@
           s.textContent = text;
           return s;
         }
+      }
       })();
     </script>
   </body>

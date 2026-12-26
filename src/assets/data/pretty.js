@@ -733,6 +733,200 @@
     return view;
   }
 
+  // ---- Any other file (PlainProcessor) --------------------------------
+  // A file of a type no viewer knows: its text as written, without
+  // colours or folding, or a hex dump when it is not text. The bar can
+  // choose otherwise: `choice` is { mode, encoding, breaks }, each empty
+  // for what is detected.
+  var BREAKS = { crlf: '\r\n', lf: '\n', cr: '\r' };
+
+  // UTF-16 without a BOM: text of mostly Latin letters has a zero in every
+  // other byte. Returns the encoding, or null.
+  function bareUtf16(sample) {
+    var even = 0, odd = 0, half = sample.length >> 1;
+    if (half < 2) return null;
+    for (var i = 0; i + 1 < sample.length; i += 2) {
+      if (!sample[i]) even++;
+      if (!sample[i + 1]) odd++;
+    }
+    if (odd > half * 0.4 && even < half * 0.02) return 'utf-16le';
+    if (even > half * 0.4 && odd < half * 0.02) return 'utf-16be';
+    return null;
+  }
+  function isBinary(sample) {
+    var control = 0;
+    for (var i = 0; i < sample.length; i++) {
+      var b = sample[i];
+      if (!b) return true;
+      if (b < 32 && !(b >= 8 && b <= 13) && b !== 27) control++;
+    }
+    return control * 20 > sample.length;
+  }
+  // Without the last, possibly cut line (and character) of a file of which
+  // only the start was read.
+  function wholeLines(bytes, encoding) {
+    var wide = /^utf-16/i.test(encoding || ''), from = bytes.length - 1;
+    for (var i = from; i >= 0; i--) {
+      if (bytes[i] !== 10) continue;
+      if (!wide) return bytes.subarray(0, i + 1);
+      if (/be$/i.test(encoding) ? i % 2 === 1 && !bytes[i - 1] : i % 2 === 0 && bytes[i + 1] === 0)
+        return bytes.subarray(0, i % 2 ? i + 1 : i + 2);
+    }
+    if (wide) return bytes.subarray(0, bytes.length & ~1);
+    while (from > 0 && (bytes[from] & 0xC0) === 0x80) from--;  // one long line: the last character off
+    return bytes.subarray(0, bytes[from] >= 0xC0 ? from : bytes.length);
+  }
+  function hexLines(bytes) {
+    var lines = [], hex = [];
+    for (var h = 0; h < 256; h++) hex.push((h < 16 ? '0' : '') + h.toString(16).toUpperCase());
+    for (var at = 0; at < bytes.length; at += 16) {
+      var line = ('0000000' + at.toString(16).toUpperCase()).slice(-8) + ' ', chars = '';
+      for (var i = 0; i < 16; i++) {
+        if (i % 8 === 0) line += ' ';
+        if (at + i >= bytes.length) { line += '   '; continue; }
+        var b = bytes[at + i];
+        line += hex[b] + ' ';
+        chars += b >= 32 && b < 127 ? String.fromCharCode(b) : '.';
+      }
+      lines.push(line + ' ' + chars);
+    }
+    return lines;
+  }
+  // The dump's columns apart: offset, bytes, characters. Spaces are marked
+  // (data.css, "ws") among the characters alone: decorate() would mark the
+  // gaps between the columns and the bytes too.
+  function hexHtml(text) {
+    return text.replace(/^(.{8})(.{52})(.*)$/gm, function (line, offset, hex, chars) {
+      return '<span class="h-off">' + offset + '</span>' + hex + '<span class="h-chr">' +
+             escText(chars).replace(/ +/g, '<span class="w sp">$&</span>') + '</span>';
+    });
+  }
+  function sizeText(n) {
+    return n < 1024 ? n + ' bytes' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' :
+           n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(1) + ' GB';
+  }
+  // The line breaks of a text by kind, as "CRLF", or "CRLF 12, LF 3".
+  function breaksText(text) {
+    var n = { CRLF: 0, LF: 0, CR: 0 }, re = /\r\n|\n|\r/g, m;
+    while ((m = re.exec(text))) n[m[0] === '\n' ? 'LF' : m[0] === '\r' ? 'CR' : 'CRLF']++;
+    var found = Object.keys(n).filter(function (k) { return n[k]; });
+    return found.length > 1 ? found.map(function (k) { return k + ' ' + n[k]; }).join(', ') : found[0] || 'no line break';
+  }
+  // `size`: the whole file's, of which `bytes` may be the start only.
+  // The view says what it is: `mode` ("text" or "hex") and `info`, and
+  // `raw` is the text as decoded, for Copy; `cut` that it is not the whole file.
+  function formatPlain(bytes, size, detectCharset, choice) {
+    choice = choice || {};
+    if (!bytes.length) return { language: 'none', chunks: [], numbered: false, lineBreak: '\n', mode: 'text', info: '', error: 'The file is empty.' };
+    var sample = bytes.subarray(0, 65536), cut = bytes.length < size, view;
+    var encoding = global.evCharset.bomEncoding(bytes) || bareUtf16(sample);
+    if ((choice.mode || (!encoding && isBinary(sample) ? 'hex' : 'text')) === 'hex') {
+      view = { language: 'hex', chunks: chunk(hexLines(bytes)), numbered: false, lineBreak: '\r\n', mode: 'hex', cut: cut,
+               columns: 76, info: sizeText(size) };
+      if (cut) view.error = 'Only the first ' + sizeText(bytes.length) + ' of ' + sizeText(size) + ' are shown.';
+      return view;
+    }
+    encoding = choice.encoding || encoding;
+    var shown = cut ? wholeLines(bytes, encoding) : bytes;
+    encoding = encoding || detectCharset(shown);
+    var raw = new TextDecoder(encoding).decode(shown), text;
+    var chosen = BREAKS[choice.breaks], first = /\r\n|\n|\r/.exec(raw);
+    if (!chosen) text = raw.replace(/\r\n?/g, '\n');
+    // Only the chosen break ends a line; the other characters stay in it,
+    // as the symbols for them, since a page would break the line there.
+    else text = raw.split(chosen).map(function (line) {
+      return line.replace(/\r/g, '\u240D').replace(/\n/g, '\u240A');
+    }).join('\n');
+    var lines = text.replace(/\n$/, '').split('\n');
+    view = { language: 'none', chunks: chunk(lines), numbered: true, folds: lines.map(function () { return -1; }),
+             mode: 'text', cut: cut, raw: raw, lineBreak: chosen || (first ? first[0] : '\n'),
+             info: encoding + (choice.encoding ? ' (chosen)' : ' (detected)') + ' \u00B7 ' + breaksText(raw) + ' \u00B7 ' + sizeText(size) };
+    if (cut) view.error = 'Only the first ' + sizeText(shown.length) + ' of ' + sizeText(size) + ' are shown.';
+    else asWritten(view, text);
+    return view;
+  }
+
+  // The bar above such a file. Its path (an internet shortcut's target,
+  // which nothing else on the page names) is a link that opens the file's
+  // menu, as a link to such a file in a document does: `openMenu`; the
+  // plugin knows the file itself. Then Text or Hex, the encoding and the
+  // line breaks: `choose` gets { mode, encoding, breaks } and returns the
+  // view, whose `mode` and `info` the bar shows. The bar stays in view: the
+  // page starts below it, however many rows it takes.
+  function fileBar(bar, path, openMenu, choose) {
+    var doc = bar.ownerDocument, choice = { mode: '', encoding: '', breaks: '' };
+    function add(parent, tag, cls, text) {
+      var e = doc.createElement(tag);
+      if (cls) e.className = cls;
+      e.textContent = text;
+      parent.appendChild(e);
+      return e;
+    }
+    function apply() {
+      var view = choose(choice);
+      modes.forEach(function (b) { b.setAttribute('aria-pressed', String(b.value === view.mode)); });
+      // Neither means anything to a hex dump.
+      selects.forEach(function (s) { s.disabled = view.mode === 'hex'; });
+      info.textContent = view.info;
+    }
+    // Shown without the controls that would put the name in another order.
+    // No href: a click must never navigate.
+    var file = add(bar, 'span', 'file', '');
+    var link = add(file, 'a', 'path', path.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, ''));
+    link.setAttribute('role', 'link');
+    link.tabIndex = 0;
+    link.title = 'Right-click for the file\'s menu';
+    function menu(e) { e.preventDefault(); openMenu(); }
+    link.addEventListener('click', menu);
+    link.addEventListener('contextmenu', menu);
+    link.addEventListener('keydown', function (e) { if (e.key === 'Enter') menu(e); });
+    // The path as it is, through a copy event as in richcopy.js.
+    var copy = add(file, 'button', 'copy-path', 'Copy path'), copyTimer = 0;
+    copy.type = 'button';
+    copy.title = 'Copy the full path of the file';
+    // The text selected in the view stays selected.
+    copy.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    copy.addEventListener('click', function () {
+      var done = false;
+      function onCopy(e) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        e.clipboardData.setData('text/plain', path);
+        done = true;
+      }
+      doc.addEventListener('copy', onCopy, true);
+      try { doc.execCommand('copy'); } finally { doc.removeEventListener('copy', onCopy, true); }
+      copy.textContent = done ? 'Copied' : 'Copy failed';
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () { copy.textContent = 'Copy path'; }, 1800);
+    });
+
+    var group = add(bar, 'span', 'modes', '');
+    var modes = [['text', 'Text'], ['hex', 'Hex']].map(function (m) {
+      var b = add(group, 'button', '', m[1]);
+      b.type = 'button';
+      b.value = m[0];
+      b.addEventListener('click', function () { choice.mode = m[0]; apply(); });
+      return b;
+    });
+    function select(label, key, options) {
+      var box = add(bar, 'label', '', label + ' '), s = add(box, 'select', '', '');
+      [['', 'Auto']].concat(options).forEach(function (o) { add(s, 'option', '', o[1]).value = o[0]; });
+      s.addEventListener('change', function () { choice[key] = s.value; apply(); });
+      return s;
+    }
+    var selects = [
+      select('Encoding', 'encoding', global.evCharset.CHOICES.map(function (e) { return [e, e]; })),
+      select('Line breaks', 'breaks', [['crlf', 'CRLF (Windows)'], ['lf', 'LF (Unix)'], ['cr', 'CR (old Mac)']])
+    ];
+    var info = add(bar, 'span', 'info', '');
+    bar.hidden = false;
+    function reserve() { doc.documentElement.style.setProperty('--bar', bar.offsetHeight + 'px'); }
+    apply();
+    reserve();
+    new ResizeObserver(reserve).observe(bar);
+  }
+
   function formatText(text, kind) {
     text = text.replace(/\r\n?/g, '\n');
     // Chunks end in a line break of their own.
@@ -1053,6 +1247,9 @@
 
   global.evPretty = {
     format: format,
+    formatPlain: formatPlain,
+    hexHtml: hexHtml,
+    fileBar: fileBar,
     indentUnit: indentUnit,
     lineInfo: lineInfo,
     decorate: decorate,

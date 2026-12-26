@@ -42,6 +42,8 @@
 // The engine wants to download: the requests wait in the view's backend
 // (WebView2Backend::TakePendingDownloads) for the "Save as" dialog.
 #define WM_WEBVIEW_DOWNLOAD (WM_USER + 4)
+// The menu of the viewed file (IWebView::GetShownFile), at the cursor.
+#define WM_WEBVIEW_FILE_MENU (WM_USER + 5)
 #define CMD_NAVIGATE 0
 #define CMD_PRINT 1
 #define CMD_SEARCH 2

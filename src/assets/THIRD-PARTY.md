@@ -92,12 +92,12 @@ SHA-512 integrity; license texts are next to the files that use them.
 - Integrity: `sha512-yRPSoKeuvndaxIyK7YYBQ0ZA9OvF7DkDIH4PYB5Ro7lUi3nB8hQhqELHlJ1DwyrTa25jORyhyiG0OsN1RbBdhA==`
 - Files: `csv/LICENSE-papaparse.txt`, `csv/papaparse.js`
 
-## postal-mime 4.2.1
+## postal-mime 4.3.0
 
 - License: MIT-0
 - Source: https://github.com/postalsys/postal-mime
-- Tarball: https://registry.npmjs.org/postal-mime/-/postal-mime-4.2.1.tgz
-- Integrity: `sha512-uFQnu6TPJe5IGzj3ZIjzAYCk7qnVYM3KFvo0JpRFftJKtxJcUSMgTaWsIXDakTKfN71fUULhjNNVbNonim5f0Q==`
+- Tarball: https://registry.npmjs.org/postal-mime/-/postal-mime-4.3.0.tgz
+- Integrity: `sha512-RWFFAuKoC0VT8o13xIEwZSUO96xF3/H0Ig1rZ9hJX/RVU4BTWihTYrSR7zGbZHzIfEJPutFb6ideC7n+w3oA+A==`
 - Files: `eml/LICENSE-postal-mime.txt`, `eml/postal-mime.js`
 
 ## rst-compiler 0.5.9

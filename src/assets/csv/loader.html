@@ -39,8 +39,6 @@
                            ansi: "__ANSI_CODEPAGE__" };
         const bytes = Uint8Array.from(atob(fileContent), c => c.charCodeAt(0));
 
-        const ENCODINGS = ['utf-8', 'utf-16le', 'utf-16be', 'windows-1250', 'iso-8859-2', 'windows-1252',
-          'iso-8859-15', 'windows-1251', 'koi8-r', 'ibm866', 'windows-1253', 'windows-1257', 'shift_jis', 'gbk', 'big5'];
         const DELIMS = { ',': 'comma ,', ';': 'semicolon ;', '\t': 'tab', '|': 'pipe |' };
         const $ = id => document.getElementById(id);
         // Up to this many rows the whole table is in the page (find-in-page
@@ -54,7 +52,7 @@
           o.value = value; o.textContent = text; sel.appendChild(o);
         }
         option($('encoding'), '', 'Auto');
-        ENCODINGS.forEach(e => option($('encoding'), e, e));
+        evCharset.CHOICES.forEach(e => option($('encoding'), e, e));
         option($('delimiter'), '', 'Auto');
         Object.keys(DELIMS).forEach(d => option($('delimiter'), d, DELIMS[d]));
 

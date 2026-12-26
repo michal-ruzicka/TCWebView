@@ -705,6 +705,9 @@ void ParseAndPostMessage(ICoreWebView2Controller* controller, ICoreWebView2* web
 			cds.lpData = (PVOID)tokens[1].c_str();
 			SendMessage(hWnd, WM_COPYDATA, (WPARAM)hWnd, (LPARAM)&cds);
 		}
+		else if (tokens[0] == L"CMD_FILEMENU")
+			// Posted: the menu runs a message loop of its own.
+			PostMessage(hWnd, WM_WEBVIEW_FILE_MENU, 0, 0);
 		else if (tokens[0] == L"CMD_ZOOM")
 		{
 			if (const auto zoom = ParseBridgeDouble(tokens[1]); zoom && *zoom > 0.0)

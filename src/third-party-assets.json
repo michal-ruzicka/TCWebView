@@ -78,11 +78,11 @@
       "integrity": "sha512-0Uk8PJOpT+swi1Pl+tuja0rpeBFNpC8KXNQwFqyBvggxR3ywmM6fA4JJDSJCTjFvPHSjlly7dsuedjHZR4GGIQ=="
     },
     "postal-mime": {
-      "version": "4.2.1",
+      "version": "4.3.0",
       "license": "MIT-0",
       "source": "https://github.com/postalsys/postal-mime",
-      "tarball": "https://registry.npmjs.org/postal-mime/-/postal-mime-4.2.1.tgz",
-      "integrity": "sha512-uFQnu6TPJe5IGzj3ZIjzAYCk7qnVYM3KFvo0JpRFftJKtxJcUSMgTaWsIXDakTKfN71fUULhjNNVbNonim5f0Q=="
+      "tarball": "https://registry.npmjs.org/postal-mime/-/postal-mime-4.3.0.tgz",
+      "integrity": "sha512-RWFFAuKoC0VT8o13xIEwZSUO96xF3/H0Ig1rZ9hJX/RVU4BTWihTYrSR7zGbZHzIfEJPutFb6ideC7n+w3oA+A=="
     },
     "rst-compiler": {
       "version": "0.5.9",
@@ -238,7 +238,7 @@
       "build": "cjs-bundle",
       "entry": "dist/cjs/postal-mime.js",
       "global": "PostalMime",
-      "sha256": "e95774031789137e64bdf0f9dd924e3e409c7a751a8ff3fb92a15edf36546152"
+      "sha256": "6cee6ee10bfba2f4a3f6fdd9cc0fcff52fa5d2548fc958cc478ed963aa30d8d8"
     },
     {
       "dest": "eml/LICENSE-postal-mime.txt",
@@ -273,7 +273,7 @@
   ],
   "notice": {
     "dest": "THIRD-PARTY.md",
-    "sha256": "a5a2ba694c445192caa61ddd9c2ec46865b6fad5416509c7ff33b6445e27f583"
+    "sha256": "a0ab1ecfea64e2c851be82033b87546e5f4296cd314477d1a1b0326c07b32912"
   },
   "committed": [
     {

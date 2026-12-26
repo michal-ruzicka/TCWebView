@@ -99,6 +99,7 @@ add_library(webviewcore OBJECT
     plugin/Processors/MhtProcessor.cpp
     plugin/Processors/NotebookProcessor.cpp
     plugin/Processors/OtherProcessor.cpp
+    plugin/Processors/PlainProcessor.cpp
     plugin/Processors/ProcessorInterface.cpp
     plugin/Processors/ProcessorRegistry.cpp
     plugin/Processors/RstProcessor.cpp

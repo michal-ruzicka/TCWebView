@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ProcessorInterface.h"
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -51,6 +52,10 @@ protected:
 	// inject __SCREEN_CLASS__ from its [Images]
 	// FitToScreen key.
 	virtual std::vector<WStrPair> extraPlaceholders() const { return {}; }
+
+	// How much of the file OpenIn reads and hands to the page: all of it,
+	// unless a subclass takes files of any kind and size.
+	virtual uintmax_t readLimit() const { return UINTMAX_MAX; }
 
 private:
 	static std::wstring Base64Encode(const std::vector<uint8_t>& bytes);

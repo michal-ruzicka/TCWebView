@@ -137,7 +137,13 @@ public:
 	virtual void SetHostCommands(unsigned granted) { m_hostCommands = granted; }
 	virtual unsigned GetHostCommands() const { return m_hostCommands; }
 
+	// The file a view with the FileMenu grant shows (a shortcut's target,
+	// not the shortcut): what CMD_FILEMENU opens the menu for.
+	void SetShownFile(const std::filesystem::path& file) { m_shownFile = file; }
+	const std::filesystem::path& GetShownFile() const { return m_shownFile; }
+
 private:
 	unsigned m_hostCommands = 0;
+	std::filesystem::path m_shownFile;
 };
 //------------------------------------------------------------------------

@@ -38,6 +38,10 @@
     'gbk': 'gbk', 'gb18030': 'gbk', 'big5': 'big5', 'euc-kr': 'euc-kr'
   };
 
+  // What the CSV and plain text viewers' Encoding boxes offer.
+  var CHOICES = ['utf-8', 'utf-16le', 'utf-16be', 'windows-1250', 'iso-8859-2', 'windows-1252',
+    'iso-8859-15', 'windows-1251', 'koi8-r', 'ibm866', 'windows-1253', 'windows-1257', 'shift_jis', 'gbk', 'big5'];
+
   // The Encoding Standard's name for a label (lower case), or null.
   function canonical(label) {
     if (!label) return null;
@@ -124,6 +128,6 @@
   }
 
   global.evCharset = { guess: guess, canonical: canonical, menuTag: menuTag,
-                       bomEncoding: bomEncoding, textEncoding: textEncoding,
+                       bomEncoding: bomEncoding, textEncoding: textEncoding, CHOICES: CHOICES,
                        systemCodePage: null };
 })(typeof window !== 'undefined' ? window : this);
